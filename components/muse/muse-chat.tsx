@@ -106,6 +106,14 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
     window.setTimeout(() => setToast(null), 3200);
   };
 
+  if (shop.paused)
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
+        <p className="font-display text-[30px]">Muse is taking a break.</p>
+        <p className="mt-2 max-w-xs text-[14px] text-graphite">Urban Theory has paused personal styling for now. The full collection is still here to browse.</p>
+      </div>
+    );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto px-5 pb-6 sm:px-7">

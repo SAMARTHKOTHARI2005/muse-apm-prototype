@@ -88,8 +88,9 @@ export async function POST(request: Request): Promise<Response> {
   const views: LookView[] = looks.map((items, i) => ({
     ids: items.map((p) => p.id),
     ...words[i],
-    ...(edit && i === 0 ? { edit: { id: edit.id, name: edit.name, discountPct: edit.discountPct, price: editPrice(edit) } } : {}),
+    ...(edit && i === 0 ? { title: edit.name, edit: { id: edit.id, name: edit.name, discountPct: edit.discountPct, price: editPrice(edit) } } : {}),
   }));
+  if (edit && !opener) opener = `Urban Theory has a set made for exactly this: ${edit.name}.`;
 
   return send({ kind: "looks", reply: replyFor(brief, result, views.length), brief, looks: views, options: FOLLOW_UPS, opener });
 }

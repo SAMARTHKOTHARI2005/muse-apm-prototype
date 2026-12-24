@@ -1,5 +1,6 @@
 // Edits: merchant-approved sets of pieces sold together. Prices and eligibility are plain code.
 import { getProduct, isAvailable } from "./catalogue";
+import { isKind } from "./garments";
 import { OCCASIONS } from "./occasions";
 import type { Brief, Edit, Product } from "./types";
 
@@ -69,6 +70,8 @@ export function editForBrief(brief: Brief, edits: Edit[]): Edit | null {
             (!brief.kindColours?.[p.slot] || brief.kindColours[p.slot]!.includes(p.colour)),
         ),
       )
+      // If they named a garment (say, a kurta), the set must contain one.
+      .filter((e) => Object.entries(brief.kinds ?? {}).every(([slot, kind]) => editItems(e).some((p) => p.slot === slot && isKind(p, kind))))
       .sort((a, b) => b.discountPct - a.discountPct)[0] ?? null
   );
 }

@@ -137,7 +137,7 @@ export function MuseCta({ label, className }: { label: string; className: string
 
 export function FloatingMuse() {
   const shop = useShop();
-  if (shop.view !== "closed") return null;
+  if (shop.view !== "closed" || shop.paused) return null;
   return (
     <button
       type="button"

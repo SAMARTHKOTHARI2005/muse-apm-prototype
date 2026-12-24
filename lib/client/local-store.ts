@@ -60,6 +60,7 @@ export const KEYS = {
   edits: "ut.edits.v1",
   events: "ut.events.v1",
   guardrails: "ut.guardrails.v1",
+  studio: "ut.studio.v1",
 } as const;
 
 export interface MuseEvent {

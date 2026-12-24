@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { totalFor } from "@/lib/catalogue";
+import { DISCOUNT_CAP, editForBrief, editPrice, editProblems } from "@/lib/edits";
+import { demoSessions } from "@/lib/studio/demo-sessions";
+import { findOpportunities, replay } from "@/lib/studio/opportunities";
+import type { Edit } from "@/lib/types";
+
+const replayed = replay(demoSessions());
+const opps = findOpportunities(replayed);
+
+describe("Lost looks", () => {
+  it("is reproducible: the same data gives the same opportunities", () => {
+    expect(findOpportunities(replay(demoSessions()))).toEqual(opps);
+  });
+
+  it("only counts sessions the engine really could not serve", () => {
+    for (const o of opps) {
+      expect(o.lost).toBeLessThanOrEqual(o.asked);
+      expect(o.lostBudgets).toHaveLength(o.lost);
+    }
+  });
+
+  it("proposes sets that pass every guardrail and are priced by code", () => {
+    for (const o of opps) {
+      if (o.proposal.kind !== "edit") continue;
+      const edit: Edit = { id: o.id, name: "Test", occasion: o.occasion, productIds: o.proposal.productIds, discountPct: o.proposal.discountPct, active: true };
+      expect(editProblems(edit)).toEqual([]);
+      expect(o.proposal.discountPct).toBeLessThanOrEqual(DISCOUNT_CAP);
+      expect(o.proposal.listTotal).toBe(totalFor(o.proposal.productIds));
+      expect(o.proposal.price).toBe(editPrice(edit));
+      expect(o.proposal.covers).toBe(o.lostBudgets.filter((b) => b >= o.proposal.price).length);
+    }
+  });
+
+  it("closes the loop: an approved set now serves a brief that got nothing before", () => {
+    const o = opps.find((x) => x.proposal.kind === "edit" && x.proposal.covers > 0)!;
+    if (o.proposal.kind !== "edit") throw new Error("expected an edit");
+    const lostSession = replayed.find((r) => r.served === 0 && r.session.brief.occasion === o.occasion && r.session.brief.budget! >= o.proposal.price)!;
+    const edit: Edit = { id: "e", name: "Set", occasion: o.occasion, productIds: o.proposal.productIds, discountPct: o.proposal.discountPct, active: true };
+    expect(editForBrief(lostSession.session.brief, [edit])?.id).toBe("e");
+  });
+});

@@ -24,7 +24,7 @@ function chipsFor(b: Brief): Chip[] {
   const chips: Chip[] = [];
   if (b.occasion) chips.push({ key: "occasion", label: OCCASION_LABEL[b.occasion], remove: () => ({ ...b, occasion: null }) });
   chips.push({ key: "formality", label: b.notFormal ? `${FORMALITY[b.formality]}, not too formal` : FORMALITY[b.formality] });
-  for (const s of b.styles) chips.push({ key: `style-${s}`, label: cap(s), remove: () => ({ ...b, styles: b.styles.filter((x) => x !== s) }) });
+  for (const s of b.styles.filter((x) => !(b.occasion && OCCASION_LABEL[b.occasion].toLowerCase() === x))) chips.push({ key: `style-${s}`, label: cap(s), remove: () => ({ ...b, styles: b.styles.filter((x) => x !== s) }) });
   for (const [slot, kind] of Object.entries(b.kinds ?? {})) {
     const colours = b.kindColours?.[slot as Slot];
     chips.push({

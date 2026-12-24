@@ -8,6 +8,7 @@ import type { Edit } from "@/lib/types";
 
 const NO_LINES: CartLine[] = [];
 const NO_EDITS: Edit[] = [];
+const NO_GUARDS = { paused: false };
 
 type View = "closed" | "muse" | "bag" | "checkout";
 
@@ -25,6 +26,8 @@ interface Shop {
   setQty: (sku: string, qty: number) => void;
   clearBag: () => void;
   edits: Edit[];
+  /** The merchant paused Muse in Studio. */
+  paused: boolean;
   priced: ReturnType<typeof priceCart> & { savings: ReturnType<typeof basketEditSavings>; payable: number };
 }
 
@@ -36,6 +39,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useLocal<CartLine[]>(KEYS.bag, NO_LINES);
   const [allEdits] = useLocal<Edit[]>(KEYS.edits, NO_EDITS);
   const edits = useMemo(() => allEdits.filter((e) => e.active), [allEdits]);
+  const [guards] = useLocal(KEYS.guardrails, NO_GUARDS);
+  const paused = !!guards.paused;
 
   const add = useCallback(
     (skus: string[]) => {
@@ -80,9 +85,10 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       setQty: (sku, qty) => setLines(setLineQty(lines, sku, qty)),
       clearBag: () => setLines([]),
       edits,
+      paused,
       priced,
     }),
-    [view, pendingPrompt, lines, add, setLines, edits, priced, openMuse, openBag, close],
+    [view, pendingPrompt, lines, add, setLines, edits, paused, priced, openMuse, openBag, close],
   );
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
