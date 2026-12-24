@@ -1,0 +1,88 @@
+// Edits: merchant-approved sets of pieces sold together. Prices and eligibility are plain code.
+import { getProduct, isAvailable } from "./catalogue";
+import { OCCASIONS } from "./occasions";
+import type { Brief, Edit, Product } from "./types";
+
+/** The merchant's guardrail: Muse may never propose or apply more than this off a set. */
+export const DISCOUNT_CAP = 15;
+
+export function editItems(edit: Edit): Product[] {
+  return edit.productIds.map((id) => getProduct(id)).filter((p): p is Product => !!p);
+}
+
+export function setTotal(edit: Edit): number {
+  return editItems(edit).reduce((n, p) => n + p.price, 0);
+}
+
+export function editPrice(edit: Edit): number {
+  return Math.round(setTotal(edit) * (1 - edit.discountPct / 100));
+}
+
+/** Why an Edit can't be used. Empty means it is valid. */
+export function editProblems(edit: Edit): string[] {
+  const problems: string[] = [];
+  if (!edit.name.trim()) problems.push("needs a name");
+  if (!Object.hasOwn(OCCASIONS, edit.occasion)) problems.push("unknown occasion");
+  if (!Number.isInteger(edit.discountPct) || edit.discountPct < 0 || edit.discountPct > DISCOUNT_CAP)
+    problems.push(`discount must be a whole number from 0 to ${DISCOUNT_CAP}%`);
+  if (edit.productIds.length < 2) problems.push("needs at least two pieces");
+  for (const id of edit.productIds) {
+    const p = getProduct(id);
+    if (!p) problems.push(`${id} is not in the catalogue`);
+    else if (!isAvailable(p)) problems.push(`${p.name} is out of stock`);
+  }
+  const slots = editItems(edit).map((p) => p.slot);
+  if (new Set(slots).size !== slots.length) problems.push("two pieces for the same slot");
+  return problems;
+}
+
+/** Edits arrive from the browser, so check their shape before trusting any field. */
+export function parseEdits(value: unknown): Edit[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 20).flatMap((e) => {
+    if (!e || typeof e !== "object") return [];
+    const x = e as Record<string, unknown>;
+    const edit: Edit = {
+      id: String(x.id ?? "").slice(0, 40),
+      name: String(x.name ?? "").slice(0, 60),
+      occasion: x.occasion as Edit["occasion"],
+      productIds: Array.isArray(x.productIds) ? x.productIds.filter((i): i is string => typeof i === "string").slice(0, 6) : [],
+      discountPct: Number(x.discountPct),
+      active: x.active === true,
+    };
+    return edit.id && edit.active && editProblems(edit).length === 0 ? [edit] : [];
+  });
+}
+
+/** The best live Edit for this brief, if one fits every hard rule the shopper gave. */
+export function editForBrief(brief: Brief, edits: Edit[]): Edit | null {
+  if (!brief.occasion || brief.owned || brief.slots) return null;
+  return (
+    edits
+      .filter((e) => e.active && e.occasion === brief.occasion)
+      .filter((e) => brief.budget === null || editPrice(e) <= brief.budget)
+      .filter((e) =>
+        editItems(e).every(
+          (p) =>
+            !brief.avoidColours.includes(p.colour) &&
+            !brief.exclude?.includes(p.id) &&
+            (!brief.kindColours?.[p.slot] || brief.kindColours[p.slot]!.includes(p.colour)),
+        ),
+      )
+      .sort((a, b) => b.discountPct - a.discountPct)[0] ?? null
+  );
+}
+
+/** Set discounts earned by a basket: each live Edit whose pieces are all in the bag, once. */
+export function basketEditSavings(productIdsInBag: string[], edits: Edit[]): { edit: Edit; saving: number }[] {
+  const free = new Set(productIdsInBag); // a piece counts towards one set only
+  const out: { edit: Edit; saving: number }[] = [];
+  for (const edit of edits.filter((e) => e.active).sort((a, b) => b.discountPct - a.discountPct)) {
+    if (!edit.productIds.every((id) => free.has(id))) continue;
+    const saving = setTotal(edit) - editPrice(edit);
+    if (saving <= 0) continue;
+    edit.productIds.forEach((id) => free.delete(id));
+    out.push({ edit, saving });
+  }
+  return out;
+}

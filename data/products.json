@@ -1,0 +1,1274 @@
+[
+  {
+    "id": "UT-SH-01",
+    "name": "Oxford Shirt",
+    "slot": "top",
+    "category": "Shirts",
+    "price": 1499,
+    "colour": "white",
+    "neutral": true,
+    "formality": 3,
+    "occasions": [
+      "engagement",
+      "office",
+      "date"
+    ],
+    "styles": [
+      "classic",
+      "minimal"
+    ],
+    "variants": [
+      {
+        "sku": "UT-SH-01-S",
+        "size": "S",
+        "stock": 5
+      },
+      {
+        "sku": "UT-SH-01-M",
+        "size": "M",
+        "stock": 8
+      },
+      {
+        "sku": "UT-SH-01-L",
+        "size": "L",
+        "stock": 6
+      },
+      {
+        "sku": "UT-SH-01-XL",
+        "size": "XL",
+        "stock": 2
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-SH-02",
+    "name": "Mandarin Collar Linen Shirt",
+    "slot": "top",
+    "category": "Shirts",
+    "price": 1699,
+    "colour": "sage",
+    "neutral": false,
+    "formality": 3,
+    "occasions": [
+      "engagement",
+      "festive",
+      "date"
+    ],
+    "styles": [
+      "classic",
+      "smart-casual",
+      "minimal"
+    ],
+    "variants": [
+      {
+        "sku": "UT-SH-02-S",
+        "size": "S",
+        "stock": 3
+      },
+      {
+        "sku": "UT-SH-02-M",
+        "size": "M",
+        "stock": 6
+      },
+      {
+        "sku": "UT-SH-02-L",
+        "size": "L",
+        "stock": 4
+      },
+      {
+        "sku": "UT-SH-02-XL",
+        "size": "XL",
+        "stock": 0
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-SH-03",
+    "name": "Satin-Finish Evening Shirt",
+    "slot": "top",
+    "category": "Shirts",
+    "price": 1899,
+    "colour": "wine",
+    "neutral": false,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive",
+      "date"
+    ],
+    "styles": [
+      "classic",
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "UT-SH-03-S",
+        "size": "S",
+        "stock": 2
+      },
+      {
+        "sku": "UT-SH-03-M",
+        "size": "M",
+        "stock": 4
+      },
+      {
+        "sku": "UT-SH-03-L",
+        "size": "L",
+        "stock": 4
+      },
+      {
+        "sku": "UT-SH-03-XL",
+        "size": "XL",
+        "stock": 1
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-SH-04",
+    "name": "Textured Dobby Shirt",
+    "slot": "top",
+    "category": "Shirts",
+    "price": 1599,
+    "colour": "powder blue",
+    "neutral": false,
+    "formality": 3,
+    "occasions": [
+      "engagement",
+      "office",
+      "date"
+    ],
+    "styles": [
+      "classic",
+      "smart-casual"
+    ],
+    "variants": [
+      {
+        "sku": "UT-SH-04-S",
+        "size": "S",
+        "stock": 4
+      },
+      {
+        "sku": "UT-SH-04-M",
+        "size": "M",
+        "stock": 5
+      },
+      {
+        "sku": "UT-SH-04-L",
+        "size": "L",
+        "stock": 5
+      },
+      {
+        "sku": "UT-SH-04-XL",
+        "size": "XL",
+        "stock": 3
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-SH-05",
+    "name": "Slim Formal Shirt",
+    "slot": "top",
+    "category": "Shirts",
+    "price": 1399,
+    "colour": "white",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "office"
+    ],
+    "styles": [
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "UT-SH-05-S",
+        "size": "S",
+        "stock": 6
+      },
+      {
+        "sku": "UT-SH-05-M",
+        "size": "M",
+        "stock": 9
+      },
+      {
+        "sku": "UT-SH-05-L",
+        "size": "L",
+        "stock": 7
+      },
+      {
+        "sku": "UT-SH-05-XL",
+        "size": "XL",
+        "stock": 4
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-SH-06",
+    "name": "Washed Denim Shirt",
+    "slot": "top",
+    "category": "Shirts",
+    "price": 1599,
+    "colour": "indigo",
+    "neutral": true,
+    "formality": 2,
+    "occasions": [
+      "date",
+      "casual"
+    ],
+    "styles": [
+      "smart-casual",
+      "streetwear"
+    ],
+    "variants": [
+      {
+        "sku": "UT-SH-06-S",
+        "size": "S",
+        "stock": 3
+      },
+      {
+        "sku": "UT-SH-06-M",
+        "size": "M",
+        "stock": 5
+      },
+      {
+        "sku": "UT-SH-06-L",
+        "size": "L",
+        "stock": 2
+      },
+      {
+        "sku": "UT-SH-06-XL",
+        "size": "XL",
+        "stock": 2
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-SH-07",
+    "name": "Camp Collar Print Shirt",
+    "slot": "top",
+    "category": "Shirts",
+    "price": 1299,
+    "colour": "rust",
+    "neutral": false,
+    "formality": 2,
+    "occasions": [
+      "date",
+      "casual"
+    ],
+    "styles": [
+      "streetwear",
+      "smart-casual"
+    ],
+    "variants": [
+      {
+        "sku": "UT-SH-07-S",
+        "size": "S",
+        "stock": 4
+      },
+      {
+        "sku": "UT-SH-07-M",
+        "size": "M",
+        "stock": 4
+      },
+      {
+        "sku": "UT-SH-07-L",
+        "size": "L",
+        "stock": 3
+      },
+      {
+        "sku": "UT-SH-07-XL",
+        "size": "XL",
+        "stock": 1
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-SH-08",
+    "name": "Band Collar Black Shirt",
+    "slot": "top",
+    "category": "Shirts",
+    "price": 1649,
+    "colour": "black",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "date"
+    ],
+    "styles": [
+      "minimal",
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "UT-SH-08-S",
+        "size": "S",
+        "stock": 2
+      },
+      {
+        "sku": "UT-SH-08-M",
+        "size": "M",
+        "stock": 6
+      },
+      {
+        "sku": "UT-SH-08-L",
+        "size": "L",
+        "stock": 5
+      },
+      {
+        "sku": "UT-SH-08-XL",
+        "size": "XL",
+        "stock": 2
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-TS-01",
+    "name": "Heavyweight Crew Tee",
+    "slot": "top",
+    "category": "T-shirts",
+    "price": 799,
+    "colour": "black",
+    "neutral": true,
+    "formality": 1,
+    "occasions": [
+      "casual"
+    ],
+    "styles": [
+      "minimal",
+      "streetwear"
+    ],
+    "variants": [
+      {
+        "sku": "UT-TS-01-S",
+        "size": "S",
+        "stock": 9
+      },
+      {
+        "sku": "UT-TS-01-M",
+        "size": "M",
+        "stock": 12
+      },
+      {
+        "sku": "UT-TS-01-L",
+        "size": "L",
+        "stock": 8
+      },
+      {
+        "sku": "UT-TS-01-XL",
+        "size": "XL",
+        "stock": 5
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-TS-02",
+    "name": "Oversized Graphic Tee",
+    "slot": "top",
+    "category": "T-shirts",
+    "price": 899,
+    "colour": "beige",
+    "neutral": true,
+    "formality": 1,
+    "occasions": [
+      "casual"
+    ],
+    "styles": [
+      "streetwear"
+    ],
+    "variants": [
+      {
+        "sku": "UT-TS-02-S",
+        "size": "S",
+        "stock": 5
+      },
+      {
+        "sku": "UT-TS-02-M",
+        "size": "M",
+        "stock": 7
+      },
+      {
+        "sku": "UT-TS-02-L",
+        "size": "L",
+        "stock": 6
+      },
+      {
+        "sku": "UT-TS-02-XL",
+        "size": "XL",
+        "stock": 3
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-TS-03",
+    "name": "Pique Polo",
+    "slot": "top",
+    "category": "T-shirts",
+    "price": 1099,
+    "colour": "navy",
+    "neutral": true,
+    "formality": 2,
+    "occasions": [
+      "office",
+      "date",
+      "casual"
+    ],
+    "styles": [
+      "smart-casual",
+      "minimal"
+    ],
+    "variants": [
+      {
+        "sku": "UT-TS-03-S",
+        "size": "S",
+        "stock": 5
+      },
+      {
+        "sku": "UT-TS-03-M",
+        "size": "M",
+        "stock": 8
+      },
+      {
+        "sku": "UT-TS-03-L",
+        "size": "L",
+        "stock": 6
+      },
+      {
+        "sku": "UT-TS-03-XL",
+        "size": "XL",
+        "stock": 4
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-KU-01",
+    "name": "Short Kurta",
+    "slot": "top",
+    "category": "Festive",
+    "price": 1799,
+    "colour": "ivory",
+    "neutral": true,
+    "formality": 3,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive",
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "UT-KU-01-S",
+        "size": "S",
+        "stock": 3
+      },
+      {
+        "sku": "UT-KU-01-M",
+        "size": "M",
+        "stock": 5
+      },
+      {
+        "sku": "UT-KU-01-L",
+        "size": "L",
+        "stock": 4
+      },
+      {
+        "sku": "UT-KU-01-XL",
+        "size": "XL",
+        "stock": 2
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-KU-02",
+    "name": "Embroidered Long Kurta",
+    "slot": "top",
+    "category": "Festive",
+    "price": 2799,
+    "colour": "maroon",
+    "neutral": false,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "UT-KU-02-S",
+        "size": "S",
+        "stock": 0
+      },
+      {
+        "sku": "UT-KU-02-M",
+        "size": "M",
+        "stock": 0
+      },
+      {
+        "sku": "UT-KU-02-L",
+        "size": "L",
+        "stock": 0
+      },
+      {
+        "sku": "UT-KU-02-XL",
+        "size": "XL",
+        "stock": 0
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-TR-01",
+    "name": "Tapered Chinos",
+    "slot": "bottom",
+    "category": "Trousers",
+    "price": 1499,
+    "colour": "beige",
+    "neutral": true,
+    "formality": 3,
+    "occasions": [
+      "engagement",
+      "festive",
+      "office",
+      "date",
+      "casual"
+    ],
+    "styles": [
+      "classic",
+      "smart-casual"
+    ],
+    "variants": [
+      {
+        "sku": "UT-TR-01-30",
+        "size": "30",
+        "stock": 4
+      },
+      {
+        "sku": "UT-TR-01-32",
+        "size": "32",
+        "stock": 7
+      },
+      {
+        "sku": "UT-TR-01-34",
+        "size": "34",
+        "stock": 6
+      },
+      {
+        "sku": "UT-TR-01-36",
+        "size": "36",
+        "stock": 3
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-TR-02",
+    "name": "Pleated Trousers",
+    "slot": "bottom",
+    "category": "Trousers",
+    "price": 1799,
+    "colour": "charcoal",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "office",
+      "date"
+    ],
+    "styles": [
+      "classic",
+      "minimal"
+    ],
+    "variants": [
+      {
+        "sku": "UT-TR-02-30",
+        "size": "30",
+        "stock": 3
+      },
+      {
+        "sku": "UT-TR-02-32",
+        "size": "32",
+        "stock": 5
+      },
+      {
+        "sku": "UT-TR-02-34",
+        "size": "34",
+        "stock": 5
+      },
+      {
+        "sku": "UT-TR-02-36",
+        "size": "36",
+        "stock": 2
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-TR-03",
+    "name": "Slim Formal Trousers",
+    "slot": "bottom",
+    "category": "Trousers",
+    "price": 1599,
+    "colour": "navy",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive",
+      "office"
+    ],
+    "styles": [
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "UT-TR-03-30",
+        "size": "30",
+        "stock": 4
+      },
+      {
+        "sku": "UT-TR-03-32",
+        "size": "32",
+        "stock": 6
+      },
+      {
+        "sku": "UT-TR-03-34",
+        "size": "34",
+        "stock": 6
+      },
+      {
+        "sku": "UT-TR-03-36",
+        "size": "36",
+        "stock": 3
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-TR-04",
+    "name": "Linen-Blend Trousers",
+    "slot": "bottom",
+    "category": "Trousers",
+    "price": 1699,
+    "colour": "white",
+    "neutral": true,
+    "formality": 3,
+    "occasions": [
+      "engagement",
+      "festive",
+      "date"
+    ],
+    "styles": [
+      "minimal",
+      "festive",
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "UT-TR-04-30",
+        "size": "30",
+        "stock": 2
+      },
+      {
+        "sku": "UT-TR-04-32",
+        "size": "32",
+        "stock": 4
+      },
+      {
+        "sku": "UT-TR-04-34",
+        "size": "34",
+        "stock": 3
+      },
+      {
+        "sku": "UT-TR-04-36",
+        "size": "36",
+        "stock": 1
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-TR-05",
+    "name": "Relaxed Cargo Trousers",
+    "slot": "bottom",
+    "category": "Trousers",
+    "price": 1599,
+    "colour": "olive",
+    "neutral": false,
+    "formality": 1,
+    "occasions": [
+      "casual"
+    ],
+    "styles": [
+      "streetwear"
+    ],
+    "variants": [
+      {
+        "sku": "UT-TR-05-30",
+        "size": "30",
+        "stock": 4
+      },
+      {
+        "sku": "UT-TR-05-32",
+        "size": "32",
+        "stock": 6
+      },
+      {
+        "sku": "UT-TR-05-34",
+        "size": "34",
+        "stock": 4
+      },
+      {
+        "sku": "UT-TR-05-36",
+        "size": "36",
+        "stock": 2
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-JN-01",
+    "name": "Straight Jeans",
+    "slot": "bottom",
+    "category": "Jeans",
+    "price": 1699,
+    "colour": "indigo",
+    "neutral": true,
+    "formality": 2,
+    "occasions": [
+      "date",
+      "casual"
+    ],
+    "styles": [
+      "classic",
+      "smart-casual"
+    ],
+    "variants": [
+      {
+        "sku": "UT-JN-01-30",
+        "size": "30",
+        "stock": 6
+      },
+      {
+        "sku": "UT-JN-01-32",
+        "size": "32",
+        "stock": 9
+      },
+      {
+        "sku": "UT-JN-01-34",
+        "size": "34",
+        "stock": 7
+      },
+      {
+        "sku": "UT-JN-01-36",
+        "size": "36",
+        "stock": 4
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-JN-02",
+    "name": "Slim Black Jeans",
+    "slot": "bottom",
+    "category": "Jeans",
+    "price": 1799,
+    "colour": "black",
+    "neutral": true,
+    "formality": 2,
+    "occasions": [
+      "date",
+      "casual"
+    ],
+    "styles": [
+      "minimal",
+      "streetwear"
+    ],
+    "variants": [
+      {
+        "sku": "UT-JN-02-30",
+        "size": "30",
+        "stock": 5
+      },
+      {
+        "sku": "UT-JN-02-32",
+        "size": "32",
+        "stock": 8
+      },
+      {
+        "sku": "UT-JN-02-34",
+        "size": "34",
+        "stock": 6
+      },
+      {
+        "sku": "UT-JN-02-36",
+        "size": "36",
+        "stock": 3
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-FW-01",
+    "name": "Penny Loafers",
+    "slot": "footwear",
+    "category": "Shoes",
+    "price": 1799,
+    "colour": "brown",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "office",
+      "date"
+    ],
+    "styles": [
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "UT-FW-01-7",
+        "size": "7",
+        "stock": 3
+      },
+      {
+        "sku": "UT-FW-01-8",
+        "size": "8",
+        "stock": 5
+      },
+      {
+        "sku": "UT-FW-01-9",
+        "size": "9",
+        "stock": 5
+      },
+      {
+        "sku": "UT-FW-01-10",
+        "size": "10",
+        "stock": 2
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-FW-02",
+    "name": "Suede Loafers",
+    "slot": "footwear",
+    "category": "Shoes",
+    "price": 1599,
+    "colour": "tan",
+    "neutral": true,
+    "formality": 3,
+    "occasions": [
+      "engagement",
+      "festive",
+      "date"
+    ],
+    "styles": [
+      "classic",
+      "smart-casual"
+    ],
+    "variants": [
+      {
+        "sku": "UT-FW-02-7",
+        "size": "7",
+        "stock": 2
+      },
+      {
+        "sku": "UT-FW-02-8",
+        "size": "8",
+        "stock": 4
+      },
+      {
+        "sku": "UT-FW-02-9",
+        "size": "9",
+        "stock": 4
+      },
+      {
+        "sku": "UT-FW-02-10",
+        "size": "10",
+        "stock": 1
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-FW-03",
+    "name": "Minimal Leather Sneakers",
+    "slot": "footwear",
+    "category": "Shoes",
+    "price": 1499,
+    "colour": "white",
+    "neutral": true,
+    "formality": 2,
+    "occasions": [
+      "date",
+      "casual"
+    ],
+    "styles": [
+      "minimal",
+      "smart-casual",
+      "streetwear"
+    ],
+    "variants": [
+      {
+        "sku": "UT-FW-03-7",
+        "size": "7",
+        "stock": 5
+      },
+      {
+        "sku": "UT-FW-03-8",
+        "size": "8",
+        "stock": 8
+      },
+      {
+        "sku": "UT-FW-03-9",
+        "size": "9",
+        "stock": 8
+      },
+      {
+        "sku": "UT-FW-03-10",
+        "size": "10",
+        "stock": 4
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-FW-04",
+    "name": "Derby Shoes",
+    "slot": "footwear",
+    "category": "Shoes",
+    "price": 2199,
+    "colour": "black",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "office"
+    ],
+    "styles": [
+      "classic",
+      "minimal"
+    ],
+    "variants": [
+      {
+        "sku": "UT-FW-04-7",
+        "size": "7",
+        "stock": 2
+      },
+      {
+        "sku": "UT-FW-04-8",
+        "size": "8",
+        "stock": 4
+      },
+      {
+        "sku": "UT-FW-04-9",
+        "size": "9",
+        "stock": 3
+      },
+      {
+        "sku": "UT-FW-04-10",
+        "size": "10",
+        "stock": 2
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-FW-05",
+    "name": "Kolhapuri Sandals",
+    "slot": "footwear",
+    "category": "Shoes",
+    "price": 999,
+    "colour": "tan",
+    "neutral": true,
+    "formality": 3,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "UT-FW-05-7",
+        "size": "7",
+        "stock": 4
+      },
+      {
+        "sku": "UT-FW-05-8",
+        "size": "8",
+        "stock": 6
+      },
+      {
+        "sku": "UT-FW-05-9",
+        "size": "9",
+        "stock": 5
+      },
+      {
+        "sku": "UT-FW-05-10",
+        "size": "10",
+        "stock": 3
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-FW-06",
+    "name": "Chunky Sneakers",
+    "slot": "footwear",
+    "category": "Shoes",
+    "price": 1999,
+    "colour": "grey",
+    "neutral": true,
+    "formality": 1,
+    "occasions": [
+      "casual"
+    ],
+    "styles": [
+      "streetwear"
+    ],
+    "variants": [
+      {
+        "sku": "UT-FW-06-7",
+        "size": "7",
+        "stock": 3
+      },
+      {
+        "sku": "UT-FW-06-8",
+        "size": "8",
+        "stock": 5
+      },
+      {
+        "sku": "UT-FW-06-9",
+        "size": "9",
+        "stock": 5
+      },
+      {
+        "sku": "UT-FW-06-10",
+        "size": "10",
+        "stock": 2
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-LY-01",
+    "name": "Unstructured Blazer",
+    "slot": "layer",
+    "category": "Blazers",
+    "price": 3499,
+    "colour": "navy",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "office",
+      "date"
+    ],
+    "styles": [
+      "classic",
+      "smart-casual"
+    ],
+    "variants": [
+      {
+        "sku": "UT-LY-01-S",
+        "size": "S",
+        "stock": 2
+      },
+      {
+        "sku": "UT-LY-01-M",
+        "size": "M",
+        "stock": 4
+      },
+      {
+        "sku": "UT-LY-01-L",
+        "size": "L",
+        "stock": 3
+      },
+      {
+        "sku": "UT-LY-01-XL",
+        "size": "XL",
+        "stock": 1
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-LY-02",
+    "name": "Nehru Jacket",
+    "slot": "layer",
+    "category": "Festive",
+    "price": 2299,
+    "colour": "beige",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive",
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "UT-LY-02-S",
+        "size": "S",
+        "stock": 2
+      },
+      {
+        "sku": "UT-LY-02-M",
+        "size": "M",
+        "stock": 3
+      },
+      {
+        "sku": "UT-LY-02-L",
+        "size": "L",
+        "stock": 3
+      },
+      {
+        "sku": "UT-LY-02-XL",
+        "size": "XL",
+        "stock": 1
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-LY-03",
+    "name": "Overshirt",
+    "slot": "layer",
+    "category": "Jackets",
+    "price": 1999,
+    "colour": "olive",
+    "neutral": false,
+    "formality": 2,
+    "occasions": [
+      "date",
+      "casual"
+    ],
+    "styles": [
+      "smart-casual",
+      "streetwear"
+    ],
+    "variants": [
+      {
+        "sku": "UT-LY-03-S",
+        "size": "S",
+        "stock": 3
+      },
+      {
+        "sku": "UT-LY-03-M",
+        "size": "M",
+        "stock": 5
+      },
+      {
+        "sku": "UT-LY-03-L",
+        "size": "L",
+        "stock": 4
+      },
+      {
+        "sku": "UT-LY-03-XL",
+        "size": "XL",
+        "stock": 2
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-AC-01",
+    "name": "Leather Belt",
+    "slot": "accessory",
+    "category": "Belts",
+    "price": 699,
+    "colour": "brown",
+    "neutral": true,
+    "formality": 3,
+    "occasions": [
+      "engagement",
+      "office",
+      "date"
+    ],
+    "styles": [
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "UT-AC-01-OS",
+        "size": "OS",
+        "stock": 14
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-AC-02",
+    "name": "Minimal Watch",
+    "slot": "accessory",
+    "category": "Watches",
+    "price": 1999,
+    "colour": "black",
+    "neutral": true,
+    "formality": 3,
+    "occasions": [
+      "engagement",
+      "office",
+      "date"
+    ],
+    "styles": [
+      "minimal",
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "UT-AC-02-OS",
+        "size": "OS",
+        "stock": 7
+      }
+    ],
+    "active": true
+  },
+  {
+    "id": "UT-AC-03",
+    "name": "Printed Pocket Square",
+    "slot": "accessory",
+    "category": "Accessories",
+    "price": 399,
+    "colour": "wine",
+    "neutral": false,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive",
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "UT-AC-03-OS",
+        "size": "OS",
+        "stock": 20
+      }
+    ],
+    "active": true
+  }
+]

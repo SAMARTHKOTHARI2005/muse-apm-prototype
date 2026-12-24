@@ -1,0 +1,97 @@
+// Shared types. Money is always whole rupees.
+
+export type Slot = "top" | "bottom" | "footwear" | "layer" | "accessory";
+export type Occasion = "engagement" | "festive" | "office" | "date" | "casual";
+export type Style = "classic" | "minimal" | "streetwear" | "smart-casual" | "festive";
+
+export interface Variant {
+  sku: string;
+  size: string;
+  stock: number;
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  slot: Slot;
+  category: string;
+  price: number;
+  colour: string;
+  neutral: boolean; // neutral colours pair with anything
+  formality: 1 | 2 | 3 | 4 | 5; // 1 = lounge, 5 = black tie
+  occasions: Occasion[];
+  styles: Style[];
+  variants: Variant[];
+  active: boolean;
+  /** Catalogue photo under /public. Missing means a drawn placeholder is shown. */
+  image?: string;
+  description?: string;
+  fit?: string;
+  fabric?: string;
+}
+
+/** A merchant-approved set of pieces sold together, created in Muse Studio. */
+export interface Edit {
+  id: string;
+  name: string;
+  occasion: Occasion;
+  productIds: string[];
+  /** Whole percent off the set price. Capped by the merchant's guardrail. */
+  discountPct: number;
+  active: boolean;
+}
+
+/** One look as the shopper sees it. Words may come from AI; ids, prices and totals never do. */
+export interface LookView {
+  ids: string[];
+  title: string;
+  note: string;
+  edit?: { id: string; name: string; discountPct: number; price: number };
+}
+
+/** What the shopper asked for. A StylistProvider produces this; code does the rest. */
+export interface Brief {
+  occasion: Occasion | null;
+  budget: number | null;
+  styles: Style[];
+  avoidColours: string[];
+  formality: number;
+  /** Which pieces the look should have. Missing means top + bottom + footwear. */
+  slots?: Slot[];
+  /** A garment the shopper named, e.g. { top: "kurta" }. Keys into GARMENTS. */
+  kinds?: Partial<Record<Slot, string>>;
+  /** A colour attached to a named garment, e.g. "black shirt" -> { top: ["black"] }. */
+  kindColours?: Partial<Record<Slot, string[]>>;
+  /** Something they already own and want to build around. */
+  owned?: { slot: Slot; garment: string; colour: string | null };
+  likeColours?: string[];
+  notFormal?: boolean; // only set when the formality number alone does not show it
+  /** Product IDs already shown, when they ask for something different. */
+  exclude?: string[];
+}
+
+export interface Outfit {
+  items: Product[];
+  total: number;
+  reasons: string[];
+}
+
+export type OutfitResult =
+  | { status: "ok"; outfits: Outfit[] }
+  // Fewer than three (possibly zero) looks fit. We say so instead of padding.
+  // limit says why: the budget, or simply what the catalogue has in stock.
+  | { status: "limited"; outfits: Outfit[]; cheapestTotal: number | null; limit: "budget" | "catalogue" };
+
+/** What POST /api/muse/style returns. Looks are product IDs only; the page reads details from the catalogue. */
+export type StyleReply =
+  | { kind: "ask"; reply: string; brief: Brief; options: string[] }
+  | { kind: "unclear"; reply: string; options: string[] }
+  | { kind: "looks"; reply: string; brief: Brief; looks: LookView[]; options: string[]; opener?: string };
+
+/** Which engine read the brief and wrote the words, so the UI can say so honestly. */
+export interface AiMeta {
+  provider: "gemini" | "rules";
+  notes: "gemini" | "rules";
+  ms: number;
+  fallbackReason?: string;
+}

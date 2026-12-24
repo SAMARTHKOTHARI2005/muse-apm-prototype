@@ -1,0 +1,24 @@
+import { SLOT_ORDER } from "./garments";
+import { OCCASIONS } from "./occasions";
+import type { Brief } from "./types";
+
+/** The browser sends the previous brief back to us, so check its shape before using it. */
+export function isBrief(b: unknown): b is Brief {
+  if (!b || typeof b !== "object") return false;
+  const x = b as Record<string, unknown>;
+  const strings = (v: unknown) => Array.isArray(v) && v.length < 100 && v.every((s) => typeof s === "string");
+  return (
+    (x.occasion === null || (typeof x.occasion === "string" && Object.hasOwn(OCCASIONS, x.occasion))) &&
+    (x.budget === null || (typeof x.budget === "number" && x.budget > 0)) &&
+    typeof x.formality === "number" &&
+    strings(x.styles) &&
+    strings(x.avoidColours) &&
+    (x.likeColours === undefined || strings(x.likeColours)) &&
+    (x.exclude === undefined || strings(x.exclude)) &&
+    (x.slots === undefined || (strings(x.slots) && (x.slots as string[]).every((s) => (SLOT_ORDER as string[]).includes(s)))) &&
+    (x.kinds === undefined || (!!x.kinds && typeof x.kinds === "object")) &&
+    (x.kindColours === undefined ||
+      (!!x.kindColours && typeof x.kindColours === "object" && Object.values(x.kindColours).every(strings))) &&
+    (x.owned === undefined || (!!x.owned && typeof x.owned === "object"))
+  );
+}
