@@ -1,0 +1,95 @@
+"use client";
+// Shopper session state shared by the storefront, Muse and the bag.
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { addSkus as addToLines, priceCart, setQty as setLineQty, type CartLine } from "@/lib/cart";
+import { KEYS, logEvent, useLocal } from "@/lib/client/local-store";
+import { basketEditSavings } from "@/lib/edits";
+import type { Edit } from "@/lib/types";
+
+const NO_LINES: CartLine[] = [];
+const NO_EDITS: Edit[] = [];
+
+type View = "closed" | "muse" | "bag" | "checkout";
+
+interface Shop {
+  view: View;
+  openMuse: (prompt?: string) => void;
+  openBag: () => void;
+  openCheckout: () => void;
+  close: () => void;
+  /** A message to send as soon as Muse opens, e.g. from "Style this" on a product card. */
+  pendingPrompt: string | null;
+  takePendingPrompt: () => string | null;
+  lines: CartLine[];
+  add: (skus: string[]) => string[];
+  setQty: (sku: string, qty: number) => void;
+  clearBag: () => void;
+  edits: Edit[];
+  priced: ReturnType<typeof priceCart> & { savings: ReturnType<typeof basketEditSavings>; payable: number };
+}
+
+const ShopContext = createContext<Shop | null>(null);
+
+export function ShopProvider({ children }: { children: ReactNode }) {
+  const [view, setView] = useState<View>("closed");
+  const [pendingPrompt, setPending] = useState<string | null>(null);
+  const [lines, setLines] = useLocal<CartLine[]>(KEYS.bag, NO_LINES);
+  const [allEdits] = useLocal<Edit[]>(KEYS.edits, NO_EDITS);
+  const edits = useMemo(() => allEdits.filter((e) => e.active), [allEdits]);
+
+  const add = useCallback(
+    (skus: string[]) => {
+      const { lines: next, refused } = addToLines(lines, skus);
+      setLines(next);
+      return refused;
+    },
+    [lines, setLines],
+  );
+
+  const openMuse = useCallback((prompt?: string) => {
+    if (prompt) setPending(prompt);
+    setView("muse");
+  }, []);
+  const openBag = useCallback(() => setView("bag"), []);
+  const close = useCallback(() => setView("closed"), []);
+
+  const priced = useMemo(() => {
+    const p = priceCart(lines);
+    const savings = basketEditSavings(p.rows.map((r) => r.product.id), edits);
+    return { ...p, savings, payable: p.total - savings.reduce((n, s) => n + s.saving, 0) };
+  }, [lines, edits]);
+
+  const value = useMemo<Shop>(
+    () => ({
+      view,
+      openMuse,
+      openBag,
+      openCheckout: () => {
+        logEvent("checkout_started", { total: priced.payable });
+        setView("checkout");
+      },
+      close,
+      pendingPrompt,
+      takePendingPrompt: () => {
+        const p = pendingPrompt;
+        setPending(null);
+        return p;
+      },
+      lines,
+      add,
+      setQty: (sku, qty) => setLines(setLineQty(lines, sku, qty)),
+      clearBag: () => setLines([]),
+      edits,
+      priced,
+    }),
+    [view, pendingPrompt, lines, add, setLines, edits, priced, openMuse, openBag, close],
+  );
+
+  return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
+}
+
+export function useShop(): Shop {
+  const ctx = useContext(ShopContext);
+  if (!ctx) throw new Error("useShop must be used inside ShopProvider");
+  return ctx;
+}

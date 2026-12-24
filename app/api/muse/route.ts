@@ -26,16 +26,17 @@ export async function POST(request: Request): Promise<Response> {
   const edits = parseEdits(body.edits);
   const meta: AiMeta = { provider: "rules", notes: "rules", ms: 0 };
 
-  // 1. Read the brief. Gemini when available, keyword rules otherwise.
-  let brief: Brief | null = null;
-  if (hasGeminiKey()) {
+  // 1. Read the brief. A chip edit sends the brief itself; otherwise Gemini when available, keyword rules if not.
+  const rebuilt = body.rebuild === true && isBrief(body.brief);
+  let brief: Brief | null = rebuilt ? body.brief : null;
+  if (!brief && hasGeminiKey()) {
     try {
       brief = await interpret(message, previous, shown);
       meta.provider = "gemini";
     } catch (e) {
       meta.fallbackReason = e instanceof Error ? e.message : "AI error";
     }
-  } else meta.fallbackReason = "AI key not configured";
+  } else if (!brief) meta.fallbackReason = "AI key not configured";
   if (!brief) brief = previous ? await ruleBasedStylist.refineBrief(previous, message, shown) : await ruleBasedStylist.readBrief(message);
 
   const send = (reply: StyleReply) => Response.json({ ...reply, ai: { ...meta, ms: Date.now() - started } });
@@ -73,7 +74,7 @@ export async function POST(request: Request): Promise<Response> {
   // 4. Words. Gemini writes them from the checked looks only; rules if that fails.
   let words = fallbackWords(looks, brief);
   let opener: string | undefined;
-  if (meta.provider === "gemini" && looks.length) {
+  if ((meta.provider === "gemini" || (rebuilt && hasGeminiKey())) && looks.length) {
     try {
       const out = await writeLookWords(looks, brief, message);
       words = out.looks;
