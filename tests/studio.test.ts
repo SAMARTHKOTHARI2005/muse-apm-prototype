@@ -28,15 +28,17 @@ describe("Lost looks", () => {
       expect(o.proposal.discountPct).toBeLessThanOrEqual(DISCOUNT_CAP);
       expect(o.proposal.listTotal).toBe(totalFor(o.proposal.productIds));
       expect(o.proposal.price).toBe(editPrice(edit));
-      expect(o.proposal.covers).toBe(o.lostBudgets.filter((b) => b >= o.proposal.price).length);
+      const price = o.proposal.price;
+      expect(o.proposal.covers).toBe(o.lostBudgets.filter((b) => b >= price).length);
     }
   });
 
   it("closes the loop: an approved set now serves a brief that got nothing before", () => {
     const o = opps.find((x) => x.proposal.kind === "edit" && x.proposal.covers > 0)!;
-    if (o.proposal.kind !== "edit") throw new Error("expected an edit");
-    const lostSession = replayed.find((r) => r.served === 0 && r.session.brief.occasion === o.occasion && r.session.brief.budget! >= o.proposal.price)!;
-    const edit: Edit = { id: "e", name: "Set", occasion: o.occasion, productIds: o.proposal.productIds, discountPct: o.proposal.discountPct, active: true };
+    const p = o.proposal;
+    if (p.kind !== "edit") throw new Error("expected an edit");
+    const lostSession = replayed.find((r) => r.served === 0 && r.session.brief.occasion === o.occasion && r.session.brief.budget! >= p.price)!;
+    const edit: Edit = { id: "e", name: "Set", occasion: o.occasion, productIds: p.productIds, discountPct: p.discountPct, active: true };
     expect(editForBrief(lostSession.session.brief, [edit])?.id).toBe("e");
   });
 });

@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Razorpay Muse — prototype
 
-## Getting Started
+A concept for the Razorpay AI APM assignment (Track 1: Recover and Grow with AI).
+Muse is a merchant product: an AI stylist the merchant deploys on their storefront, plus **Muse Studio**,
+where the merchant sees demand Muse could not serve and approves the fix.
 
-First, run the development server:
+Urban Theory is a fictional menswear brand. All products, prices, stock and sessions are demo data.
+Nothing here is connected to Razorpay systems, a real merchant or real payments.
+
+## Run it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Storefront: http://localhost:3000
+- Muse Studio (merchant): http://localhost:3000/studio
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Optional AI (free tier works). Create `.env.local`:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```
+GEMINI_API_KEY=your-key
+# optional overrides
+GEMINI_MODEL=gemini-flash-latest
+GEMINI_IMAGE_MODEL=gemini-2.5-flash-image
+```
 
-## Learn More
+Without a key everything still works in **basic mode**: keyword rules read the brief and write the notes,
+and try-on shows a friendly fallback. The UI says which mode answered.
 
-To learn more about Next.js, take a look at the following resources:
+## Checks
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm test          # engine, API, guardrails, Studio replay
+npm run typecheck
+npm run lint
+npm run build
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## How it fits together
 
-## Deploy on Vercel
+| Layer | Where | AI or code |
+|---|---|---|
+| Read the shopper's words into a brief | `lib/ai/stylist.ts` (Gemini, schema-bound) · `lib/stylist.ts` (rules fallback) | AI, every field validated |
+| Pick, score and check looks | `lib/outfits.ts`, `lib/swaps.ts` | Code |
+| Words about each look | `lib/ai/notes.ts` | AI, no numbers allowed, checked |
+| Bag, totals, set savings | `lib/cart.ts`, `lib/edits.ts` | Code |
+| Lost looks: replay briefs, find unmet demand, draft a set | `lib/studio/opportunities.ts` | Code |
+| Name and explain the opportunity to the merchant | `lib/ai/merchant-words.ts` | AI, no numbers allowed |
+| Try-on on a fictional demo model | `lib/try-on.ts` | AI image model, cached to `public/try-on/` |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The merchant loop: shopper briefs → replay through the engine → groups Muse couldn't serve →
+a set priced within the merchant's discount cap → merchant edits / approves / pauses → the set leads
+Muse's results for matching briefs → shown, added and ordered counts flow back to Studio.

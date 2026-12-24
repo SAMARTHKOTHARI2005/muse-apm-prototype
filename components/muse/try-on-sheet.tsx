@@ -66,8 +66,7 @@ export function TryOnSheet({ look, onClose }: { look: LookView; onClose: () => v
             <div className="flex h-full flex-col justify-end">
               <LookBoard items={items} className="opacity-90" />
               <div className="bg-paper p-4 text-[13px] text-graphite">
-                Try-on isn&apos;t available right now{state.reason ? ` (${state.reason})` : ""}. Here&apos;s the look on its own. You can still add it to
-                your bag.
+                Try-on isn&apos;t available right now. Here&apos;s the look on its own, and you can still add it to your bag.
               </div>
             </div>
           ) : (
