@@ -70,3 +70,9 @@ Human decisions are marked **Decision (you)**. Fill in the _Your note_ lines in 
   - Bag: free-delivery progress. The prototype switcher moved into the top strip.
 - **Kept:** the visual identity. The design-system search suggested a dark-stone and gold palette with a luxury serif pairing, which is what the store already uses; its suggested "Liquid Glass" style targets Apple app chrome, so we skipped it.
 - _Your note:_
+
+## 25 Dec — Left menu panel fixed
+- **Feedback (you):** the new left panel was causing problems (screen recording; macOS blocked opening the file, so the faults were reproduced in the browser).
+- **Found:** choosing a category often closed the panel but never scrolled to the products (2 of 4 tries); opening the bag, Muse or the profile left the panel hanging while both panels crossed over; widening the window with the panel open froze scrolling.
+- **Fixed:** the panel is removed the moment it closes, and only then does the page scroll or the next panel open. One shared helper (`lib/client/use-dialog.ts`) now runs the menu, search and drawer. The drawer's full-page blur is gone because it made the animation stutter.
+- _Your note:_

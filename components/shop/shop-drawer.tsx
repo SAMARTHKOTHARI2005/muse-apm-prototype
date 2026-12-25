@@ -1,6 +1,7 @@
 "use client";
 // One side drawer for Muse, the bag and checkout. Muse stays mounted so the conversation survives a trip to the bag.
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useDialog } from "@/lib/client/use-dialog";
 import { MuseChat } from "@/components/muse/muse-chat";
 import { BagView } from "./bag-view";
 import { CheckoutView } from "./checkout-view";
@@ -17,19 +18,8 @@ export function ShopDrawer() {
 
   if (open && !mounted) setMounted(true); // mount on first open, then keep Muse alive
 
-  useEffect(() => {
-    if (!open) return;
-    const back = document.activeElement as HTMLElement | null;
-    panel.current?.focus();
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !tryOn && close();
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", onKey);
-      back?.focus();
-    };
-  }, [open, tryOn, close]);
+  // While try-on is open on top, Escape belongs to it.
+  useDialog(open, () => !tryOn && close(), panel);
 
   if (!mounted) return null;
 
@@ -50,7 +40,7 @@ export function ShopDrawer() {
 
   return (
     <div className={`fixed inset-0 z-[100] ${open ? "" : "pointer-events-none"}`} aria-hidden={!open} inert={!open}>
-      <button type="button" aria-label="Close" tabIndex={-1} onClick={shop.close} className={`absolute inset-0 bg-ink/45 backdrop-blur-[2px] transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} />
+      <button type="button" aria-label="Close" tabIndex={-1} onClick={shop.close} className={`absolute inset-0 bg-ink/45 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} />
       <section
         ref={panel}
         tabIndex={-1}

@@ -2,7 +2,7 @@
 // The store header: menu on mobile, search everywhere, profile, saved and bag with counts.
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
 import { productHref } from "@/components/product/product-card";
 import { useShop } from "@/components/shop/shop-provider";
@@ -16,30 +16,10 @@ import {
   SparkleIcon,
   UserIcon,
 } from "@/components/ui/icons";
+import { afterPanelCloses, useDialog } from "@/lib/client/use-dialog";
 import { inr } from "@/lib/explain";
 import { POPULAR_SEARCHES, searchProducts } from "@/lib/search";
 import { NavLinks, useGoToCollection } from "./storefront-parts";
-
-/** Escape closes, focus moves into the panel and back to the trigger, and the page behind doesn't scroll. */
-function useDialog(
-  open: boolean,
-  close: () => void,
-  focusRef: React.RefObject<HTMLElement | null>,
-) {
-  useEffect(() => {
-    if (!open) return;
-    const back = document.activeElement as HTMLElement | null;
-    focusRef.current?.focus();
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", onKey);
-      back?.focus();
-    };
-  }, [open, close, focusRef]);
-}
 
 const iconButton =
   "relative flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-sand";
@@ -203,23 +183,37 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
   useDialog(open, onClose, panel);
 
-  const pick = (label: string) => {
+  // The menu is for narrow screens. If the window grows past that, close it, or the page stays locked behind nothing.
+  const closeWhenWide = useEffectEvent(onClose);
+  useEffect(() => {
+    if (!open) return;
+    const wide = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => {
+      if (wide.matches) closeWhenWide();
+    };
+    wide.addEventListener("change", onChange);
+    return () => wide.removeEventListener("change", onChange);
+  }, [open]);
+
+  /** One panel at a time: this one is gone before the page scrolls or another panel opens. */
+  const leaveTo = (next: () => void) => {
     onClose();
-    go(label);
+    afterPanelCloses(next);
   };
+
+  // Removed when closed, not parked off-screen, so it can never hang over the page.
+  if (!open) return null;
 
   return (
     <div
-      className={`fixed inset-0 z-[110] lg:hidden ${open ? "" : "pointer-events-none"}`}
-      aria-hidden={!open}
-      inert={!open}
+      className="fixed inset-0 z-[110] lg:hidden"
     >
       <button
         type="button"
         tabIndex={-1}
         aria-label="Close menu"
         onClick={onClose}
-        className={`absolute inset-0 bg-ink/45 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
+        className="animate-fade absolute inset-0 bg-ink/45"
       />
       <div
         ref={panel}
@@ -227,7 +221,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-label="Menu"
-        className={`absolute inset-y-0 left-0 flex w-[86%] max-w-[380px] flex-col bg-paper outline-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${open ? "translate-x-0" : "-translate-x-full"}`}
+        className="animate-menu absolute inset-y-0 left-0 flex w-[86%] max-w-[380px] flex-col bg-paper shadow-2xl outline-none"
       >
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <span className="text-[13px] font-medium tracking-[0.24em]">
@@ -242,13 +236,10 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             <CloseIcon size={20} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-4 py-5">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-5">
           <button
             type="button"
-            onClick={() => {
-              onClose();
-              shop.openMuse();
-            }}
+            onClick={() => leaveTo(() => shop.openMuse())}
             className="flex w-full items-center justify-between bg-ink px-4 py-4 text-left text-paper"
           >
             <span>
@@ -277,7 +268,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
               <li key={c}>
                 <button
                   type="button"
-                  onClick={() => pick(c)}
+                  onClick={() => leaveTo(() => go(c))}
                   className="flex min-h-12 w-full items-center justify-between py-3 text-left text-[16px]"
                 >
                   {c === "All" ? "Shop all" : c}
@@ -292,10 +283,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             <li>
               <button
                 type="button"
-                onClick={() => {
-                  onClose();
-                  shop.editProfile();
-                }}
+                onClick={() => leaveTo(() => shop.editProfile())}
                 className="flex min-h-12 w-full items-center gap-3 py-3 text-left"
               >
                 <UserIcon size={20} />{" "}
@@ -316,10 +304,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             <li>
               <button
                 type="button"
-                onClick={() => {
-                  onClose();
-                  shop.openBag();
-                }}
+                onClick={() => leaveTo(() => shop.openBag())}
                 className="flex min-h-12 w-full items-center gap-3 py-3 text-left"
               >
                 <BagIcon size={20} /> Bag ({shop.priced.count})
@@ -350,12 +335,12 @@ function SearchOverlay({
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
-  useDialog(open, onClose, input);
   const results = searchProducts(q);
   const close = () => {
     onClose();
     setQ("");
   };
+  useDialog(open, close, input);
 
   if (!open) return null;
   return (
@@ -483,7 +468,7 @@ function SearchOverlay({
                 onClick={() => {
                   const text = q.trim();
                   close();
-                  shop.openMuse(text);
+                  afterPanelCloses(() => shop.openMuse(text));
                 }}
                 className="mt-6 flex w-full items-center justify-between bg-linen px-4 py-4 text-left text-[15px] transition hover:bg-sand"
               >
