@@ -132,3 +132,10 @@ Human decisions are marked **Decision (you)**. Fill in the _Your note_ lines in 
 - **Bugs found by using it:** after a swap, a look still described the old shirt. The dark theme leaked into the bag. The CSV check promised five products and added three. An upgrade rewrote old bills. Saving stock could wipe an earlier price edit. The production build failed on pages with a date bar. All fixed; the CSV and billing fixes have tests.
 - **Kept honest:** made-up visits, simulated connections and invented prices are labelled where they appear. AI try-on pictures need a paid model, so that code has never been run.
 - _Your note:_
+
+## 26 Dec — Merchants can make their own sets
+- **Goal:** until now a set could only come from a suggestion in Insights.
+- **Built:** "Create a set" in the Sets tab: name, occasion, pieces and discount. Own sets can be edited later.
+- **Same checks as a suggestion:** in stock, on sale, not left out in settings, one piece per slot, within the discount limit. Suggested sets were always full outfits, so an own set also needs a top, bottoms and shoes.
+- **Checked:** a set made in Studio led the matching shopper's results at the merchant's price, and took the discount off in the bag. Lowering the limit below its discount stopped it and said why.
+- _Your note:_

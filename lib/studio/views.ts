@@ -5,7 +5,7 @@ export const VIEWS = [
   { id: "insights", group: "Performance", label: "Insights", about: "What to do next, and the numbers behind it" },
   { id: "experiment", group: "Performance", label: "Experiment", about: "Whether Muse makes you more money than your store does without it" },
   { id: "catalogue", group: "Store", label: "Catalogue", about: "The products Muse can use, and how ready they are" },
-  { id: "sets", group: "Store", label: "Sets", about: "Outfits you've approved, and how they're doing" },
+  { id: "sets", group: "Store", label: "Sets", about: "Outfits you sell together, and how they're doing" },
   { id: "brand", group: "Muse", label: "Brand", about: "How Muse speaks, and what it favours" },
   { id: "widget", group: "Muse", label: "Widget", about: "How Muse looks in your store" },
   { id: "settings", group: "Muse", label: "Settings", about: "What Muse may do, and what it may suggest" },

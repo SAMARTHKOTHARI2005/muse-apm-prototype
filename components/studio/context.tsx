@@ -140,7 +140,7 @@ export function StudioProvider({ merchantId, children }: { merchantId: string; c
       ai,
       events,
       edits,
-      upsert: (edit) => setEdits((all) => [...all.filter((e) => e.id !== edit.id), edit]),
+      upsert: (edit) => setEdits((all) => (all.some((e) => e.id === edit.id) ? all.map((e) => (e.id === edit.id ? edit : e)) : [...all, edit])),
       removeEdit: (id) => setEdits((all) => all.filter((e) => e.id !== id)),
       status,
       setStatus: (id, v) =>

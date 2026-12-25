@@ -1,22 +1,40 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
-import { editBlocks, editItems, editPrice, setTotal } from "@/lib/edits";
+import { editBlocks, editItems, editPrice, MAX_SETS, setTotal } from "@/lib/edits";
 import { inr } from "@/lib/explain";
+import type { Edit } from "@/lib/types";
 import { useStudio } from "../context";
-import { Card, Empty, LINK, Tag } from "../ui";
+import { SetEditor } from "../set-editor";
+import { Card, Empty, LINK, PRIMARY, Tag } from "../ui";
 
 export function SetsView() {
   const { merchant, edits, upsert, removeEdit, outcomeFor } = useStudio();
+  const [editing, setEditing] = useState<Edit | "new" | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const full = edits.length >= MAX_SETS;
   return (
-    <Card title="Your sets" note="A live set comes first when a shopper's request, budget and size all match it. The discount applies itself when every piece is in the bag.">
+    <Card
+      title="Your sets"
+      note="A live set comes first when a shopper's request, budget and size all match it. If two match, the bigger discount wins. The discount applies itself when every piece is in the bag."
+      right={
+        <button type="button" disabled={full} onClick={() => setEditing("new")} className={PRIMARY}>
+          Create a set
+        </button>
+      }
+    >
+      {full && <p className="mb-5 text-[13px] text-[#5b6475]">That&apos;s the most a store can have ({MAX_SETS}). Remove one to add another.</p>}
+      <p role="status" className={said ? "mb-5 rounded-lg bg-[#effaf4] px-4 py-3 text-[14px] text-[#14633f]" : "sr-only"}>
+        {said}
+      </p>
       {edits.length === 0 ? (
         <Empty>
-          No sets yet. Approve a suggestion in{" "}
+          No sets yet. Create one, or approve a suggestion in{" "}
           <Link href={`/studio/${merchant.id}/insights`} className={LINK}>
             Insights
-          </Link>{" "}
-          and it goes live in your store.
+          </Link>
+          .
         </Empty>
       ) : (
         <ul className="-my-5 divide-y divide-[#eef0f4]">
@@ -46,10 +64,15 @@ export function SetsView() {
                   </p>
                 </div>
                 <div className="flex gap-5">
-                  <button type="button" onClick={() => upsert({ ...e, active: !e.active })} className={LINK}>
+                  {e.id.startsWith("own-") && (
+                    <button type="button" onClick={() => setEditing(e)} className={LINK}>
+                      Edit
+                    </button>
+                  )}
+                  <button type="button" onClick={() => { setSaid(null); upsert({ ...e, active: !e.active }); }} className={LINK}>
                     {e.active ? "Pause" : "Resume"}
                   </button>
-                  <button type="button" onClick={() => removeEdit(e.id)} className="text-[13px] font-medium text-[#a11c1c] underline-offset-4 hover:underline">
+                  <button type="button" onClick={() => { setSaid(null); removeEdit(e.id); }} className="text-[13px] font-medium text-[#a11c1c] underline-offset-4 hover:underline">
                     Remove
                   </button>
                 </div>
@@ -57,6 +80,16 @@ export function SetsView() {
             );
           })}
         </ul>
+      )}
+      {editing && (
+        <SetEditor
+          edit={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={(e) => {
+            setSaid(e.active ? `${e.name} is live. Muse offers it to the next shopper it suits.` : `${e.name} is saved, and still paused.`);
+            setEditing(null);
+          }}
+        />
       )}
     </Card>
   );

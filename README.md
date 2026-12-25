@@ -88,7 +88,7 @@ The merchant's side, at `/studio/<merchant>`. Every page works from the same loa
 | Insights | What was seen, why it matters and one button to act: pair, restock, open a product, approve a set |
 | Experiment | The store with Muse against the store without: revenue per visitor, 95% intervals, sample size, profit after Muse's price |
 | Catalogue | Search, filter and edit every product; add products from a CSV; missing details; occasion and size coverage |
-| Sets | Approved sets, pause and remove, and why a set isn't running |
+| Sets | Create a set from your own products, or run one approved in Insights. Edit, pause, remove, and see why a set isn't running |
 | Brand | Voice, tone and style rules, with a real stylist answer to try them on |
 | Widget | Name, words, colour, logo, type, theme, side and width, with a live preview |
 | Settings | Try-on, picture uploads, discount limit, products to leave out, pause, how long visits are kept |

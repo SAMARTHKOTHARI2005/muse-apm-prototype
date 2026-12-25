@@ -5,7 +5,7 @@ import { ruledOut } from "./merchants/settings";
 import type { Merchant } from "./merchants/types";
 import { OCCASIONS } from "./occasions";
 import { inSize, suitsDirection } from "./outfits";
-import type { Brief, Edit, Product } from "./types";
+import type { Brief, Edit, Product, Slot } from "./types";
 
 /** The merchant's own cap from their settings file, when no Studio setting is passed in. */
 const defaultCap = (edit: Edit): number => merchantOf(edit.productIds[0])?.discountCap ?? 0;
@@ -48,13 +48,33 @@ export function editBlocks(edit: Edit, merchant: Merchant): string[] {
   return [...editProblems(edit, Math.max(merchant.discountCap, edit.discountPct)), ...out];
 }
 
+/** The server reads this many sets per request, so a store can't have more. */
+export const MAX_SETS = 20;
+/** Muse calls every look complete, so a set has to be one. */
+export const SET_NEEDS: Slot[] = ["top", "bottom", "footwear"];
+const NEED: Partial<Record<Slot, string>> = { top: "a top", bottom: "bottoms", footwear: "shoes" };
+
+/** What stops a merchant's own set from going live, part by part. The last word is editBlocks, the check every set gets. */
+export function setFormProblems(edit: Edit, merchant: Merchant, others: Edit[]) {
+  const same = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
+  const items = editItems(edit);
+  const needs = SET_NEEDS.filter((s) => !items.some((p) => p.slot === s)).map((s) => NEED[s]!);
+  const taken = others.find((e) => e.occasion === edit.occasion && same(e.productIds, edit.productIds));
+  const name = !edit.name.trim() ? "Give the set a name." : others.some((e) => e.name.trim().toLowerCase() === edit.name.trim().toLowerCase()) ? "You already have a set with this name." : null;
+  const occasion = Object.hasOwn(OCCASIONS, edit.occasion) ? null : "Pick the occasion it's for.";
+  const discount = Number.isInteger(edit.discountPct) && edit.discountPct >= 0 && edit.discountPct <= merchant.discountCap ? null : `Use a whole number from 0 to ${merchant.discountCap}%.`;
+  const rest = name || occasion || discount ? editBlocks({ ...edit, name: "-", occasion: "casual", discountPct: 0 }, merchant) : editBlocks(edit, merchant);
+  const pieces = needs.length ? `Muse only shows complete looks. Add ${new Intl.ListFormat("en").format(needs)}.` : taken ? `These are the same pieces as ${taken.name}.` : rest.length ? `${rest.join(". ")}.` : null;
+  return { name, occasion, discount, pieces };
+}
+
 /** The sets shoppers can see and get a discount from. */
 export const runningEdits = (edits: Edit[], merchant: Merchant): Edit[] => edits.filter((e) => e.active && editBlocks(e, merchant).length === 0);
 
 /** Edits arrive from the browser, so check their shape before trusting any field. */
 export function parseEdits(value: unknown, cap?: number): Edit[] {
   if (!Array.isArray(value)) return [];
-  return value.slice(0, 20).flatMap((e) => {
+  return value.slice(0, MAX_SETS).flatMap((e) => {
     if (!e || typeof e !== "object") return [];
     const x = e as Record<string, unknown>;
     const edit: Edit = {
