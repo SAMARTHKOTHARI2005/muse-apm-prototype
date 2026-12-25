@@ -29,6 +29,17 @@ GEMINI_IMAGE_MODEL=gemini-2.5-flash-image
 Without a key everything still works in **basic mode**: keyword rules read the brief and write the notes,
 and try-on shows a friendly fallback. The UI says which mode answered.
 
+## Catalogue and photos
+
+83 products in `data/products.json`, generated with their images by:
+
+```bash
+node scripts/build-catalogue.cjs   # --data-only to skip image processing
+```
+
+Source photos live in `assets/source-images/`. `scripts/cutout.cjs` removes edge debris and puts every
+garment on the same studio backdrop. Names, prices, sizes, stock and copy are made up for the demo.
+
 ## Checks
 
 ```bash

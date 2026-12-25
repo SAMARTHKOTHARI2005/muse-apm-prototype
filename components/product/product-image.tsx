@@ -8,7 +8,7 @@ export function ProductImage({ product, sizes, priority, className = "" }: { pro
     return <Image src={product.image} alt={product.description ?? product.name} fill sizes={sizes} priority={priority} className={`object-cover ${className}`} />;
   }
   return (
-    <div className={`absolute inset-0 flex items-center justify-center bg-sand ${className}`}>
+    <div className={`absolute inset-0 flex items-center justify-center bg-studio ${className}`}>
       <ProductArt product={product} className="h-[82%] w-[82%]" />
     </div>
   );

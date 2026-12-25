@@ -1,5 +1,5 @@
 // The swap point for AI. Today: keyword rules. Later: an LLM that returns the same Brief.
-import { getProduct, totalFor } from "./catalogue";
+import { getProduct, products as catalogue, totalFor } from "./catalogue";
 import { CORE_SLOTS, readGarments, SLOT_ORDER } from "./garments";
 import { OCCASIONS, wantsRelaxed } from "./occasions";
 import type { Brief, Occasion, Slot, Style } from "./types";
@@ -14,7 +14,7 @@ export interface StylistProvider {
 const OCCASION_WORDS: [Occasion, RegExp][] = [
   ["engagement", /\b(engagement|roka|wedding|reception|cocktail)\b/],
   ["festive", /\b(diwali|festive|puja|sangeet|mehendi|haldi|eid|navratri)\b/],
-  ["office", /\b(office|interview|meeting|workwear|(?:for|to|at) work)\b/],
+  ["office", /\b(office|interview|meeting|presentation|pitch|client|workwear|(?:for|to|at) work)\b/],
   ["date", /\b(date|dinner|party|birthday)\b/],
   ["casual", /\b(casual|college|weekend|travel|trip|everyday|brunch)\b/],
 ];
@@ -24,17 +24,31 @@ const STYLES: [Style, RegExp][] = [
   ["minimal", /\b(minimal|minimalist|clean|simple|understated)\b/],
   ["streetwear", /\b(streetwear|street|oversized|baggy)\b/],
   ["smart-casual", /\b(smart[- ]casual)\b/],
-  ["festive", /\b(ethnic|traditional|kurta|festive)\b/],
+  ["festive", /\b(ethnic|traditional|kurtas?|festive|bandhgala|desi)\b/],
 ];
 
-const COLOURS = ["white", "black", "grey", "navy", "beige", "brown", "tan", "charcoal", "sage", "wine", "powder blue", "indigo", "rust", "ivory", "maroon", "olive"];
+// Every colour the catalogue actually sells.
+const COLOURS = [...new Set(catalogue.map((p) => p.colour))];
 
 // Everyday colour words that cover several catalogue colours.
 const COLOUR_FAMILIES: Record<string, string[]> = {
-  blue: ["powder blue", "navy", "indigo"],
-  green: ["sage", "olive"],
-  red: ["wine", "maroon"],
-  gray: ["grey"],
+  blue: ["powder blue", "navy", "indigo", "teal"],
+  "light blue": ["powder blue"],
+  "sky blue": ["powder blue"],
+  green: ["sage", "olive", "green", "teal"],
+  red: ["wine", "maroon", "rust"],
+  burgundy: ["wine", "maroon"],
+  gray: ["grey", "charcoal"],
+  cream: ["ivory", "beige"],
+  "off-white": ["ivory"],
+  khaki: ["beige"],
+  camel: ["tan"],
+  purple: ["lavender"],
+  lilac: ["lavender"],
+  yellow: ["mustard"],
+  orange: ["rust"],
+  earthy: ["brown", "tan", "rust", "olive", "beige"],
+  pastel: ["powder blue", "lavender", "sage", "pink"],
 };
 const COLOUR_WORDS = [...COLOURS, ...Object.keys(COLOUR_FAMILIES)].sort((a, b) => b.length - a.length);
 const ANY_COLOUR = COLOUR_WORDS.join("|");

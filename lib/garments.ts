@@ -13,24 +13,26 @@ interface Garment {
 
 // Order matters: "t-shirt" has to be found before "shirt".
 export const GARMENTS: Garment[] = [
-  { key: "pocket square", slot: "accessory", words: "pocket squares?", match: /pocket square/i },
-  { key: "t-shirt", slot: "top", words: "t-?shirts?|tees?", match: /\btee\b/i },
-  { key: "overshirt", slot: "layer", words: "overshirts?", match: /overshirt/i },
+  // Urban Theory's tees are knit polos, so a tee request is answered with those.
+  { key: "t-shirt", slot: "top", words: "t-?shirts?|tees?", match: /polo/i },
+  { key: "overshirt", slot: "layer", words: "overshirts?|shackets?", match: /overshirt/i },
   { key: "shirt", slot: "top", words: "shirts?", match: /\bshirt\b/i },
   { key: "polo", slot: "top", words: "polos?", match: /polo/i },
   { key: "kurta", slot: "top", words: "kurtas?", match: /kurta/i },
-  { key: "jeans", slot: "bottom", words: "jeans", match: /jeans/i },
+  { key: "jeans", slot: "bottom", words: "jeans|denims?", match: /jeans/i },
   { key: "chinos", slot: "bottom", words: "chinos?", match: /chinos/i },
-  { key: "trousers", slot: "bottom", words: "trousers?|pants", match: /trousers|chinos/i },
+  { key: "cargos", slot: "bottom", words: "cargos?", match: /cargo/i },
+  { key: "trousers", slot: "bottom", words: "trousers?|pants|pyjamas?", match: /trousers|chinos/i },
   { key: "loafers", slot: "footwear", words: "loafers?", match: /loafers/i },
   { key: "sneakers", slot: "footwear", words: "sneakers?|trainers", match: /sneakers/i },
-  { key: "sandals", slot: "footwear", words: "sandals?|kolhapuris?", match: /sandals/i },
+  { key: "juttis", slot: "footwear", words: "juttis?|mojaris?", match: /jutti/i },
+  { key: "boots", slot: "footwear", words: "boots?|chukkas?", match: /boots/i },
+  { key: "formal shoes", slot: "footwear", words: "oxfords|brogues|monks?|formal shoes|dress shoes", match: /oxfords|brogues|monk/i },
+  { key: "sandals", slot: "footwear", words: "sandals?|kolhapuris?|slip-ons?|espadrilles?", match: /sandals|espadrilles/i },
   { key: "shoes", slot: "footwear", words: "shoes?|footwear", match: null },
-  { key: "blazer", slot: "layer", words: "blazers?", match: /blazer/i },
-  { key: "jacket", slot: "layer", words: "jackets?", match: /jacket|blazer/i },
-  { key: "belt", slot: "accessory", words: "belts?", match: /belt/i },
-  { key: "watch", slot: "accessory", words: "watch(?:es)?", match: /watch/i },
-  { key: "accessories", slot: "accessory", words: "accessor(?:y|ies)", match: null },
+  { key: "bandhgala", slot: "layer", words: "bandhgalas?|nehru jackets?|jodhpuri", match: /bandhgala/i },
+  { key: "blazer", slot: "layer", words: "blazers?|sport coats?", match: /blazer/i },
+  { key: "jacket", slot: "layer", words: "jackets?", match: /jacket|blazer|overshirt/i },
 ];
 
 const ANY_GARMENT = GARMENTS.map((g) => g.words).join("|");
@@ -70,6 +72,7 @@ export function readGarments(text: string) {
 
 /** "Slim Formal Trousers" -> "trousers". Taken from the product name, never made up. */
 export function noun(p: Product): string {
-  const words = p.name.toLowerCase().split(" ");
-  return words.at(-1) === "square" ? words.slice(-2).join(" ") : words.at(-1)!;
+  const name = p.name.toLowerCase();
+  if (/ with /.test(name)) return name.split(" with ")[0].split(" ").at(-1)!;
+  return name.split(" ").at(-1)!;
 }

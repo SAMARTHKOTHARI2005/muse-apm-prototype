@@ -119,7 +119,7 @@ export function OpportunityCard({
               <ul className="mt-3 grid grid-cols-3 gap-2">
                 {items.map((it) => (
                   <li key={it.id}>
-                    <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-[#f1ede6]">
+                    <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-studio">
                       <ProductImage product={it} sizes="120px" />
                     </div>
                     <p className="mt-1.5 line-clamp-1 text-[12px] text-[#111827]">{it.name}</p>

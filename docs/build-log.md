@@ -22,3 +22,11 @@ Human decisions are marked **Decision (you)**. Fill in the _Your note_ lines in 
 - **Verified in a browser:** brief → 3 looks → swap → sizes → bag → simulated checkout. Studio approve → the same sangeet brief that got "nothing fits ₹4,000" now gets the approved set first.
 - **Real:** outfit engine, budget limits, swaps, stock checks, set pricing, replay analysis. **Simulated:** checkout, orders and revenue in Studio, synthetic sessions. **Pending:** real product photos, Gemini key, try-on generation.
 - _Your note:_
+
+## 25 Dec — Real catalogue from product photos
+- **Input (you):** 181 product photos (shirts, polos, kurtas, trousers, blazers, footwear), cut from contact sheets. Many were small (about 250 px), had slivers of neighbouring photos, grid lines or label text at the edges, and some were cut off at the hem or sole.
+- **AI produced:** `scripts/cutout.cjs` finds the studio backdrop, flood-fills it, keeps only the garment, recolours the backdrop to one house tone and places every piece on the same 4:5 canvas (garments cut by the frame are anchored to that edge, shoes get a soft floor shadow). Pale garments that blend into the backdrop use a gentler crop-and-blend mode instead. `scripts/build-catalogue.cjs` turns a hand-picked table into `data/products.json` and the images.
+- **Curation:** picked 83 of 181 photos. Left out near-duplicates, garments that cut out badly, and anything resembling a real brand's logo or signature design (polo emblems, three-stripe slides, a known runner).
+- **Problem found while testing:** first prices were realistic for the photos but too high for the demo budgets ("engagement under ₹5,000" returned nothing). Repriced to a mid-premium range and re-checked: 89% of synthetic briefs are served, and the top lost-looks finding is festive kurta looks at ₹3,000–4,000.
+- **Problem found while testing:** juttis were being paired with office shirts. Limited them to festive looks.
+- _Your note:_

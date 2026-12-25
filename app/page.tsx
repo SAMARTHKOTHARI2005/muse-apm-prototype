@@ -1,14 +1,18 @@
-import Image from "next/image";
 import { ShopDrawer } from "@/components/shop/shop-drawer";
+import { products } from "@/lib/catalogue";
 import { ShopProvider } from "@/components/shop/shop-provider";
-import { CollectionGrid, FloatingMuse, HeaderActions, HeroPrompt, MuseCta, PrototypeBar } from "@/components/storefront/storefront-parts";
-
-const CATEGORIES = [
-  { name: "Shirts", image: "/images/category-shirts.jpg", alt: "Man in a relaxed contemporary shirt" },
-  { name: "Trousers", image: "/images/category-trousers.jpg", alt: "Tailored trousers in a warm setting" },
-  { name: "Layers", image: "/images/category-outerwear.jpg", alt: "Contemporary men's outerwear" },
-  { name: "Everyday", image: "/images/category-everyday.jpg", alt: "Understated everyday essentials" },
-];
+import {
+  CategoryRail,
+  CollectionGrid,
+  FestiveEdit,
+  FloatingMuse,
+  HeaderActions,
+  HeroLook,
+  HeroPrompt,
+  MuseCta,
+  NavLinks,
+  PrototypeBar,
+} from "@/components/storefront/storefront-parts";
 
 export default function Home() {
   return (
@@ -17,10 +21,8 @@ export default function Home() {
 
       <header className="sticky top-0 z-40 border-b border-line bg-paper/92 backdrop-blur-md">
         <div className="mx-auto grid h-[72px] max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-4 sm:px-8">
-          <nav aria-label="Main" className="hidden gap-7 text-[12px] tracking-[0.12em] uppercase lg:flex">
-            <a href="#collection" className="hover:opacity-60">New in</a>
-            <a href="#collection" className="hover:opacity-60">Clothing</a>
-            <a href="#collection" className="hover:opacity-60">Festive</a>
+          <nav aria-label="Main" className="hidden gap-7 text-[12px] lg:flex">
+            <NavLinks />
           </nav>
           <a href="#top" className="col-start-2 text-center" aria-label="Urban Theory home">
             <span className="block text-[19px] font-medium tracking-[0.28em] sm:text-[22px]">URBAN THEORY</span>
@@ -33,47 +35,39 @@ export default function Home() {
       </header>
 
       <main id="top">
-        <section className="mx-auto max-w-[1440px] px-4 pb-10 pt-14 sm:px-8 sm:pt-20">
-          <div className="grid items-end gap-10 lg:grid-cols-[1.1fr_1fr]">
+        <section className="mx-auto max-w-[1440px] px-4 pb-16 pt-12 sm:px-8 sm:pt-16 lg:pb-24">
+          <div className="grid items-center gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
             <div>
               <p className="eyebrow text-clay">The winter edit · 2026</p>
-              <h1 className="mt-5 font-display text-[clamp(3.2rem,8vw,7rem)] leading-[0.95] tracking-[-0.01em]">
+              <h1 className="mt-5 font-display text-[clamp(3.2rem,7.4vw,6.6rem)] leading-[0.95] tracking-[-0.01em]">
                 Dress for where
                 <br />
                 <em className="text-clay">you&apos;re going.</em>
               </h1>
               <p className="mt-6 max-w-md text-[16px] leading-relaxed text-graphite">
-                Tell Muse, our personal stylist, about the occasion. It builds complete looks from the collection, within your budget, in seconds.
+                Tell Muse, our personal stylist, about the occasion. It builds complete looks from the collection, in your size and within your budget, in seconds.
               </p>
               <HeroPrompt />
             </div>
-            <div className="relative hidden aspect-[4/5] overflow-hidden bg-sand lg:block">
-              <Image src="/images/category-everyday.jpg" alt="Urban Theory everyday essentials" fill priority sizes="40vw" className="object-cover" />
-            </div>
+            <HeroLook />
           </div>
         </section>
 
-        <section className="mx-auto max-w-[1600px] px-4 sm:px-8">
-          <div className="relative aspect-[3/1] overflow-hidden bg-sand sm:aspect-[5/1]">
-            <Image src="/images/hero-menswear.jpg" alt="Menswear model seated on sunlit stone steps" fill sizes="100vw" className="object-cover object-[50%_35%]" />
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-[1440px] px-4 py-16 sm:px-8 sm:py-20">
-          <div className="mb-8 flex items-end justify-between">
-            <h2 className="font-display text-[40px] leading-none sm:text-[52px]">The essentials</h2>
-            <a href="#collection" className="text-[12px] tracking-[0.12em] uppercase underline underline-offset-4">Shop all</a>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-            {CATEGORIES.map((c) => (
-              <a key={c.name} href="#collection" className="group">
-                <div className="relative aspect-[3/2] overflow-hidden bg-sand">
-                  <Image src={c.image} alt={c.alt} fill sizes="(max-width: 1023px) 46vw, 23vw" className="object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
-                </div>
-                <p className="mt-3 text-[12px] tracking-[0.16em] uppercase">{c.name}</p>
-              </a>
+        <section className="border-t border-line">
+          <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-px text-[12px] text-graphite sm:grid-cols-4">
+            {[`${products.filter((p) => p.active).length} pieces, built to mix`, "Sizes S–XXL · waist 30–38", "Free delivery above ₹2,999", "Pay securely with Razorpay"].map((t) => (
+              <p key={t} className="px-4 py-4 text-center tracking-[0.04em] sm:px-8">
+                {t}
+              </p>
             ))}
           </div>
+        </section>
+
+        <section className="border-t border-line mx-auto max-w-[1440px] px-4 py-14 sm:px-8 sm:py-20">
+          <div className="mb-8 flex items-end justify-between">
+            <h2 className="font-display text-[40px] leading-none sm:text-[52px]">Shop by category</h2>
+          </div>
+          <CategoryRail />
         </section>
 
         <section id="collection" className="bg-linen px-4 py-16 sm:px-8 sm:py-24">
@@ -81,6 +75,12 @@ export default function Home() {
             <p className="eyebrow text-stone">The collection</p>
             <h2 className="mb-8 mt-3 font-display text-[40px] leading-none sm:text-[52px]">Considered pieces, built to mix.</h2>
             <CollectionGrid />
+          </div>
+        </section>
+
+        <section className="bg-[#23211d] px-6 py-20 text-paper sm:py-24">
+          <div className="mx-auto max-w-[1392px]">
+            <FestiveEdit />
           </div>
         </section>
 

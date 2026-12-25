@@ -56,7 +56,7 @@ export function TryOnSheet({ look, onClose }: { look: LookView; onClose: () => v
     <div className="fixed inset-0 z-[120] flex items-center justify-center p-0 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="tryon-title">
       <button type="button" aria-label="Close try-on" onClick={onClose} className="animate-fade absolute inset-0 bg-ink/60 backdrop-blur-sm" />
       <div className="animate-rise relative flex h-full w-full max-w-[980px] flex-col overflow-hidden bg-paper sm:h-auto sm:max-h-[92vh] sm:flex-row">
-        <div className="relative aspect-[4/5] w-full shrink-0 bg-sand sm:w-[52%]">
+        <div className="relative aspect-[4/5] w-full shrink-0 bg-studio sm:w-[52%]">
           {state.status === "done" && state.url ? (
             <>
               <Image src={state.url} alt={`AI preview of ${look.title} on demo model`} fill sizes="(max-width: 640px) 100vw, 520px" className="animate-fade object-cover" unoptimized={state.url.startsWith("data:")} />
@@ -107,7 +107,7 @@ export function TryOnSheet({ look, onClose }: { look: LookView; onClose: () => v
                 disabled={state.status === "loading"}
                 className={`flex items-center gap-3 border p-2 text-left transition disabled:opacity-60 ${modelId === m.id ? "border-ink bg-white" : "border-line hover:border-ink"}`}
               >
-                <span className="relative h-14 w-11 shrink-0 overflow-hidden bg-sand">
+                <span className="relative h-14 w-11 shrink-0 overflow-hidden bg-studio">
                   {m.image && <Image src={m.image} alt="" fill sizes="44px" className="object-cover object-top" />}
                 </span>
                 <span>
