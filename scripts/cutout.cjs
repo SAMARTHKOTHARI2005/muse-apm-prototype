@@ -12,16 +12,21 @@ async function panel(file,out,opt){
   while(x0<W*0.3&&colW(x0)>0.3)x0++;while(x1>W*0.7&&colW(x1)>0.3)x1--;x0+=2;x1-=2;
   const ph=y1-y0+1,cw=Math.min(x1-x0+1,Math.round(ph*0.8));
   const cx=opt.cx??Math.round((x0+x1)/2);const left=Math.max(x0,Math.min(x1-cw+1,cx-Math.round(cw/2)));
-  const CW=opt.width??880,CH=Math.round(CW*1.25);
-  const crop=await sharp(file).removeAlpha().extract({left,top:y0,width:cw,height:ph}).toBuffer();
+  const CW=CANVAS_W,CH=CANVAS_H;
+  let crop=await sharp(file).removeAlpha().extract({left,top:y0,width:cw,height:ph}).toBuffer();
+  if(opt.hires){const SC=Math.round((await sharp(opt.hires).metadata()).width/W);crop=await sharp(opt.hires).removeAlpha().extract({left:left*SC,top:y0*SC,width:cw*SC,height:ph*SC}).toBuffer();}
+  const cm=await sharp(crop).metadata();
   // map the crop's corner backdrop onto the house colour
-  const corner=await sharp(crop).extract({left:0,top:0,width:6,height:6}).stats();
-  const gain=HOUSE.map((h,k)=>h/corner.channels[k].mean);
-  const s=Math.min(CW/cw,CH/ph)*(opt.scale??0.98);const tw=Math.round(cw*s),th=Math.round(ph*s);
+  const {data:cd,info:ci}=await sharp(crop).raw().toBuffer({resolveWithObject:true});
+  const ring=[[],[],[]];const ix=Math.round(ci.width*0.1),iy=Math.round(ci.height*0.06);
+  for(let y=iy;y<ci.height-iy;y+=2)for(const x of [ix,ci.width-1-ix]){const i=(y*ci.width+x)*ci.channels;for(let k=0;k<3;k++)ring[k].push(cd[i+k]);}
+  const med=(a)=>a.sort((u,v)=>u-v)[a.length>>1];
+  const gain=HOUSE.map((h,k)=>h/med(ring[k]));
+  const s=Math.min(CW/cm.width,CH/cm.height)*(opt.scale??0.98);const tw=Math.round(cm.width*s),th=Math.round(cm.height*s);
   const f=Math.round(Math.min(tw,th)*0.08);
   const maskSvg=`<svg width="${tw}" height="${th}"><defs><filter id="b"><feGaussianBlur stdDeviation="${f/2}"/></filter></defs><rect x="${f}" y="${f}" width="${tw-2*f}" height="${th-2*f}" fill="#fff" filter="url(#b)"/></svg>`;
-  const body=await sharp(crop).linear(gain,[0,0,0]).resize(tw,th,{kernel:"lanczos3"}).sharpen({sigma:0.9,m1:0.6,m2:1.6}).ensureAlpha().composite([{input:Buffer.from(maskSvg),blend:"dest-in"}]).png().toBuffer();
-  await sharp({create:{width:CW,height:CH,channels:3,background:{r:HOUSE[0],g:HOUSE[1],b:HOUSE[2]}}}).composite([{input:body,left:Math.round((CW-tw)/2),top:Math.round((CH-th)/2)}]).jpeg({quality:88,mozjpeg:true}).toFile(out);
+  const body=await sharp(crop).linear(gain,[0,0,0]).resize(tw,th,{kernel:"lanczos3"}).sharpen({sigma:0.7,m1:0.4,m2:1.2}).ensureAlpha().composite([{input:Buffer.from(maskSvg),blend:"dest-in"}]).png().toBuffer();
+  await sharp({create:{width:CW,height:CH,channels:3,background:{r:HOUSE[0],g:HOUSE[1],b:HOUSE[2]}}}).composite([{input:body,left:Math.round((CW-tw)/2),top:Math.round((CH-th)/2)}]).jpeg({quality:90,mozjpeg:true,chromaSubsampling:"4:4:4"}).toFile(out);
   return {mode:"panel"};
 }
 async function cutout(file,out,opt={}){
@@ -76,39 +81,71 @@ async function cutout(file,out,opt={}){
     if(side==="l"){for(let y=0;y<H;y++)if(mask[y*W+bx0])n++;return bx0<=2?n:0}
     for(let y=0;y<H;y++)if(mask[y*W+bx1])n++;return bx1>=W-3?n:0};
   const cut={t:edgeRun("t")>4,b:edgeRun("b")>4,l:edgeRun("l")>4,r:edgeRun("r")>4};
-  // colour-correct so the source backdrop maps onto the house backdrop
+  return compose({file,data,W,H,mask,bg,cut,box:[bx0,by0,bx1,by1]},out,opt);
+}
+
+const CANVAS_W=1000, CANVAS_H=1250;
+
+/** Reads the garment's pixels from the 4x upscaled photo when there is one, else the original. */
+async function hiresRegion(file,hires,box,gain){
+  const [bx0,by0,bx1,by1]=box,cw=bx1-bx0+1,ch=by1-by0+1;
+  const lo=sharp(file).removeAlpha().extract({left:bx0,top:by0,width:cw,height:ch});
+  if(!hires){return {buf:await lo.linear(gain,[0,0,0]).raw().toBuffer(),w:cw,h:ch};}
+  const meta=await sharp(hires).metadata();const SC=Math.round(meta.width/(await sharp(file).metadata()).width);
+  const w=cw*SC,h=ch*SC;
+  const ai=await sharp(hires).removeAlpha().extract({left:bx0*SC,top:by0*SC,width:w,height:h}).linear(gain,[0,0,0]).raw().toBuffer();
+  // keep a little of the original's fabric grain, which the AI model tends to smooth away
+  const grain=await lo.linear(gain,[0,0,0]).resize(w,h,{kernel:"lanczos3"}).raw().toBuffer();
+  const mix=Buffer.alloc(ai.length);for(let i=0;i<ai.length;i++)mix[i]=Math.round(ai[i]*0.8+grain[i]*0.2);
+  return {buf:mix,w,h};
+}
+
+/** Soft alpha from the low-res mask, scaled up, with cut edges faded into the backdrop. */
+async function alphaFor(mask,W,box,w,h,cut,fade){
+  const [bx0,by0,bx1,by1]=box,cw=bx1-bx0+1,ch=by1-by0+1;
+  const crop=Buffer.alloc(cw*ch);for(let y=0;y<ch;y++)for(let x=0;x<cw;x++)crop[y*cw+x]=mask[(y+by0)*W+(x+bx0)];
+  const a=await sharp(crop,{raw:{width:cw,height:ch,channels:1}}).resize(w,h,{kernel:"cubic"}).blur(Math.max(0.6,w/cw*0.45)).extractChannel(0).raw().toBuffer();
+  const ramp=(d,len)=>{const t=Math.min(1,d/len);return t*t*(3-2*t);};
+  const fy=Math.round(h*fade),fx=Math.round(w*Math.min(fade,0.04));
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let m=1;
+    if(cut.b)m*=ramp(h-1-y,fy);if(cut.l)m*=ramp(x,fx);if(cut.r)m*=ramp(w-1-x,fx);
+    if(m<1)a[y*w+x]=Math.round(a[y*w+x]*m);}
+  return a;
+}
+
+async function compose({file,mask,W,bg,cut,box},out,opt){
   const gain=HOUSE.map((h,k)=>h/bg[k]);
-  const cw=bx1-bx0+1,ch=by1-by0+1;
-  const rgba=Buffer.alloc(cw*ch*4);
-  for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const p=(y+by0)*W+(x+bx0),i=p*3,o=(y*cw+x)*4;
-    for(let k=0;k<3;k++)rgba[o+k]=Math.min(255,Math.round(data[i+k]*gain[k]));rgba[o+3]=mask[p];}
-  // feather the mask slightly
-  const alpha=await sharp(Buffer.from(mask.filter((_,p)=>{const x=p%W,y=(p/W)|0;return x>=bx0&&x<=bx1&&y>=by0&&y<=by1})),{raw:{width:cw,height:ch,channels:1}}).blur(0.6).extractChannel(0).raw().toBuffer();
-  for(let p=0;p<cw*ch;p++)rgba[p*4+3]=alpha[p];
-  // layout on a 4:5 canvas
-  const CW=opt.width??880,CH=Math.round(CW*1.25);
-  const fillH=opt.fillH??0.82, fillW=opt.fillW??0.78;
-  if(opt.anchor==='bottom')cut.b=true;
-  let s=Math.min((CH*(cut.b||cut.t?0.9:fillH))/ch,(CW*fillW)/cw);
-  if(!opt.centre&&(cut.l||cut.r))s=Math.min((CH*0.9)/ch,CW/cw);
-  if(opt.centre)s=Math.min((CH*fillH)/ch,(CW*fillW)/cw);
-  const tw=Math.round(cw*s),th=Math.round(ch*s);
-  let left=Math.round((CW-tw)/2),top=Math.round((CH-th)/2+(opt.drop??0)*CH);
-  if(opt.anchor==='bottom'){cut.b=true;}
-  if(!opt.centre){ if(cut.b){top=CH-th;} else if(cut.t){top=0;}
-  if(cut.l&&!cut.r)left=0; if(cut.r&&!cut.l)left=CW-tw; }
-  const big=await sharp(rgba,{raw:{width:cw,height:ch,channels:4}})
-    .resize(tw,th,{kernel:"lanczos3"}).sharpen({sigma:0.9,m1:0.6,m2:1.6}).png().toBuffer();
-  const layers=[];
-  if(opt.shadow){ // soft contact shadow under shoes
-    const sw=Math.round(tw*0.9),sh=Math.round(th*0.14);
-    const svg=`<svg width="${sw}" height="${sh}"><defs><radialGradient id="g"><stop offset="0" stop-color="#000" stop-opacity="0.22"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><ellipse cx="${sw/2}" cy="${sh/2}" rx="${sw/2}" ry="${sh/2}" fill="url(#g)"/></svg>`;
-    layers.push({input:Buffer.from(svg),left:left+Math.round((tw-sw)/2),top:Math.min(CH-sh,top+th-Math.round(sh*0.55))});
+  let {buf,w,h}=await hiresRegion(file,opt.hires,box,gain);
+  if(opt.cutBottom)cut={...cut,b:true}; // these garments are always cropped at the hem in the source sheets
+  let alpha=await alphaFor(mask,W,box,w,h,cut,opt.fade??0.16);
+  if(opt.extend){ // the photo cut the sole off: add a plain sole edge in the shoe's darkest bottom colour
+    const n=Math.round(h*opt.extend),b2=Buffer.alloc(w*(h+n)*3),a2=Buffer.alloc(w*(h+n));
+    buf.copy(b2,0,0,w*h*3);alpha.copy(a2,0,0,w*h);
+    const src=Math.max(0,h-3),px=[];
+    for(let y=h-8;y<h;y++)for(let x=0;x<w;x++)if(alpha[y*w+x]>200){const i=(y*w+x)*3;px.push([buf[i],buf[i+1],buf[i+2]]);}
+    px.sort((u,v)=>(u[0]+u[1]+u[2])-(v[0]+v[1]+v[2]));
+    const dark=px.slice(0,Math.max(1,px.length/5|0));const sole=[0,1,2].map((c)=>dark.reduce((t,p)=>t+p[c],0)/dark.length);
+    for(let y=h;y<h+n;y++){const k=1-0.25*((y-h)/n);for(let x=0;x<w;x++){for(let c=0;c<3;c++)b2[(y*w+x)*3+c]=Math.round(sole[c]*k);a2[y*w+x]=alpha[src*w+x];}}
+    buf=b2;alpha=a2;h+=n;
   }
-  layers.push({input:big,left,top});
-  await sharp({create:{width:CW,height:CH,channels:3,background:{r:HOUSE[0],g:HOUSE[1],b:HOUSE[2]}}})
-    .composite(layers).jpeg({quality:88,mozjpeg:true}).toFile(out);
-  return {bg,cut,box:[bx0,by0,bx1,by1],W,H};
+  const rgba=Buffer.alloc(w*h*4);for(let p=0;p<w*h;p++){rgba[p*4]=buf[p*3];rgba[p*4+1]=buf[p*3+1];rgba[p*4+2]=buf[p*3+2];rgba[p*4+3]=alpha[p];}
+  // every piece centred in the same frame, scaled to fit the category's box
+  const CW=CANVAS_W,CH=CANVAS_H,fillW=opt.fillW??0.8,fillH=opt.fillH??0.8;
+  const s=Math.min((CW*fillW)/w,(CH*fillH)/h);
+  const tw=Math.round(w*s),th=Math.round(h*s);
+  const left=Math.round((CW-tw)/2),top=Math.round((CH-th)/2+(opt.lift??0)*CH);
+  const big=await sharp(rgba,{raw:{width:w,height:h,channels:4}}).resize(tw,th,{kernel:"lanczos3"}).sharpen({sigma:0.7,m1:0.4,m2:1.2}).png().toBuffer();
+  const layers=[{input:big,left,top}];
+  if(opt.shadow){ // drawn over the cut-out with multiply, so the floor reads even where the photo's own floor survived // soft contact shadow under shoes
+    const sw=Math.round(tw*0.92),sh=Math.round(th*0.16);
+    const svg=`<svg width="${sw}" height="${sh}"><defs><radialGradient id="g"><stop offset="0" stop-color="#000" stop-opacity="0.3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><ellipse cx="${sw/2}" cy="${sh/2}" rx="${sw/2}" ry="${sh/2}" fill="url(#g)"/></svg>`;
+    layers.push({input:Buffer.from(svg),left:left+Math.round((tw-sw)/2),top:Math.min(CH-sh,top+th-Math.round(sh*0.4)),blend:"multiply"});
+    const cw2=Math.round(tw*0.86),ch2=Math.max(10,Math.round(th*0.05));
+    const svg2=`<svg width="${cw2}" height="${ch2}"><defs><radialGradient id="c"><stop offset="0" stop-color="#000" stop-opacity="0.55"/><stop offset="0.6" stop-color="#000" stop-opacity="0.18"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><ellipse cx="${cw2/2}" cy="${ch2/2}" rx="${cw2/2}" ry="${ch2/2}" fill="url(#c)"/></svg>`;
+    layers.push({input:Buffer.from(svg2),left:left+Math.round((tw-cw2)/2),top:top+th-Math.round(ch2*0.5),blend:"multiply"});
+  }
+  await sharp({create:{width:CW,height:CH,channels:3,background:{r:HOUSE[0],g:HOUSE[1],b:HOUSE[2]}}}).composite(layers).jpeg({quality:90,mozjpeg:true,chromaSubsampling:"4:4:4"}).toFile(out);
+  return {bg,cut,box};
 }
 module.exports=cutout;
 if(require.main===module){(async()=>{const [o,...fs]=process.argv.slice(2);for(const f of fs){const r=await cutout(f,o+"/"+f.split("/").pop().replace(".png",".jpg"),{shadow:/footwear/.test(f)});console.log(f.split("/").pop(),JSON.stringify(r.cut),JSON.stringify(r.box));}})();}

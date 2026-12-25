@@ -67,7 +67,7 @@ function readColours(text: string) {
   return { avoided, liked };
 }
 
-const NOT_FORMAL = /\b(?:(?:not|nothing|isn't|without being)\s+(?:too|very|overly|so)?\s*formal|less formal)\b/;
+const NOT_FORMAL = /\b(?:(?:not|nothing|isn't|without being)\s+(?:too|very|overly|so)?\s*(?:formal|stiff|stuffy)|less formal)\b/;
 
 /** Which pieces to include. Only what they asked for if they already own the rest. */
 function readPieces(text: string): Pick<Brief, "slots" | "kinds" | "kindColours" | "owned"> {

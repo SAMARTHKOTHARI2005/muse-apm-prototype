@@ -37,8 +37,17 @@ and try-on shows a friendly fallback. The UI says which mode answered.
 node scripts/build-catalogue.cjs   # --data-only to skip image processing
 ```
 
-Source photos live in `assets/source-images/`. `scripts/cutout.cjs` removes edge debris and puts every
-garment on the same studio backdrop. Names, prices, sizes, stock and copy are made up for the demo.
+Source photos live in `assets/source-images/` (about 250 px each). For sharpness they are first upscaled 4×
+on your machine with the free, open-source [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN)
+(`realesrgan-x4plus` model) into `assets/source-images-4x/`, which is not committed:
+
+```bash
+realesrgan-ncnn-vulkan -i assets/source-images -o assets/source-images-4x -n realesrgan-x4plus
+```
+
+`scripts/cutout.cjs` finds each garment on the original, takes its pixels from the 4× image, centres it on one
+studio backdrop, fades hems the original photo cut off and adds a floor shadow under shoes. Image files carry
+a content hash so a rebuilt photo is never served stale. Names, prices, sizes, stock and copy are made up for the demo.
 
 ## Checks
 

@@ -189,7 +189,7 @@ const CATEGORY_TILES = [
   { label: "Polos", id: "UT-PO-02" },
   { label: "Trousers & jeans", id: "UT-TR-04" },
   { label: "Blazers & jackets", id: "UT-BZ-06" },
-  { label: "Shoes", id: "UT-FW-07" },
+  { label: "Shoes", id: "UT-FW-06" },
 ];
 
 export function CategoryRail() {
@@ -232,7 +232,7 @@ export function HeroLook() {
             <ProductImage product={bottom} priority sizes="(max-width: 1023px) 40vw, 20vw" className="object-top" />
           </div>
           <div className="relative overflow-hidden bg-studio">
-            <ProductImage product={shoes} priority sizes="(max-width: 1023px) 40vw, 20vw" className="scale-[1.12]" />
+            <ProductImage product={shoes} priority sizes="(max-width: 1023px) 40vw, 20vw" />
           </div>
         </div>
       </div>

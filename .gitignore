@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# 4x AI upscales (92 MB); regenerate with Real-ESRGAN, see README
+/assets/source-images-4x/

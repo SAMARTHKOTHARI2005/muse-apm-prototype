@@ -4,10 +4,13 @@
 // Sizes, stock, prices and copy are made up for the demo; the photo picks and crops are deliberate.
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const cutout = require("./cutout.cjs");
 
 const RAW = "assets/source-images";
 const OUT = "public/images/products";
+// 4x upscales made locally with Real-ESRGAN (realesrgan-x4plus); used for pixels when present.
+const HIRES = "assets/source-images-4x";
 
 const OCC = { E: "engagement", F: "festive", O: "office", D: "date", C: "casual" };
 const STY = { cl: "classic", mi: "minimal", st: "streetwear", sc: "smart-casual", fe: "festive" };
@@ -53,7 +56,7 @@ const TOPS_KURTAS = [
   ["kurta_06", "UT-KU-03", "Mustard Kurta", 1599, "mustard", false, 3, "FC", "fe", "Regular fit", "Cotton slub", "Sunny mustard slub cotton. Haldi-ready."],
   ["kurta_07", "UT-KU-04", "Powder Blue Kurta", 1599, "powder blue", false, 3, "FC", "fe mi", "Regular fit", "Cotton linen", "A pale blue cotton-linen kurta with clean lines. Easy daytime festive."],
   ["kurta_09", "UT-KU-05", "Bottle Green Embroidered Kurta", 2999, "green", false, 4, "FE", "fe", "Regular fit", "Cotton silk", "Bottle green with gold-tone embroidery across the chest. A statement for the big night."],
-  ["kurta_17", "UT-KU-06", "Ivory Placket Kurta", 2699, "ivory", true, 4, "FE", "fe cl", "Regular fit", "Linen blend", "Ivory linen with a hand-embroidered placket in antique thread. Quietly ceremonial."],
+  ["kurta_10", "UT-KU-06", "Sand Textured Kurta", 2699, "beige", true, 4, "FE", "fe cl", "Regular fit", "Linen blend", "Warm sand linen with a tonal woven texture. Quietly ceremonial, easy to style."],
   ["kurta_13", "UT-KU-07", "Black Silk-Blend Kurta", 2199, "black", true, 4, "FED", "fe mi", "Slim fit", "Silk blend", "Pure black with a soft sheen. Minimal, modern, festive."],
   ["kurta_14", "UT-KU-08", "Sage Placket Kurta", 1999, "sage", false, 3, "FE", "fe", "Regular fit", "Cotton linen", "Sage cotton-linen with a tone-on-tone embroidered placket."],
   ["kurta_18", "UT-KU-09", "Teal Jacquard Kurta", 2399, "teal", false, 4, "FE", "fe", "Regular fit", "Cotton jacquard", "A deep teal jacquard that catches the light. Wedding-guest ready."],
@@ -115,10 +118,11 @@ const LAYERS = [
 ];
 
 // Images whose garment runs off the edge of the frame need a looser fit.
-const IMAGE_OPTS = { top: { anchor: "bottom", fillW: 0.9 }, kurta: { fillH: 0.86 }, bottom: { anchor: "bottom", fillW: 0.9 }, footwear: { centre: true, shadow: true, fillW: 0.84, fillH: 0.6 }, layer: { anchor: "bottom", fillW: 0.96 }, polo: { anchor: "bottom", fillW: 0.94 } };
+// Every piece is centred in the same 4:5 frame; each category gets one fit box so a row looks even.
+const IMAGE_OPTS = { top: { fillW: 0.8, fillH: 0.8, cutBottom: true }, kurta: { fillW: 0.78, fillH: 0.82, fade: 0.05 }, bottom: { fillW: 0.7, fillH: 0.84, cutBottom: true }, footwear: { shadow: true, fillW: 0.84, fillH: 0.6, fade: 0 }, layer: { fillW: 0.8, fillH: 0.82, cutBottom: true }, polo: { fillW: 0.82, fillH: 0.76, cutBottom: true } };
 
 // Light garments on a light backdrop need a stricter cut.
-const TUNE = { kurta_17: { mode: "panel", scale: 0.9 }, kurta_23: { mode: "panel", scale: 0.92 }, kurta_14: { mode: "panel", scale: 0.9 }, grid1_shirt_16: { T: 24, step: 5 }, footwear_20: { T: 20, step: 4 }, footwear_01: { T: 20, step: 4 }, pants_07: { T: 22, step: 4 }, pants_21: { T: 20, step: 4 }, pants_19: { T: 22, step: 4 }, blazer_05: { T: 22, step: 4 }, blazer_10: { T: 20, step: 4 } };
+const TUNE = { footwear_09: { extend: 0.06 }, footwear_10: { extend: 0.05 }, footwear_11: { extend: 0.05 }, kurta_10: { hiresMask: true, T: 22, step: 3 }, kurta_23: { hiresMask: true, T: 22, step: 3 }, kurta_14: { hiresMask: true, T: 16, step: 2 }, grid1_shirt_16: { T: 24, step: 5 }, footwear_20: { T: 20, step: 4 }, footwear_01: { T: 20, step: 4 }, pants_07: { T: 22, step: 4 }, pants_21: { T: 20, step: 4 }, pants_19: { T: 22, step: 4 }, blazer_05: { T: 22, step: 4 }, blazer_10: { T: 20, step: 4 } };
 
 let seed = 20261225;
 const rand = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
@@ -144,7 +148,7 @@ function add(rows, slot, category, sizes, opts) {
       styles: sty.split(" ").map((s) => STY[s]),
       variants: variants(id, sizes),
       active: true,
-      image: `/images/products/${id.toLowerCase()}.jpg`,
+      image: `/images/products/${id.toLowerCase()}.jpg`, // replaced by a content-hashed name below
       description, fit, fabric,
       _src: src, _opts: { ...opts, ...tuned },
     });
@@ -159,11 +163,26 @@ add(LAYERS, "layer", "Blazers", ["S", "M", "L", "XL"], IMAGE_OPTS.layer);
 for (const p of products) if (p.slot === "footwear") delete p.fit;
 
 (async () => {
-  if (!process.argv.includes("--data-only")) {
+  const withImages = !process.argv.includes("--data-only");
+  if (withImages) {
     fs.mkdirSync(OUT, { recursive: true });
-    for (const p of products) {
-      await cutout(path.join(RAW, `${p._src}.png`), path.join(OUT, `${p.id.toLowerCase()}.jpg`), p._opts);
+    for (const f of fs.readdirSync(OUT)) fs.unlinkSync(path.join(OUT, f));
+  }
+  for (const p of products) {
+    const base = p.id.toLowerCase();
+    if (withImages) {
+      const hires = path.join(HIRES, `${p._src}.png`);
+      const tmp = path.join(OUT, `${base}.tmp.jpg`);
+      // Pale garments on a pale backdrop: find the edge on the sharper 4x image itself.
+      if (p._opts.hiresMask) await cutout(hires, tmp, { ...p._opts, band: 120 });
+      else await cutout(path.join(RAW, `${p._src}.png`), tmp, { ...p._opts, hires: fs.existsSync(hires) ? hires : undefined });
+      // A content hash in the name, so browsers and the image optimiser never show a stale photo.
+      const hash = crypto.createHash("sha1").update(fs.readFileSync(tmp)).digest("hex").slice(0, 8);
+      fs.renameSync(tmp, path.join(OUT, `${base}-${hash}.jpg`));
     }
+    const file = fs.readdirSync(OUT).find((f) => f.startsWith(`${base}-`) && f.endsWith(".jpg"));
+    if (!file) throw new Error(`No image for ${p.id}; run without --data-only`);
+    p.image = `/images/products/${file}`;
   }
   const clean = products.map(({ _src, _opts, ...p }) => p); // eslint-disable-line @typescript-eslint/no-unused-vars
   fs.writeFileSync("data/products.json", JSON.stringify(clean, null, 2) + "\n");

@@ -15,7 +15,7 @@ function defaultSku(p: Product): string | null {
 }
 
 // Small landscape tiles: show a waistband or collar rather than the middle of a garment.
-const tileCrop = (p: Product) => (p.slot === "bottom" || p.slot === "layer" ? "object-top" : p.slot === "footwear" ? "scale-[1.08]" : "");
+const tileCrop = (p: Product) => (p.slot === "bottom" ? "object-top" : "");
 
 export function LookBoard({ items, className = "" }: { items: Product[]; className?: string }) {
   const [lead, ...rest] = items;

@@ -30,3 +30,10 @@ Human decisions are marked **Decision (you)**. Fill in the _Your note_ lines in 
 - **Problem found while testing:** first prices were realistic for the photos but too high for the demo budgets ("engagement under ₹5,000" returned nothing). Repriced to a mid-premium range and re-checked: 89% of synthetic briefs are served, and the top lost-looks finding is festive kurta looks at ₹3,000–4,000.
 - **Problem found while testing:** juttis were being paired with office shirts. Limited them to festive looks.
 - _Your note:_
+
+## 25 Dec — Sharper, centred product photos
+- **Feedback (you):** category images weren't centred (polo sat low, shoe sole cut off) and photos looked blurry.
+- **Cause:** the source photos are about 250 px, so any resize is soft. Separately, the Next.js image cache kept serving old versions of rebuilt files with the same name.
+- **AI produced:** with your OK, a local 4× upscale using the open-source Real-ESRGAN model (free, no account), blended with 20% of the original to keep fabric grain. Every product is now centred in one frame with a fixed size per category; hems cut off by the original photo fade out; three shoes with cut-off heels get a plain sole edge and a floor shadow; pale kurtas are cut out on the 4× image to remove a halo. Image files are content-hashed so changes always show.
+- **Also fixed:** "not stiff" is now read as relaxed, so "Client presentation, not stiff" gives smart-casual looks.
+- _Your note:_
