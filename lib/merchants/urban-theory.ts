@@ -1,5 +1,6 @@
 import raw from "@/data/merchants/urban-theory/products.json";
 import type { Product } from "@/lib/types";
+import { describeStyle } from "@/lib/styles";
 import type { Merchant } from "./types";
 
 export const urbanTheory: Merchant = {
@@ -13,24 +14,24 @@ export const urbanTheory: Merchant = {
   orderPrefix: "UT",
   sizing: {
     top: [
-      { size: "S", upTo: 58, note: "36–38 in" },
-      { size: "M", upTo: 70, note: "38–40 in" },
-      { size: "L", upTo: 82, note: "40–42 in" },
-      { size: "XL", upTo: 95, note: "42–44 in" },
-      { size: "XXL", upTo: Infinity, note: "44–46 in" },
+      { size: "S", inches: [36, 38] },
+      { size: "M", inches: [38, 40] },
+      { size: "L", inches: [40, 42] },
+      { size: "XL", inches: [42, 44] },
+      { size: "XXL", inches: [44, 46] },
     ],
     layer: [
-      { size: "S", upTo: 58 },
-      { size: "M", upTo: 70 },
-      { size: "L", upTo: 82 },
-      { size: "XL", upTo: Infinity },
+      { size: "S", inches: [36, 38] },
+      { size: "M", inches: [38, 40] },
+      { size: "L", inches: [40, 42] },
+      { size: "XL", inches: [42, 44] },
     ],
     bottom: [
-      { size: "30", upTo: 58 },
-      { size: "32", upTo: 68 },
-      { size: "34", upTo: 80 },
-      { size: "36", upTo: 92 },
-      { size: "38", upTo: Infinity },
+      { size: "30", inches: [29, 31] },
+      { size: "32", inches: [31, 33] },
+      { size: "34", inches: [33, 35] },
+      { size: "36", inches: [35, 37] },
+      { size: "38", inches: [37, 39] },
     ],
     shoes: [7, 11],
     words: { top: "size", bottom: "waist" },
@@ -38,7 +39,7 @@ export const urbanTheory: Merchant = {
   delivery: { freeOver: 2999, returnsDays: 15 },
   discountCap: 15,
   theme: {},
-  products: raw as Product[],
+  products: (raw as Product[]).map(describeStyle),
   muse: {
     occasions: [
       { id: "engagement", label: "Engagement or wedding", phrase: "A friend's engagement or wedding", pic: "UT-BZ-06" },
@@ -57,7 +58,19 @@ export const urbanTheory: Merchant = {
       { label: "Polo", phrase: "A polo look" },
       { label: "With a blazer", phrase: "A full look with a blazer" },
     ],
-    stylePics: { classic: "UT-BZ-01", minimal: "UT-SH-09", "smart-casual": "UT-PO-06", streetwear: "UT-SH-14", festive: "UT-KU-05" },
+    stylePics: {
+      classic: ["UT-BZ-01", "UT-TR-05", "UT-FW-05"],
+      minimal: ["UT-SH-09", "UT-JN-04", "UT-FW-01"],
+      "smart-casual": ["UT-PO-06", "UT-TR-08", "UT-FW-07"],
+      streetwear: ["UT-SH-14", "UT-TR-09", "UT-FW-03"],
+      festive: ["UT-KU-05", "UT-TR-10", "UT-FW-12"],
+      "old-money": ["UT-PO-01", "UT-TR-04", "UT-FW-06"],
+      "contemporary-indian": ["UT-SH-12", "UT-TR-01", "UT-FW-11"],
+      athleisure: ["UT-PO-03", "UT-TR-10", "UT-FW-03"],
+      "business-formal": ["UT-BZ-03", "UT-TR-03", "UT-FW-04"],
+      bohemian: ["UT-SH-10", "UT-TR-10", "UT-FW-10"],
+      experimental: ["UT-SH-11", "UT-JN-03", "UT-FW-02"],
+    },
     starter: ["UT-SH-01", "UT-TR-04", "UT-FW-06"],
     budgets: [3000, 5000, 8000, 12000],
   },

@@ -7,11 +7,11 @@ import { describeContext } from "@/lib/ai/stylist";
 import { getProduct, totalFor } from "@/lib/catalogue";
 import { tradition } from "@/lib/garments";
 import { toneOf } from "@/lib/colours";
-import type { StyleProfile } from "@/lib/profile";
+import { BLANK_PROFILE, type StyleProfile } from "@/lib/profile";
 import type { AiMeta, Brief, Slot, StyleReply } from "@/lib/types";
 
 type Reply = StyleReply & { ai: AiMeta };
-const profile: StyleProfile = { v: 1, name: "Sam", forWhom: "me", gender: "man", heightCm: 175, weightKg: 56, shoeUk: 8, fit: "slim", skinTone: "fair", styles: ["minimal"], avoidColours: [] };
+const profile: StyleProfile = { ...BLANK_PROFILE, name: "Sam", topSize: "S", trouserSize: 30, shoeUk: 8, fit: "slim", skinTone: "light", styles: ["minimal"], avoidColours: [] };
 
 beforeEach(() => vi.stubEnv("GEMINI_API_KEY", ""));
 

@@ -5,16 +5,17 @@ import { COLOURS } from "@/lib/colours";
 import { GARMENTS, SLOT_ORDER } from "@/lib/garments";
 import { OCCASIONS } from "@/lib/occasions";
 import { readMove } from "@/lib/stylist";
+import { STYLE_IDS } from "@/lib/styles";
 import { NO_MOVE, type Move, type Topic, type TurnContext } from "@/lib/turn";
 import type { Brief, Direction, Occasion, Slot, Style } from "@/lib/types";
 import { generateJson } from "./gemini";
 import { cleanWords } from "./notes";
 
 const OCCASION_KEYS = Object.keys(OCCASIONS) as Occasion[];
-const STYLE_KEYS: Style[] = ["classic", "minimal", "streetwear", "smart-casual", "festive"];
+const STYLE_KEYS: Style[] = STYLE_IDS;
 const DIRECTIONS: Direction[] = ["traditional", "contemporary", "fusion"];
 const ACTS: Move["act"][] = ["new", "update", "swap", "different", "question", "unclear"];
-const TOPICS: Topic[] = ["size", "price", "why", "stock", "other"];
+const TOPICS: Topic[] = ["size", "price", "why", "stock", "compare", "other"];
 const GARMENT_KEYS = GARMENTS.filter((g) => g.match).map((g) => g.key);
 
 const slots = (description: string) => ({ type: "array", items: { type: "string", enum: SLOT_ORDER }, description });
@@ -64,7 +65,7 @@ const SCHEMA = {
     aboutViewing: { type: "boolean", description: "They say 'this' about the product page they have open" },
     goal: { type: "string", enum: ["taller"], nullable: true, description: "taller: they want to look taller" },
     vibe: { type: "string", nullable: true, description: "Only for an inspiration (a celebrity, film or mood): the general feel in at most six plain words, e.g. 'relaxed layers in muted tones'. Never a person's name" },
-    topic: { type: "string", enum: TOPICS, nullable: true, description: "For question: what it is about" },
+    topic: { type: "string", enum: TOPICS, nullable: true, description: "For question: what it is about. compare: which look is best, or how they differ" },
   },
   required: ["act", "styles", "notFormal", "likeColours", "avoidColours", "avoidThisColour", "garments", "onlySlots", "change", "keep", "removeSlots", "aboutViewing"],
 };
@@ -97,18 +98,22 @@ export function toMove(raw: unknown, message: string, ctx: TurnContext): Move {
   const budget = typeof m.budget === "number" && m.budget >= 300 && m.budget <= 500000 ? Math.round(m.budget) : null;
   const formality = typeof m.formality === "number" ? Math.min(5, Math.max(1, Math.round(m.formality))) : null;
   const look = typeof m.look === "number" && m.look >= 1 && m.look <= ctx.looks.length ? Math.round(m.look) : null;
-  const act = one(m.act, ACTS) ?? rules.act;
+  // Plans like an offsite are settled by code, so the same words always lead to the same question.
+  const planned = rules.event !== null;
+  const act = planned && ctx.previous && !ctx.looks.length ? "update" : rules.topic === "compare" ? "question" : (one(m.act, ACTS) ?? rules.act);
   const move: Move = {
     ...NO_MOVE,
     act,
     look: look ?? rules.look,
-    occasion: one(m.occasion, OCCASION_KEYS),
+    occasion: planned ? null : one(m.occasion, OCCASION_KEYS),
+    event: rules.event,
+    dress: rules.dress,
     // An amount written in the message is read exactly by code, so the model can't misplace a zero.
     budget: rules.budget ?? budget,
     // The plain words "traditional", "fusion" and so on always count, whatever the model says.
     direction: rules.direction ?? one(m.direction, DIRECTIONS),
     styles: pick(m.styles, STYLE_KEYS),
-    formality,
+    formality: planned ? rules.formality : formality,
     notFormal: m.notFormal === true,
     mood: one(m.mood, ["relaxed", "dressier"] as const),
     price: one(m.price, ["cheaper", "premium"] as const),
@@ -127,7 +132,7 @@ export function toMove(raw: unknown, message: string, ctx: TurnContext): Move {
     goal: m.goal === "taller" ? "taller" : null,
     // Only an inspiration ("like …", "inspired by …") has a feel worth repeating back.
     vibe: /\b(?:like|inspired|vibe|aesthetic|as seen|style of|look of)\b/i.test(message) ? cleanWords(m.vibe, 60) : null,
-    topic: one(m.topic, TOPICS),
+    topic: rules.topic === "compare" ? "compare" : one(m.topic, TOPICS),
   };
   move.likeColours = move.likeColours.filter((c) => !move.avoidColours.includes(c) && !garments.some((g) => g.colours.includes(c)));
   // A piece can't be both kept and changed. What they said they like wins.
@@ -142,7 +147,7 @@ export function describeContext(ctx: TurnContext): string {
   const lines: string[] = [];
   if (ctx.previous) {
     const b: Partial<Brief> = { ...ctx.previous };
-    for (const k of ["sizes", "palette", "fit", "exclude", "pinned"] as const) delete b[k];
+    for (const k of ["sizes", "palette", "fit", "exclude", "pinned", "favourites", "dislikes", "leaning"] as const) delete b[k];
     lines.push(`Current brief: ${JSON.stringify(b)}`);
   }
   ctx.looks.forEach((ids, i) => {

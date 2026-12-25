@@ -3,20 +3,27 @@ import { describe, expect, it } from "vitest";
 import { getProduct } from "@/lib/catalogue";
 import { buildFeed, pickForYou } from "@/lib/feed";
 import { buildOutfits } from "@/lib/outfits";
-import { applyProfile, parseProfile, recommendSizes, type StyleProfile } from "@/lib/profile";
+import { applyProfile, BLANK_PROFILE, parseProfile, sizeGaps, recommendSizes, type StyleProfile } from "@/lib/profile";
 import type { Brief } from "@/lib/types";
 
 const arjun: StyleProfile = {
-  v: 1, name: "Arjun", forWhom: "me", gender: "man", heightCm: 175, weightKg: 72, shoeUk: 9,
-  fit: "regular", skinTone: "wheatish", styles: ["classic"], avoidColours: ["black"],
+  ...BLANK_PROFILE, name: "Arjun", topSize: "L", trouserSize: 33, shoeUk: 9,
+  fit: "regular", skinTone: "light-medium", styles: ["classic"], avoidColours: ["black"],
 };
 const engagement: Brief = { occasion: "engagement", budget: 5000, styles: [], avoidColours: [], formality: 4 };
 
 describe("style profile", () => {
-  it("picks sizes from height, weight and shoe size", () => {
-    expect(recommendSizes(arjun, urbanTheory.sizing)).toEqual({ top: "L", layer: "L", bottom: "34", footwear: "9" });
-    expect(recommendSizes({ heightCm: 190, weightKg: 60, shoeUk: 13 }, urbanTheory.sizing)).toEqual({ top: "L", layer: "L", bottom: "32", footwear: "11" });
-    expect(recommendSizes({ heightCm: 180, weightKg: 110, shoeUk: 10 }, urbanTheory.sizing).layer).toBe("XL"); // blazers stop at XL
+  it("picks sizes from usual sizes, or from measurements when they are given", () => {
+    const chart = urbanTheory.sizing;
+    expect(recommendSizes(arjun, chart)).toEqual({ top: "L", layer: "L", bottom: "34", footwear: "9" });
+    expect(recommendSizes({ ...arjun, body: { chest: 37 } }, chart).top).not.toBe("L"); // the tape measure wins
+    expect(recommendSizes({ ...BLANK_PROFILE, trouserSize: 32 }, chart)).toEqual({ bottom: "32" }); // nothing is guessed
+    expect(recommendSizes(BLANK_PROFILE, chart)).toEqual({});
+    expect(sizeGaps({ ...BLANK_PROFILE, topSize: "3XL" }, chart)).toContain("layer"); // blazers stop at XL, and Muse says so
+  });
+
+  it("never turns weight into a size", () => {
+    for (const weightKg of [45, 70, 120]) expect(applyProfile(engagement, { ...BLANK_PROFILE, weightKg }, urbanTheory.sizing).sizes).toBeUndefined();
   });
 
   it("every look Muse builds with a profile is in stock in their sizes and avoids their colours", () => {
@@ -31,9 +38,15 @@ describe("style profile", () => {
   });
 
   it("rejects a profile the browser sends in the wrong shape", () => {
-    expect(parseProfile({ ...arjun, heightCm: 9000 })).toBeNull();
-    expect(parseProfile({ ...arjun, fit: "baggy" })).toBeNull();
+    expect(parseProfile("hello")).toBeNull();
+    expect(parseProfile({ name: "x" })).toBeNull();
+    expect(parseProfile({ ...arjun, heightCm: 9000, fit: "baggy" })).toMatchObject({ heightCm: null, fit: null, name: "Arjun" });
     expect(parseProfile(arjun)?.name).toBe("Arjun");
+  });
+
+  it("brings a first-version profile along without asking again", () => {
+    const old = { v: 1, name: "Sam", forWhom: "me", gender: "woman", heightCm: 170, weightKg: 64, shoeUk: 6, fit: "slim", skinTone: "dusky", styles: ["minimal"], avoidColours: ["black"] };
+    expect(parseProfile(old)).toMatchObject({ v: 2, topSize: "M", trouserSize: 32, skinTone: "medium", styles: ["minimal"], avoidColours: ["black"], avatar: { presentation: "feminine" } });
   });
 
   it("builds a feed across occasions without repeating a look, and respects skips", () => {

@@ -1,12 +1,12 @@
 "use client";
 // What's in the bag, on the shopper's figure. Beside the bag on a wide screen, and as a sheet from anywhere else.
+import { AssistantMark } from "@/components/muse/assistant-mark";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
 import { useShop } from "@/components/shop/shop-provider";
 import { useStore } from "@/components/shop/store-context";
 import { CloseIcon } from "@/components/ui/icons";
-import { MuseMark } from "@/components/muse/muse-mark";
 import { getProduct } from "@/lib/catalogue";
 import { useDialog } from "@/lib/client/use-dialog";
 import { inr } from "@/lib/explain";
@@ -54,14 +54,15 @@ function Details({ worn, pick }: Pick<ReturnType<typeof useBagLook>, "worn" | "p
 
 /** The column beside the bag. */
 export function BagAside() {
+  const { widget } = useStore().settings;
   const { shop, worn, pick } = useBagLook([]);
   if (!worn.ids.length) return null;
   return (
-    <aside aria-label="Your bag on your figure" className="muse animate-fade absolute inset-y-0 right-[600px] hidden w-[min(420px,calc(100vw-640px))] flex-col bg-paper min-[1100px]:flex">
+    <aside aria-label="Your bag on your figure" className={`muse animate-fade absolute inset-y-0 ${widget.side === "left" ? "left-(--panel)" : "right-(--panel)"} hidden w-[min(420px,calc(100vw-var(--panel)-40px))] flex-col bg-paper min-[1100px]:flex`}>
       <Figure ids={worn.ids} profile={shop.profile ?? BLANK_PROFILE} className="min-h-0 flex-1" />
       <div className="max-h-[42%] shrink-0 overflow-y-auto border-t border-line bg-paper px-5 py-4 text-ink">
         <p className="mb-3 flex items-center gap-2 text-[14px] font-medium">
-          <MuseMark size={20} /> Your bag, on {shop.profile ? "your" : "an average"} figure
+          <AssistantMark size={20} /> Your bag, on {shop.profile ? "your" : "an average"} figure
         </p>
         <Details worn={worn} pick={pick} />
         <Link href={roomHref(worn.ids)} onClick={shop.close} className="mt-4 inline-block min-h-6 text-[13px] text-clay underline underline-offset-4">
@@ -86,7 +87,7 @@ export function BagSheet({ first, onClose }: { first: string[]; onClose: () => v
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="flex items-center gap-2 text-[13px] text-stone">
-                <MuseMark size={20} /> On {shop.profile ? "your" : "an average"} figure
+                <AssistantMark size={20} /> On {shop.profile ? "your" : "an average"} figure
               </p>
               <h3 id="bag-figure-title" className="mt-2 font-display text-[28px] leading-tight">
                 What&apos;s in your bag

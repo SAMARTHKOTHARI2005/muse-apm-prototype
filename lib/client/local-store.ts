@@ -67,16 +67,43 @@ export const KEYS = {
   wishlist: "ut.wishlist.v1",
   recent: "ut.recent.v1",
   room: "ut.room.v1",
+  catalogue: "ut.catalogue.v1",
+  taste: "ut.taste.v1",
+  chat: "ut.chat.v1",
+  photo: "ut.photo.v1",
+  plan: "ut.plan.v1",
+  setup: "ut.setup.v1",
 } as const;
 
 export interface MuseEvent {
   t: number;
-  type: "brief" | "looks_shown" | "swap" | "add_look" | "checkout_started" | "purchase" | "try_on" | "edit_shown" | "add_item" | "profile_saved" | "look_saved" | "look_skipped" | "widget_loaded";
+  /** The visit it belongs to: one browser tab, until it closes. */
+  s?: string;
+  type:
+    | "muse_opened" | "brief" | "looks_shown" | "product_viewed" | "swap" | "piece_removed" | "compared" | "image_read"
+    | "try_on" | "try_on_done" | "add_item" | "add_look" | "checkout_started" | "purchase"
+    | "edit_shown" | "profile_saved" | "look_saved" | "look_skipped" | "widget_loaded";
   data?: Record<string, unknown>;
+}
+
+const KEEP_EVENTS = 1500;
+
+function visit(): string {
+  const KEY = "muse.visit";
+  let id = window.sessionStorage.getItem(KEY);
+  if (!id) window.sessionStorage.setItem(KEY, (id = Math.random().toString(36).slice(2, 10)));
+  return id;
 }
 
 /** `key` is the merchant's own event log: see StoreProvider. */
 export function logEvent(key: string, type: MuseEvent["type"], data?: MuseEvent["data"]) {
   const events = readLocal<MuseEvent[]>(key, []);
-  writeLocal(key, [...events.slice(-499), { t: Date.now(), type, data }]);
+  writeLocal(key, [...events.slice(1 - KEEP_EVENTS), { t: Date.now(), s: visit(), type, data }]);
+}
+
+/** Drops history older than the merchant keeps it. */
+export function forgetOlderThan(key: string, days: number) {
+  const events = readLocal<MuseEvent[]>(key, []);
+  const kept = events.filter((e) => e.t > Date.now() - days * 86_400_000);
+  if (kept.length < events.length) writeLocal(key, kept);
 }

@@ -1,8 +1,11 @@
 // Shared types. Money is always whole rupees.
+import type { EventId } from "./events";
 
 export type Slot = "top" | "bottom" | "footwear" | "layer" | "accessory";
 export type Occasion = "engagement" | "festive" | "office" | "date" | "casual";
-export type Style = "classic" | "minimal" | "streetwear" | "smart-casual" | "festive";
+export type Style =
+  | "classic" | "minimal" | "streetwear" | "smart-casual" | "festive"
+  | "old-money" | "contemporary-indian" | "athleisure" | "business-formal" | "bohemian" | "experimental";
 
 /** How a look should sit between Indian and Western dress. A hard rule once the shopper says it. */
 export type Direction = "traditional" | "contemporary" | "fusion";
@@ -31,6 +34,13 @@ export interface Product {
   description?: string;
   fit?: string;
   fabric?: string;
+  /** The price before a reduction the merchant made in Studio. Shown struck through. */
+  compareAt?: number;
+  pattern?: string;
+  /** Pieces the merchant says go with this one. */
+  pairs?: string[];
+  /** Added by the merchant from a file, rather than part of the store's own data. */
+  imported?: boolean;
 }
 
 /** A merchant-approved set of pieces sold together, created in Muse Studio. */
@@ -55,6 +65,8 @@ export interface LookView {
 /** What the shopper asked for. A StylistProvider produces this; code does the rest. */
 export interface Brief {
   occasion: Occasion | null;
+  /** The plan they named, e.g. an offsite, when it is more specific than the occasion. */
+  event?: EventId;
   budget: number | null;
   styles: Style[];
   avoidColours: string[];
@@ -73,9 +85,13 @@ export interface Brief {
   exclude?: string[];
   /** From the shopper's profile: the size each piece must be in stock in. */
   sizes?: Partial<Record<Slot, string>>;
-  /** From the profile's skin tone: colours that get a small ranking nudge. */
+  /** From the profile: colours they told us they like. A ranking nudge, never a filter. */
   palette?: string[];
   fit?: "slim" | "regular" | "relaxed";
+  /** From the profile: categories they favour, styles they said they dislike, and whether to lean to pieces anyone can wear. */
+  favourites?: string[];
+  dislikes?: Style[];
+  leaning?: "unisex";
   direction?: Direction;
   /** Cloth they asked for, e.g. "velvet". Ranks strongly; not every store has it in every piece. */
   fabrics?: string[];
@@ -85,6 +101,19 @@ export interface Brief {
   goal?: "taller";
   /** The general feel they described or an inspiration, in a few words. Shown back, never used to pick products. */
   vibe?: string;
+}
+
+/** What Muse saw in a picture they shared. */
+export interface PictureRead {
+  garments: { garment: string; colours: string[]; pattern?: string; detail?: string }[];
+  palette: string[];
+  styles: Style[];
+  formality: number;
+  silhouette?: string;
+  layering?: string;
+  mood?: string;
+  /** "device" means the colours were read in the browser and the shopper named the pieces. */
+  by: "gemini" | "device";
 }
 
 export interface Outfit {
@@ -97,7 +126,8 @@ export type OutfitResult =
   | ({ status: "ok"; outfits: Outfit[] } & Considered)
   // Fewer than three (possibly zero) looks fit. We say so instead of padding.
   // limit says why: the budget, or simply what the catalogue has in stock.
-  | ({ status: "limited"; outfits: Outfit[]; cheapestTotal: number | null; limit: "budget" | "catalogue" } & Considered);
+  // nearest: when nothing fits the budget, the closest looks that meet every other wish. Always shown as over budget.
+  | ({ status: "limited"; outfits: Outfit[]; cheapestTotal: number | null; limit: "budget" | "catalogue"; nearest: Outfit[] } & Considered);
 
 /** How much work a result took, so Muse can say it truthfully. */
 export interface Considered {
@@ -111,8 +141,8 @@ export interface Considered {
 export type StyleReply =
   | { kind: "ask"; reply: string; brief: Brief; options: string[] }
   | { kind: "unclear"; reply: string; options: string[] }
-  | { kind: "answer"; reply: string; brief: Brief; options: string[] }
-  | { kind: "looks"; reply: string; brief: Brief; looks: LookView[]; options: string[]; opener?: string };
+  | { kind: "answer"; reply: string; brief: Brief; options: string[]; compare?: boolean }
+  | { kind: "looks"; reply: string; brief: Brief; looks: LookView[]; options: string[]; opener?: string; seen?: PictureRead };
 
 /** Which engine read the brief and wrote the words, so the UI can say so honestly. */
 export interface AiMeta {

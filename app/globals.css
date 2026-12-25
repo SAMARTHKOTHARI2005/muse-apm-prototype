@@ -137,3 +137,24 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 }
 .muse-mark.is-busy::before { animation: stir 1.9s linear infinite; }
 @keyframes stir { to { transform: rotate(360deg); } }
+
+/* A merchant can give the Muse panel a dark theme or another typeface in Studio. */
+.muse[data-mode="dark"], [data-mode="dark"] .muse {
+  --color-paper: #0e1730;
+  --color-linen: #18233f;
+  --color-sand: #223052;
+  --color-line: #2b3a5e;
+  --color-edge: #7b8db5;
+  --color-ink: #f2f5fd;
+  --color-graphite: #ccd6ee;
+  --color-stone: #a3b1d1;
+  --color-clay: color-mix(in oklab, var(--muse-accent, #5b8cff) 45%, white);
+  --color-moss: #7fd3b0;
+  --color-alert: #ff9d92;
+}
+[data-mode="dark"] :is(.muse.bg-white, .muse .bg-white), .muse[data-mode="dark"] .bg-white { background-color: #15203c; }
+[data-mode="dark"] .muse :is(.bg-white\/60, .bg-white\/70), .muse[data-mode="dark"] :is(.bg-white\/60, .bg-white\/70) { background-color: rgb(255 255 255 / 0.06); }
+/* Bands that are dark in both themes keep light text. */
+.muse[data-mode="dark"] .bg-night, [data-mode="dark"] .muse .bg-night, [data-mode="dark"] .on-dark { --color-paper: #f7f9fe; }
+.muse[data-font="serif"], [data-font="serif"] .muse { --font-display: var(--font-serif), ui-serif, Georgia, serif; }
+.muse[data-font="store"], [data-font="store"] .muse { --font-display: var(--store-display); }

@@ -4,6 +4,7 @@ import { explainLook } from "./explain";
 import { CORE_SLOTS, isKind, tradition } from "./garments";
 import { wantsRelaxed } from "./occasions";
 import { fitMatches } from "./profile";
+import { wornByAnyone } from "./styles";
 import { toneOf } from "./colours";
 import type { Brief, Outfit, OutfitResult, Product, Slot } from "./types";
 
@@ -60,13 +61,18 @@ function scoreItem(p: Product, brief: Brief): number {
   // Open sandals only lean that way, so for a dressy occasion they are judged like any other shoe.
   const t = tradition(p);
   const indian = brief.direction === "traditional" && !(p.slot === "footwear" && t < 2) ? t : 0;
-  return occasion + style + liked + fit + indian * 3 - Math.abs(p.formality - brief.formality) * (indian ? 0.5 : 1.5);
+  // Small nudges, always weaker than what the shopper asked for: their usual tastes first, then the merchant's priorities.
+  const taste = (brief.favourites?.includes(p.category) ? 1.5 : 0) - (brief.dislikes ? p.styles.filter((s) => brief.dislikes!.includes(s)).length * 2 : 0) + (brief.leaning && wornByAnyone(p) ? 3 : 0);
+  const rules = merchantOf(p.id)?.rules;
+  const house = rules ? (rules.priority.includes(p.category) ? 1 : 0) + (p.styles.some((s) => rules.aesthetics.includes(s)) ? 1 : 0) : 0;
+  return taste + house + occasion + style + liked + fit + indian * 3 - Math.abs(p.formality - brief.formality) * (indian ? 0.5 : 1.5);
 }
 
 export function scoreLook(items: Product[], brief: Brief): number {
   const colourOf = (slot: Slot) => items.find((p) => p.slot === slot)?.colour ?? (brief.owned?.slot === slot ? brief.owned.colour : null);
   const loud = items.filter((p) => !p.neutral).length;
   let s = items.reduce((sum, p) => sum + scoreItem(p, brief), 0);
+  s += items.filter((p) => p.pairs?.some((id) => items.some((q) => q.id === id))).length * 1.5; // the merchant says these go together
   if (loud === 1) s += 1.5; // one accent colour reads as deliberate
   if (loud > 1) s -= 3 * (loud - 1);
   const [top, bottom, layer] = [colourOf("top"), colourOf("bottom"), colourOf("layer")];
@@ -183,7 +189,12 @@ export function buildOutfits(brief: Brief, pool: Product[], opts: BuildOptions =
   const outfits: Outfit[] = picked.map(({ items, total }) => ({ items, total, reasons: explainLook(items, brief) }));
   const considered = { pieces: options.reduce((n, o) => n + o.length, 0), compared: looks.length };
   if (enough) return { status: "ok", outfits, ...considered };
-  return { status: "limited", outfits, ...considered, limit, cheapestTotal: looks.length ? Math.min(...looks.map((l) => l.total)) : null };
+  // Nothing fits the budget: the lowest-priced look there is, then the best match within a tenth of it.
+  const floor = looks.length ? Math.min(...looks.map((l) => l.total)) : 0;
+  const lowest = looks.find((l) => l.total === floor); // looks run best first, so this is the best at that price
+  const near = !picked.length && limit === "budget" && lowest ? [lowest, ...pickLooks(looks.filter((l) => l !== lowest && l.total <= floor * 1.1), fixed).slice(0, 1)] : [];
+  const nearest: Outfit[] = near.map(({ items, total }) => ({ items, total, reasons: explainLook(items, brief) }));
+  return { status: "limited", outfits, nearest, ...considered, limit, cheapestTotal: looks.length ? Math.min(...looks.map((l) => l.total)) : null };
 }
 
 /** Last gate before anything reaches the shopper. An LLM's picks will have to pass this too. */

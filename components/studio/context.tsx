@@ -1,11 +1,14 @@
 "use client";
 // One load of the merchant's data, shared by every Studio page, so moving between pages never reloads or disagrees.
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useMerchantStore, type Store } from "@/components/shop/store-context";
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMerchantStore, type Merchandising, type Store } from "@/components/shop/store-context";
 import type { OpportunityWords } from "@/lib/ai/merchant-words";
 import { useLocal, type MuseEvent } from "@/lib/client/local-store";
 import type { Settings } from "@/lib/merchants/settings";
 import type { Analytics } from "@/lib/studio/analytics";
+import type { Insight } from "@/lib/studio/insights";
+import { liveJourneys } from "@/lib/studio/journeys";
+import type { Behaviour, Bucket, Combos, Month, ProductRow, Range, Totals } from "@/lib/studio/metrics";
 import { liveRequests } from "@/lib/studio/live-requests";
 import type { Opportunity, StudioStats } from "@/lib/studio/opportunities";
 import type { Edit } from "@/lib/types";
@@ -16,7 +19,22 @@ export interface EditOutcome {
   added: number;
   orders: number;
 }
-interface StudioData {
+export interface StudioData {
+  today: string;
+  /** The first day there is any history for. */
+  earliest: string;
+  range: Range & { days: number };
+  now: Totals;
+  was: Totals | null;
+  previous: Range | null;
+  time: { unit: "day" | "week"; buckets: Bucket[] };
+  months: Month[];
+  funnel: { label: string; count: number }[];
+  behaviour: Behaviour;
+  rows: ProductRow[];
+  combos: Combos;
+  sizeGaps: { id: string; shown: number; out: string[]; of: number }[];
+  insights: Insight[];
   stats: StudioStats;
   analytics: Analytics;
   opportunities: OppView[];
@@ -26,7 +44,13 @@ type Status = Record<string, "dismissed" | "sent">;
 
 interface Studio extends Store {
   change: (patch: Partial<Settings>) => void;
+  changeCatalogue: Merchandising["changeCatalogue"];
   data: StudioData | null;
+  /** The period every number covers. Null is the last 28 days. */
+  range: Range | null;
+  setRange: (r: Range | null) => void;
+  comparing: boolean;
+  setComparing: (on: boolean) => void;
   failed: boolean;
   loading: boolean;
   refresh: () => void;
@@ -47,8 +71,8 @@ const NO_STATUS: Status = {};
 const Context = createContext<Studio | null>(null);
 
 export function StudioProvider({ merchantId, children }: { merchantId: string; children: ReactNode }) {
-  const [store, change] = useMerchantStore(merchantId);
-  const { merchant, keys, settings } = store;
+  const { store, changeSettings: change, changeCatalogue, startOver } = useMerchantStore(merchantId);
+  const { merchant, keys, settings, catalogue } = store;
   const [edits, setEdits] = useLocal<Edit[]>(keys.edits, NO_EDITS);
   const [events] = useLocal<MuseEvent[]>(keys.events, NO_EVENTS);
   const [status, saveStatus] = useLocal<Status>(keys.studio, NO_STATUS);
@@ -59,12 +83,12 @@ export function StudioProvider({ merchantId, children }: { merchantId: string; c
   const [failed, setFailed] = useState(false);
   const [turn, setTurn] = useState(0);
 
-  // Only a new request typed into Muse changes the numbers, so other events don't trigger a reload.
-  const live = useMemo(
-    () => JSON.stringify(liveRequests(events)),
-    [events],
-  );
-  const ask = useMemo(() => ({ merchant: merchant.id, settings, live: JSON.parse(live) as unknown }), [merchant.id, settings, live]);
+  const [range, setRange] = useState<Range | null>(null);
+  const [comparing, setComparing] = useState(true);
+
+  // Compared as text, so an event that changes no number doesn't trigger a reload.
+  const live = useMemo(() => JSON.stringify({ live: liveRequests(events), journeys: liveJourneys(events) }), [events]);
+  const ask = useMemo(() => ({ merchant: merchant.id, settings, catalogue, range, ...(JSON.parse(live) as object) }), [merchant.id, settings, catalogue, range, live]);
 
   useEffect(() => {
     const stop = new AbortController();
@@ -104,7 +128,12 @@ export function StudioProvider({ merchantId, children }: { merchantId: string; c
     () => ({
       ...store,
       change,
+      changeCatalogue,
       data: data && { ...data, opportunities: data.opportunities.map((o) => ({ ...o, words: words[o.id] ?? o.words })) },
+      range,
+      setRange,
+      comparing,
+      setComparing,
       failed,
       loading,
       refresh,
@@ -131,9 +160,14 @@ export function StudioProvider({ merchantId, children }: { merchantId: string; c
         return o;
       },
     }),
-    [store, change, data, words, failed, loading, refresh, ai, events, edits, setEdits, status, saveStatus],
+    [store, change, changeCatalogue, data, words, range, comparing, failed, loading, refresh, ai, events, edits, setEdits, status, saveStatus],
   );
-  return <Context.Provider value={value}>{children}</Context.Provider>;
+  // Started over once the merchant's own edits are read, so no form opens with the values from before them.
+  return (
+    <Context.Provider value={value}>
+      <Fragment key={startOver}>{children}</Fragment>
+    </Context.Provider>
+  );
 }
 
 export function useStudio(): Studio {

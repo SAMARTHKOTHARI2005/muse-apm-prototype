@@ -1,5 +1,5 @@
 // A merchant's home page, laid out from their settings.
-import { PhotoNote } from "@/components/muse/photo-note";
+import { Named } from "@/components/muse/assistant-name";
 import { MuseMark } from "@/components/muse/muse-mark";
 import { CategoryRail, CollectionGrid, FeatureBand, ForYouBand, HeroLook, HeroPrompt, MuseCta } from "@/components/storefront/storefront-parts";
 import { inr } from "@/lib/explain";
@@ -20,7 +20,7 @@ export function StoreHome({ merchant }: { merchant: Merchant }) {
                 <br />
                 <em className={dark ? "text-gilt" : "text-clay"}>{store.headline[1]}</em>
               </h1>
-              <p className={`mt-6 max-w-md text-[16px] leading-relaxed ${dark ? "text-paper/80" : "text-graphite"}`}>{store.intro}</p>
+              <p className={`mt-6 max-w-md text-[16px] leading-relaxed ${dark ? "text-paper/80" : "text-graphite"}`}><Named text={store.intro} /></p>
               <HeroPrompt dark={dark} />
             </div>
             <HeroLook dark={dark} />
@@ -75,18 +75,17 @@ export function StoreHome({ merchant }: { merchant: Merchant }) {
           <div className="grid gap-4">
           <ol className="grid gap-px overflow-hidden rounded-3xl bg-paper/15 sm:grid-cols-3">
             {[
-              ["Tell Muse about you", "Height, weight, fit, skin tone and the styles you like. Once, in under a minute."],
-              ["Pick the moment", "The occasion, what you want to wear and your budget. Or just say it in your words."],
-              ["Looks in your size", "Complete looks in stock in your size, on a figure like yours. Swap anything and add it all in one go."],
+              ["Say what it's for", "An offsite, a wedding, a first date. Type it your way, or show Muse a picture you like."],
+              ["Make it yours", "Keep the shirt, change the trousers, lower the total. Muse remembers what you said."],
+              ["See it, then buy it", "Compare looks, see them on your figure, and add the whole outfit in your size."],
             ].map(([t, d], i) => (
               <li key={t} className="bg-night p-6">
                 <p className="font-display text-[28px] text-gilt">{i + 1}</p>
                 <p className="mt-3 text-[16px]">{t}</p>
-                <p className="mt-2 text-[14px] leading-relaxed text-paper/70">{d}</p>
+                <p className="mt-2 text-[14px] leading-relaxed text-paper/70"><Named text={d} /></p>
               </li>
             ))}
           </ol>
-          <PhotoNote dark />
           </div>
         </div>
       </section>

@@ -1,13 +1,13 @@
 "use client";
 // One side drawer for Muse, the bag and checkout. Muse stays mounted so the conversation survives a trip to the bag.
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import { useDialog } from "@/lib/client/use-dialog";
 import Link from "next/link";
 import { Figure } from "@/components/avatar/figure";
 import { BagAside } from "@/components/avatar/bag-figure";
 import { roomHref } from "@/components/avatar/figure-sheet";
 import { MuseChat } from "@/components/muse/muse-chat";
-import { MuseMark } from "@/components/muse/muse-mark";
+import { AssistantMark } from "@/components/muse/assistant-mark";
 import { BLANK_PROFILE } from "@/lib/profile";
 import { BagView } from "./bag-view";
 import { CheckoutView } from "./checkout-view";
@@ -16,7 +16,9 @@ import { useStore } from "./store-context";
 import { CloseIcon } from "@/components/ui/icons";
 
 export function ShopDrawer() {
-  const { merchant } = useStore();
+  const { merchant, settings, assistant } = useStore();
+  const { widget } = settings;
+  const left = widget.side === "left";
   const shop = useShop();
   const { close } = shop;
   const tryOn = shop.tryOn;
@@ -53,11 +55,11 @@ export function ShopDrawer() {
   };
 
   return (
-    <div className={`fixed inset-0 z-[100] ${open ? "" : "pointer-events-none"}`} aria-hidden={!open} inert={!open}>
+    <div data-mode={widget.mode} data-font={widget.font} style={{ "--panel": `${widget.width}px`, "--store-display": merchant.theme["--font-display"] ?? "var(--font-serif), ui-serif, Georgia, serif" } as CSSProperties} className={`fixed inset-0 z-[100] ${open ? "" : "pointer-events-none"}`} aria-hidden={!open} inert={!open}>
       <button type="button" aria-label="Close" tabIndex={-1} onClick={shop.close} className={`absolute inset-0 bg-ink/45 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} />
-      {shop.view === "bag" && <BagAside />}
-      {shop.view === "muse" && shop.wearing.length > 0 && !shop.paused && (
-        <aside aria-label="The look on your figure" className="muse animate-fade absolute inset-y-0 right-[600px] hidden w-[min(420px,calc(100vw-640px))] flex-col bg-paper min-[1100px]:flex">
+      {shop.view === "bag" && settings.tryOn && <BagAside />}
+      {shop.view === "muse" && settings.tryOn && shop.wearing.length > 0 && !shop.paused && (
+        <aside aria-label="The look on your figure" className={`muse animate-fade absolute inset-y-0 ${left ? "left-(--panel)" : "right-(--panel)"} hidden w-[min(420px,calc(100vw-var(--panel)-40px))] flex-col bg-paper min-[1100px]:flex`}>
           <Figure ids={shop.wearing} profile={shop.profile ?? BLANK_PROFILE} className="min-h-0 flex-1" />
           <div className="border-t border-line bg-paper px-5 py-4 text-ink">
             <Link href={roomHref(shop.wearing)} onClick={shop.close} className="text-[13px] underline underline-offset-4 hover:text-clay">
@@ -72,17 +74,17 @@ export function ShopDrawer() {
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label="Muse and your bag"
-        className={`${muse ? "muse" : ""} absolute inset-y-0 right-0 transition-transform duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${open ? "translate-x-0" : "translate-x-full"} flex w-full flex-col bg-paper text-ink shadow-2xl outline-none sm:max-w-[600px]`}
+        aria-label={`${assistant} and your bag`}
+        className={`${muse ? "muse" : ""} absolute inset-y-0 ${left ? "left-0" : "right-0"} transition-transform duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${open ? "translate-x-0" : left ? "-translate-x-full" : "translate-x-full"} flex w-full flex-col bg-paper text-ink shadow-2xl outline-none sm:max-w-(--panel)`}
       >
         {/* Muse keeps its own look; the bag and checkout belong to the store. */}
         <div className={muse ? "on-dark bg-night text-paper" : "border-b border-line"}>
           <header className="flex items-center justify-between gap-4 px-5 pt-4 sm:px-7">
             {muse ? (
               <div className="flex items-center gap-3">
-                <MuseMark size={40} busy={shop.thinking} />
+                <AssistantMark size={40} busy={shop.thinking} />
                 <div>
-                  <p className="text-[19px] font-medium leading-tight tracking-[-0.02em]">Muse</p>
+                  <p className="text-[19px] font-medium leading-tight tracking-[-0.02em]">{assistant}</p>
                   <p className="text-[13px] text-paper/75">{shop.thinking ? "Working on it" : `Your AI stylist at ${merchant.name}, by Razorpay`}</p>
                 </div>
               </div>

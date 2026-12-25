@@ -94,6 +94,8 @@ export async function firstToAnswer<T>(models: string[], ask: (model: string, ca
 export async function generateJson<T = unknown>(opts: {
   system: string;
   user: string;
+  /** One picture to read with the text, as base64. */
+  image?: { mimeType: string; data: string };
   schema: object;
   /** The longest this may take in all, backup included. After that the caller's rules take over. */
   deadlineMs?: number;
@@ -102,7 +104,7 @@ export async function generateJson<T = unknown>(opts: {
   const endsAt = Date.now() + (opts.deadlineMs ?? 7000);
   const body = {
     systemInstruction: { parts: [{ text: opts.system }] },
-    contents: [{ role: "user", parts: [{ text: opts.user }] }],
+    contents: [{ role: "user", parts: [...(opts.image ? [{ inlineData: opts.image }] : []), { text: opts.user }] }],
     generationConfig: { responseMimeType: "application/json", responseSchema: opts.schema, temperature: opts.temperature ?? 0.2 },
   };
   const { value, model } = await firstToAnswer(TEXT_MODELS, async (m, cancel) => {

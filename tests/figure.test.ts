@@ -100,7 +100,6 @@ describe("clothes on the figure", () => {
 describe("saved looks", () => {
   it("read safely from the browser", () => {
     expect(parseAvatar(null)).toEqual(DEFAULT_AVATAR);
-    expect(parseAvatar(null, "woman")).toMatchObject({ hair: "long", presentation: "feminine" });
     expect(parseAvatar({ shoulders: 9, hair: "<b>", beard: "full" })).toEqual({ ...DEFAULT_AVATAR, beard: "full" });
   });
 });

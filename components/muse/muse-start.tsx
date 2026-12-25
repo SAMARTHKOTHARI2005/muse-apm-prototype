@@ -1,125 +1,98 @@
 "use client";
-// After the profile: the occasion, what to wear and the budget, in taps. It becomes one plain-language brief.
+// The start of a conversation. Typing is the main way in; pictures, examples and tapping through an occasion are shortcuts to the same place.
+import { AssistantName } from "@/components/muse/assistant-name";
 import { useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
 import { useStore } from "@/components/shop/store-context";
 import { useShop } from "@/components/shop/shop-provider";
+import { ArrowRightIcon, CameraIcon } from "@/components/ui/icons";
 import { getProduct } from "@/lib/catalogue";
 import { inr } from "@/lib/explain";
-import { profileLine } from "@/lib/profile";
+import { profileLine, profileParts, sellsNote } from "@/lib/profile";
 
-
-export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
-  const { merchant } = useStore();
+export function MuseStart({ onSend, onPicture }: { onSend: (message: string, complete: boolean) => void; onPicture: () => void }) {
+  const { merchant, settings } = useStore();
   const { occasions, wear: choices, budgets } = merchant.muse;
   const shop = useShop();
-  const profile = shop.profile!;
+  const profile = shop.profile;
   const [occasion, setOccasion] = useState<string | null>(null);
   const [wear, setWear] = useState(0);
   const [budget, setBudget] = useState<number | null>(budgets[1]);
-  const [extra, setExtra] = useState("");
   const tile = occasions.find((o) => o.id === occasion);
-  const them = profile.forWhom === "someone";
+  const them = profile?.forWhom === "someone";
+  const missing = profile ? profileParts(profile).filter((x) => !x.done) : [];
+  const note = profile && sellsNote(profile.shopping, merchant.sells, merchant.name);
+  const examples = [...(occasions.some((o) => o.id === "office") ? ["I'm going for an office offsite with my colleagues. Suggest something."] : []), ...merchant.store.prompts].slice(0, 4);
 
-  const go = () => {
-    if (!tile) return;
-    const parts = [tile.phrase, choices[wear].phrase, budget ? `Under ${inr(budget)}` : "No fixed budget", extra.trim()].filter(Boolean);
-    onSend(parts.join(". ") + (extra.trim() ? "" : "."));
-  };
+  const go = () => tile && onSend([tile.phrase, choices[wear].phrase, budget ? `Under ${inr(budget)}` : "No fixed budget"].join(". ") + ".", true);
+  const chip = (on: boolean) => `min-h-10 rounded-full border px-4 text-[13px] tabular-nums transition ${on ? "border-ink bg-ink text-paper" : "border-edge bg-white/60 hover:border-ink"}`;
 
   return (
-    <div className="animate-fade pt-6">
-      <div className="flex items-center justify-between gap-3 border border-line bg-white/70 px-4 py-3">
-        <div className="min-w-0">
-          <p className="text-[12px] text-stone">{them ? `Styling ${profile.name || "them"}` : `Styling ${profile.name || "you"}`}</p>
-          <p className="truncate text-[13px]">{profileLine(profile, merchant.sizing)}</p>
-        </div>
-        <button type="button" onClick={shop.editProfile} className="shrink-0 text-[12px] text-clay underline underline-offset-4">
-          Edit profile
+    <div className="animate-fade pt-7">
+      {merchant.muse.greeting && <p className="mb-3 text-[15px] text-graphite">{merchant.muse.greeting}</p>}
+      <h3 className="font-display text-[34px] leading-[1.06] sm:text-[40px]">
+        {profile?.name && !them ? `${profile.name}, what` : "What"} are we dressing {them ? profile?.name || "them" : "you"} for?
+      </h3>
+      <p className="mt-2 text-[15px] leading-relaxed text-graphite">Say it the way you&apos;d tell a friend: where you&apos;re going, who&apos;ll be there, what you like, what you want to spend.</p>
+
+      <ul className="mt-4">
+        {examples.map((e) => (
+          <li key={e}>
+            <button type="button" onClick={() => onSend(e, false)} className="flex min-h-11 w-full items-center justify-between gap-3 rounded-none border-b border-line py-2.5 text-left text-[14px] transition hover:text-clay" style={{ borderRadius: 0 }}>
+              {e} <ArrowRightIcon size={16} className="shrink-0 text-stone" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {settings.uploads && (
+        <button type="button" onClick={onPicture} className="mt-4 flex min-h-14 w-full items-center gap-3 bg-linen px-4 py-3 text-left hover:bg-sand">
+          <CameraIcon size={22} className="shrink-0" />
+          <span className="flex-1"><span className="block text-[14px] font-medium">Show me a look you like</span><span className="block text-[13px] text-graphite">A screenshot or a photo. I&apos;ll find the closest pieces here.</span></span>
+          <ArrowRightIcon size={18} />
         </button>
+      )}
+
+      <div className="mt-4 border border-line bg-white px-4 py-3" style={{ borderRadius: 12 }}>
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 text-[14px]">
+            {profile ? <><span className="text-stone">{them ? `Styling ${profile.name || "them"}: ` : "Your profile: "}</span>{profileLine(profile, merchant.sizing)}</> : "Add your sizes and tastes, and every look fits you better."}
+          </p>
+          <button type="button" onClick={() => shop.editProfile(missing[0]?.id ?? "about")} className="min-h-10 shrink-0 text-[13px] text-clay underline underline-offset-4">
+            {!profile ? "Add them" : missing.length ? `Add ${missing[0].label.toLowerCase()}` : "Edit"}
+          </button>
+        </div>
+        {!profile && <p className="text-[13px] text-stone">Optional. You can do it any time.</p>}
+        {note && <p className="mt-1 text-[13px] leading-relaxed text-graphite">{note}</p>}
       </div>
 
-      {merchant.muse.greeting && <p className="mt-7 -mb-4 text-[15px] text-graphite">{merchant.muse.greeting}</p>}
-      <h3 className="mt-7 font-display text-[40px] leading-[1.02]">
-        {profile.name && !them ? `${profile.name}, what` : "What"} are we dressing {them ? "them" : "you"} for?
-      </h3>
-
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <h4 className="mt-9 text-[17px] font-medium">Or tap an occasion</h4>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {occasions.map((o) => {
           const pic = getProduct(o.pic);
           const on = occasion === o.id;
           return (
-            <button
-              key={o.id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => setOccasion(o.id)}
-              className={`overflow-hidden border text-left transition ${on ? "border-ink ring-1 ring-ink" : "border-edge hover:border-ink"}`}
-            >
+            <button key={o.id} type="button" aria-pressed={on} onClick={() => setOccasion(on ? null : o.id)} className={`overflow-hidden border text-left transition ${on ? "border-ink ring-1 ring-ink" : "border-edge hover:border-ink"}`}>
               <div className="relative aspect-[4/3] bg-studio">{pic && <ProductImage product={pic} sizes="170px" />}</div>
               <p className={`px-3 py-2.5 text-[13px] ${on ? "bg-ink text-paper" : "bg-white"}`}>{o.label}</p>
             </button>
           );
         })}
       </div>
-
-      <p className="mb-2.5 mt-7 text-[13px]">What to wear</p>
-      <div className="flex flex-wrap gap-1.5">
-        {choices.map((w, i) => (
-          <button
-            key={w.label}
-            type="button"
-            aria-pressed={wear === i}
-            onClick={() => setWear(i)}
-            className={`rounded-full border px-4 py-2 text-[13px] transition ${wear === i ? "border-ink bg-ink text-paper" : "border-edge bg-white/60 hover:border-ink"}`}
-          >
-            {w.label}
-          </button>
-        ))}
-      </div>
-
-      <p className="mb-2.5 mt-7 text-[13px]">Budget for the whole look</p>
-      <div className="flex flex-wrap gap-1.5">
-        {budgets.map((b) => (
-          <button
-            key={b}
-            type="button"
-            aria-pressed={budget === b}
-            onClick={() => setBudget(b)}
-            className={`rounded-full border px-4 py-2 text-[13px] tabular-nums transition ${budget === b ? "border-ink bg-ink text-paper" : "border-edge bg-white/60 hover:border-ink"}`}
-          >
-            Under {inr(b)}
-          </button>
-        ))}
-        <button
-          type="button"
-          aria-pressed={budget === null}
-          onClick={() => setBudget(null)}
-          className={`rounded-full border px-4 py-2 text-[13px] transition ${budget === null ? "border-ink bg-ink text-paper" : "border-edge bg-white/60 hover:border-ink"}`}
-        >
-          No limit
-        </button>
-      </div>
-
-      <p className="mb-2.5 mt-7 flex justify-between text-[13px]">
-        Anything else? <span className="normal-case tracking-normal text-stone">Optional</span>
-      </p>
-      <input
-        value={extra}
-        onChange={(e) => setExtra(e.target.value.slice(0, 160))}
-        placeholder="e.g. I like ivory and sage, nothing too shiny"
-        className="w-full border border-edge bg-white px-4 py-3 text-[16px] outline-none focus:border-ink"
-      />
-
-      <button
-        type="button"
-        disabled={!tile}
-        onClick={go}
-        className="mt-6 w-full bg-ink py-4 text-[13px] text-paper transition hover:bg-graphite disabled:opacity-35"
-      >
-        {tile ? "Show my looks" : "Pick an occasion"}
-      </button>
-      <p className="mt-4 text-[12px] leading-relaxed text-stone">Or type it in your own words below. Muse only suggests pieces in stock in your sizes, at catalogue prices.</p>
+      {tile && (
+        <div className="animate-fade">
+          <p className="mb-2.5 mt-6 text-[14px]">What to wear</p>
+          <div className="flex flex-wrap gap-1.5">
+            {choices.map((w, i) => <button key={w.label} type="button" aria-pressed={wear === i} onClick={() => setWear(i)} className={chip(wear === i)}>{w.label}</button>)}
+          </div>
+          <p className="mb-2.5 mt-6 text-[14px]">Budget for the whole look</p>
+          <div className="flex flex-wrap gap-1.5">
+            {budgets.map((b) => <button key={b} type="button" aria-pressed={budget === b} onClick={() => setBudget(b)} className={chip(budget === b)}>Under {inr(b)}</button>)}
+            <button type="button" aria-pressed={budget === null} onClick={() => setBudget(null)} className={chip(budget === null)}>No limit</button>
+          </div>
+          <button type="button" onClick={go} className="mt-6 min-h-12 w-full bg-ink text-[14px] font-medium text-paper transition hover:bg-graphite">Show my looks</button>
+        </div>
+      )}
+      <p className="mt-7 text-[12px] leading-relaxed text-stone"><AssistantName /> only suggests pieces {merchant.name} has in stock, at the prices on their pages.</p>
     </div>
   );
 }

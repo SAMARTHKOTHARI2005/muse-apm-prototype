@@ -1,6 +1,7 @@
 // Edits: merchant-approved sets of pieces sold together. Prices and eligibility are plain code.
 import { getProduct, isAvailable, merchantOf } from "./catalogue";
 import { isKind } from "./garments";
+import { ruledOut } from "./merchants/settings";
 import type { Merchant } from "./merchants/types";
 import { OCCASIONS } from "./occasions";
 import { inSize, suitsDirection } from "./outfits";
@@ -42,7 +43,7 @@ export function editProblems(edit: Edit, cap = defaultCap(edit)): string[] {
 
 /** Why an approved set isn't being offered right now, given the merchant's current settings. Empty means it can run. */
 export function editBlocks(edit: Edit, merchant: Merchant): string[] {
-  const out = edit.productIds.filter((id) => merchant.excluded?.includes(id)).map((id) => `${getProduct(id)?.name ?? id} is excluded in your rules`);
+  const out = editItems(edit).flatMap((p) => { const why = ruledOut(merchant, p); return why ? [`${p.name}: ${why.toLowerCase()}`] : []; });
   if (edit.discountPct > merchant.discountCap) out.unshift(`Its ${edit.discountPct}% discount is over your ${merchant.discountCap}% limit`);
   return [...editProblems(edit, Math.max(merchant.discountCap, edit.discountPct)), ...out];
 }

@@ -28,6 +28,7 @@ export function CheckoutView() {
         orderId: id,
         total: payable,
         items: rows.map((r) => ({ id: r.product.id, qty: r.qty, price: r.product.price })),
+        styled: shop.styledInBag,
         editIds: savings.map((s) => s.edit.id),
       });
       setOrder({ id, total: payable, count: rows.reduce((n, r) => n + r.qty, 0) });
@@ -58,7 +59,7 @@ export function CheckoutView() {
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-6 sm:px-7">
       <p className="eyebrow text-stone">Checkout</p>
       <p className="mt-2 font-display text-[34px] leading-tight">{inr(payable)}</p>
-      <p className="text-[13px] text-stone">{rows.reduce((n, r) => n + r.qty, 0)} pieces · free delivery</p>
+      <p className="text-[13px] text-stone">{rows.reduce((n, r) => n + r.qty, 0)} pieces{payable >= merchant.delivery.freeOver ? " · free delivery" : ""}</p>
 
       <section className="mt-6 border border-line bg-white p-4">
         <p className="text-[12px] text-stone">Deliver to (demo details)</p>

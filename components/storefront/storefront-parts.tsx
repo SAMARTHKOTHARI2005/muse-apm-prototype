@@ -1,4 +1,5 @@
 "use client";
+import { AssistantName, Named } from "@/components/muse/assistant-name";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -6,17 +7,18 @@ import { ProductCard, productHref } from "@/components/product/product-card";
 import { ProductImage } from "@/components/product/product-image";
 import { useStore } from "@/components/shop/store-context";
 import { useShop } from "@/components/shop/shop-provider";
-import { MuseMark } from "@/components/muse/muse-mark";
+import { AssistantMark } from "@/components/muse/assistant-mark";
+import { buttonLabelFor } from "@/lib/merchants/settings";
 import { getProduct } from "@/lib/catalogue";
 import { pickForYou } from "@/lib/feed";
 import { onShelf } from "@/lib/merchants";
 import { inSize } from "@/lib/outfits";
-import { profileLine, recommendSizes } from "@/lib/profile";
+import { profileLine, recommendSizes, sizeLine } from "@/lib/profile";
 import { inr } from "@/lib/explain";
 
 
 export function HeroPrompt({ dark }: { dark?: boolean }) {
-  const { merchant } = useStore();
+  const { merchant, assistant } = useStore();
   const shop = useShop();
   const [text, setText] = useState("");
   return (
@@ -29,16 +31,16 @@ export function HeroPrompt({ dark }: { dark?: boolean }) {
         }}
         className="muse flex items-center gap-3 rounded-2xl border border-edge bg-white p-1.5 pl-3 text-ink transition focus-within:border-clay"
       >
-        <MuseMark size={28} />
+        <AssistantMark size={28} />
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Where are you headed? e.g. a friend's engagement"
-          aria-label="Tell Muse what you're dressing for"
+          aria-label={`Tell ${assistant} what you're dressing for`}
           className="min-w-0 flex-1 bg-transparent py-2.5 text-[15px] outline-none placeholder:text-stone"
         />
         <button type="submit" className="min-h-11 shrink-0 bg-night px-5 text-[14px] font-medium text-paper transition hover:bg-graphite">
-          Ask Muse
+          Ask <AssistantName />
         </button>
       </form>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -90,7 +92,8 @@ export function CollectionGrid() {
   const [limit, setLimit] = useState(16);
   const [sort, setSort] = useState<(typeof SORTS)[number]["id"]>("featured");
   const [mySize, setMySize] = useState(false);
-  const sizes = shop.profile ? recommendSizes(shop.profile, sizing) : null;
+  const found = shop.profile ? recommendSizes(shop.profile, sizing) : {};
+  const sizes = Object.keys(found).length ? found : null;
   const onlyMine = mySize && !!sizes;
   const shown = useMemo(() => {
     const list = products.filter(
@@ -154,10 +157,10 @@ export function CollectionGrid() {
             {sizes ? (
               <label className="flex min-h-10 items-center gap-2 text-[14px]">
                 <input type="checkbox" checked={mySize} onChange={(e) => setMySize(e.target.checked)} className="h-4 w-4 accent-ink" />
-                In my size only <span className="text-stone">({sizes.top} · {sizes.bottom} · UK {sizes.footwear})</span>
+                In my size only <span className="text-stone">({sizeLine(sizes, sizing)})</span>
               </label>
             ) : (
-              <button type="button" onClick={shop.editProfile} className="min-h-10 text-[14px] text-clay underline underline-offset-4">
+              <button type="button" onClick={() => shop.editProfile("sizes")} className="min-h-10 text-[14px] text-clay underline underline-offset-4">
                 Show only my size
               </button>
             )}
@@ -251,7 +254,7 @@ export function HeroLook({ dark }: { dark?: boolean }) {
       </div>
       <figcaption className={`mt-4 flex flex-wrap items-end justify-between gap-4 border-t pt-4 ${dark ? "border-paper/25" : "border-line"}`}>
         <div>
-          <p className={`eyebrow ${dark ? "text-gilt" : "text-stone"}`}><MuseMark size={16} className="mr-1.5 align-[-3px]" /> Styled by Muse · {hero.caption}</p>
+          <p className={`eyebrow ${dark ? "text-gilt" : "text-stone"}`}><AssistantMark size={16} className="mr-1.5 align-[-3px]" /> Styled by <AssistantName /> · {hero.caption}</p>
           <p className={`mt-1.5 text-[14px] ${dark ? "text-paper/80" : "text-graphite"}`}>
             {lead.name}, {bottom.name.toLowerCase()}, {shoes.name.toLowerCase()} · <span className={`tabular-nums ${dark ? "text-paper" : "text-ink"}`}>{inr(total)}</span>
           </p>
@@ -282,7 +285,7 @@ export function FeatureBand() {
           <br />
           <em>{feature.title[1]}</em>
         </h2>
-        <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-paper/70">{feature.text}</p>
+        <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-paper/70"><Named text={feature.text} /></p>
         <div className="mt-8 flex flex-wrap gap-3">
           <button type="button" onClick={() => shop.openMuse(feature.prompt)} className="bg-paper px-6 py-3.5 text-[12px] tracking-[0.12em] text-ink uppercase transition hover:bg-sand">
             {feature.button}
@@ -311,7 +314,7 @@ export function FeatureBand() {
 export function ForYouBand() {
   const { merchant, at } = useStore();
   const shop = useShop();
-  const picks = useMemo(() => (shop.profile ? pickForYou(merchant, shop.profile, 4) : []), [merchant, shop.profile]);
+  const picks = useMemo(() => (shop.styling ? pickForYou(merchant, shop.styling, 4) : []), [merchant, shop.styling]);
   return (
     <section className="border-t border-line px-4 py-14 sm:px-8 sm:py-20">
       <div className="mx-auto max-w-[1392px]">
@@ -320,7 +323,7 @@ export function ForYouBand() {
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="eyebrow text-clay">For you{shop.profile.name ? `, ${shop.profile.name}` : ""}</p>
-                <h2 className="mt-3 font-display text-[40px] leading-none sm:text-[52px]">In your size, in your colours.</h2>
+                <h2 className="mt-3 font-display text-[40px] leading-none sm:text-[52px]">Picked for your taste.</h2>
                 <p className="mt-3 text-[13px] text-stone">{profileLine(shop.profile, merchant.sizing)}</p>
               </div>
               <Link href={at("/for-you")} className="border border-ink px-6 py-3.5 text-[12px] tracking-[0.12em] uppercase transition hover:bg-ink hover:text-paper">
@@ -339,11 +342,11 @@ export function ForYouBand() {
               <p className="eyebrow text-clay">Your personal feed</p>
               <h2 className="mt-3 font-display text-[40px] leading-[1] sm:text-[52px]">Looks picked for you, in your size.</h2>
               <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-graphite">
-                Tell Muse your height, weight, fit, skin tone and style once. Get complete looks for every occasion that are actually in stock in your size.
+                Tell <AssistantName /> the sizes, styles and colours you like. Get complete looks for every occasion that are actually in stock in your size.
               </p>
             </div>
             <div className="flex flex-wrap gap-3 lg:justify-end">
-              <button type="button" onClick={shop.editProfile} className="bg-ink px-7 py-4 text-[12px] tracking-[0.12em] text-paper uppercase transition hover:bg-graphite">
+              <button type="button" onClick={() => shop.editProfile()} className="bg-ink px-7 py-4 text-[12px] tracking-[0.12em] text-paper uppercase transition hover:bg-graphite">
                 Build my style profile
               </button>
               <Link href={at("/for-you")} className="border border-ink px-7 py-4 text-[12px] tracking-[0.12em] uppercase transition hover:bg-ink hover:text-paper">
@@ -358,7 +361,7 @@ export function ForYouBand() {
 }
 
 export function NavLinks() {
-  const { merchant, at } = useStore();
+  const { merchant, at, settings } = useStore();
   const pathname = usePathname();
   const go = useGoToCollection();
   return (
@@ -371,9 +374,11 @@ export function NavLinks() {
       <Link href={at("/for-you")} aria-current={pathname === at("/for-you") ? "page" : undefined} className={`py-2 tracking-[0.12em] uppercase hover:opacity-60 ${pathname === at("/for-you") ? "underline underline-offset-8" : ""}`}>
         For you
       </Link>
-      <Link href={at("/dressing-room")} aria-current={pathname === at("/dressing-room") ? "page" : undefined} className={`py-2 tracking-[0.12em] uppercase hover:opacity-60 ${pathname === at("/dressing-room") ? "underline underline-offset-8" : ""}`}>
-        Dressing room
-      </Link>
+      {settings.tryOn && (
+        <Link href={at("/dressing-room")} aria-current={pathname === at("/dressing-room") ? "page" : undefined} className={`py-2 tracking-[0.12em] uppercase hover:opacity-60 ${pathname === at("/dressing-room") ? "underline underline-offset-8" : ""}`}>
+          Dressing room
+        </Link>
+      )}
     </>
   );
 }
@@ -388,22 +393,25 @@ export function MuseCta({ label, className }: { label: string; className: string
 }
 
 export function FloatingMuse() {
-  const { at } = useStore();
+  const { at, settings, assistant } = useStore();
+  const { widget } = settings;
   const shop = useShop();
   const pathname = usePathname();
+  const label = buttonLabelFor(widget);
   if (shop.view !== "closed" || shop.paused || pathname === at("/dressing-room")) return null;
   const onProduct = pathname.includes("/product/"); // has its own bar at the bottom of a phone
   return (
     <button
       type="button"
       onClick={() => shop.openMuse()}
-      aria-label="Style with Muse"
-      className={`fixed bottom-5 right-5 z-50 items-center gap-3 ${onProduct ? "hidden lg:flex" : "flex"} muse rounded-full bg-night py-2.5 pl-2.5 pr-5 text-paper shadow-[0_12px_40px_-12px_rgba(0,0,0,0.5)] transition hover:-translate-y-0.5`}
+      aria-label={label}
+      style={settings.accent ? { background: settings.accent } : undefined}
+      className={`fixed bottom-5 ${widget.side === "left" ? "left-5" : "right-5"} z-50 items-center gap-3 ${onProduct ? "hidden lg:flex" : "flex"} muse rounded-full bg-night py-2.5 pl-2.5 pr-5 text-paper shadow-[0_12px_40px_-12px_rgba(0,0,0,0.5)] transition hover:-translate-y-0.5`}
     >
-      <MuseMark size={36} />
+      <AssistantMark size={36} />
       <span className="text-left">
-        <span className="block text-[13px]">Style with Muse</span>
-        <span className="block text-[12px] text-paper/75">Your AI stylist</span>
+        <span className="block text-[13px]">{label}</span>
+        <span className="block text-[12px] text-paper/80">{widget.name ? `${assistant}, your AI stylist` : "Your AI stylist"}</span>
       </span>
     </button>
   );

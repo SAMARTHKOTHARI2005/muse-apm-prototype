@@ -1,22 +1,36 @@
 // Changing a look after it has been shown. The budget stays a hard limit in every function here.
 import { getProduct, merchantOf } from "./catalogue";
+import { recommendable } from "./merchants/settings";
 import { candidates, priceOf, scoreLook } from "./outfits";
 import type { Brief, Product } from "./types";
 
 /** Swaps come from the same store as the look. */
-const shelfOf = (ids: string[]) => merchantOf(ids[0])?.products ?? [];
+const shelfOf = (ids: string[]): Product[] => {
+  const m = merchantOf(ids[0]);
+  return m ? recommendable(m) : [];
+};
 const load = (ids: string[]) => ids.map((id) => getProduct(id)).filter((p): p is Product => !!p);
 const fits = (items: Product[], brief: Brief) => brief.budget === null || priceOf(items) <= brief.budget;
 const replaceAt = (items: Product[], i: number, p: Product) => items.map((x, j) => (j === i ? p : x));
 
 /** Other products for one piece of a look, best match first, plus how many the budget ruled out. */
-export function alternatives(ids: string[], index: number, brief: Brief, max = 4): { options: Product[]; overBudget: number } {
+export type Want = "any" | "cheaper" | "colour" | "dressier" | "relaxed";
+const WANT: Record<Want, (p: Product, now: Product) => boolean> = {
+  any: () => true,
+  cheaper: (p, now) => p.price < now.price,
+  colour: (p, now) => p.colour !== now.colour,
+  dressier: (p, now) => p.formality > now.formality,
+  relaxed: (p, now) => p.formality < now.formality,
+};
+
+export function alternatives(ids: string[], index: number, brief: Brief, max = 4, want: Want = "any"): { options: Product[]; overBudget: number } {
   const items = load(ids);
   const current = items[index];
   if (!current) return { options: [], overBudget: 0 };
-  const all = candidates(current.slot, brief, shelfOf(ids)).filter((p) => p.id !== current.id);
+  const all = candidates(current.slot, brief, shelfOf(ids)).filter((p) => p.id !== current.id && WANT[want](p, current));
   const affordable = all
-    .filter((p) => fits(replaceAt(items, index, p), brief))
+    // Already over budget? Then anything that brings the total down is worth showing.
+    .filter((p) => fits(replaceAt(items, index, p), brief) || (!fits(items, brief) && p.price < current.price))
     .sort((a, b) => scoreLook(replaceAt(items, index, b), brief) - scoreLook(replaceAt(items, index, a), brief));
   return { options: affordable.slice(0, max), overBudget: all.length - affordable.length };
 }

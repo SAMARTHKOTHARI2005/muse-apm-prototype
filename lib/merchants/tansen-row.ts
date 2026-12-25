@@ -1,5 +1,6 @@
 import raw from "@/data/merchants/tansen-row/products.json";
 import type { Product } from "@/lib/types";
+import { describeStyle } from "@/lib/styles";
 import type { Merchant } from "./types";
 
 export const tansenRow: Merchant = {
@@ -14,25 +15,25 @@ export const tansenRow: Merchant = {
   // Sized by chest, as Indian tailors do, with letter sizes only for trousers.
   sizing: {
     top: [
-      { size: "36", upTo: 56, note: "34–36 in" },
-      { size: "38", upTo: 63, note: "36–38 in" },
-      { size: "40", upTo: 72, note: "38–40 in" },
-      { size: "42", upTo: 82, note: "40–42 in" },
-      { size: "44", upTo: 93, note: "42–44 in" },
-      { size: "46", upTo: Infinity, note: "44–46 in" },
+      { size: "36", inches: [34, 36] },
+      { size: "38", inches: [36, 38] },
+      { size: "40", inches: [38, 40] },
+      { size: "42", inches: [40, 42] },
+      { size: "44", inches: [42, 44] },
+      { size: "46", inches: [44, 46] },
     ],
     layer: [
-      { size: "36", upTo: 56 },
-      { size: "38", upTo: 63 },
-      { size: "40", upTo: 72 },
-      { size: "42", upTo: 82 },
-      { size: "44", upTo: Infinity },
+      { size: "36", inches: [34, 36] },
+      { size: "38", inches: [36, 38] },
+      { size: "40", inches: [38, 40] },
+      { size: "42", inches: [40, 42] },
+      { size: "44", inches: [42, 44] },
     ],
     bottom: [
-      { size: "S", upTo: 60 },
-      { size: "M", upTo: 72 },
-      { size: "L", upTo: 86 },
-      { size: "XL", upTo: Infinity },
+      { size: "S", inches: [28, 31] },
+      { size: "M", inches: [31, 34] },
+      { size: "L", inches: [34, 37] },
+      { size: "XL", inches: [37, 41] },
     ],
     shoes: [6, 11],
     words: { top: "chest", bottom: "trousers" },
@@ -54,7 +55,7 @@ export const tansenRow: Merchant = {
     "--color-night": "#33131a",
     "--font-display": "var(--font-heritage), ui-serif, Georgia, serif",
   },
-  products: raw as Product[],
+  products: (raw as Product[]).map(describeStyle),
   muse: {
     occasions: [
       { id: "engagement", label: "Wedding or engagement", phrase: "A wedding or engagement", pic: "TN-KU-06" },
@@ -66,7 +67,15 @@ export const tansenRow: Merchant = {
       { label: "Indo-western", phrase: "A fusion look" },
       { label: "With an evening jacket", phrase: "A full look with a jacket" },
     ],
-    stylePics: { classic: "TN-KU-08", minimal: "TN-KU-01", festive: "TN-KU-10" },
+    stylePics: {
+      classic: ["TN-KU-08", "TN-TR-02", "TN-FW-05"],
+      minimal: ["TN-KU-01", "TN-PY-01", "TN-FW-03"],
+      festive: ["TN-KU-10", "TN-PY-04", "TN-FW-01"],
+      "old-money": ["TN-JK-05", "TN-TR-01", "TN-FW-05"],
+      "contemporary-indian": ["TN-KU-11", "TN-TR-01", "TN-FW-04"],
+      bohemian: ["TN-KU-04", "TN-PY-01", "TN-FW-01"],
+      experimental: ["TN-JK-02", "TN-PY-02", "TN-FW-02"],
+    },
     starter: ["TN-KU-07", "TN-PY-01", "TN-FW-01"],
     budgets: [12000, 18000, 30000, 45000],
   },

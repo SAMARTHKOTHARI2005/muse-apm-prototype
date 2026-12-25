@@ -123,3 +123,12 @@ Human decisions are marked **Decision (you)**. Fill in the _Your note_ lines in 
 - **Removed:** the "AI photo version". It needed a paid image model, so it could only fail. The site now says own-photo try-on belongs to the full product.
 - **Kept honest:** sides and backs are rebuilt from front photos and labelled so.
 - _Your note:_
+
+## 25 Dec — Both sides of Muse work together
+- **Goal:** what a merchant changes in Studio must reach the shopper, and what a shopper does must reach Studio.
+- **Shopper side:** optional profile, inspiration pictures, whole looks with swap, keep, remove, compare and undo, a budget that is checked by code, and try-on with a 3D figure or the shopper's own photo.
+- **Studio:** eleven pages. New ones cover analytics with reports, insights with one-click actions, product editing, CSV import, widget design with a live preview, setup, and plan and usage.
+- **Checked end to end:** one test order in the store raised Studio's orders by one and revenue by the exact amount. A price change, a sold-out size, a left-out category, a renamed assistant and try-on switched off all showed up in the store.
+- **Bugs found by using it:** after a swap, a look still described the old shirt. The dark theme leaked into the bag. The CSV check promised five products and added three. An upgrade rewrote old bills. Saving stock could wipe an earlier price edit. The production build failed on pages with a date bar. All fixed; the CSV and billing fixes have tests.
+- **Kept honest:** made-up visits, simulated connections and invented prices are labelled where they appear. AI try-on pictures need a paid model, so that code has never been run.
+- _Your note:_

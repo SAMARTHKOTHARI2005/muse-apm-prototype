@@ -1,12 +1,12 @@
 "use client";
 // The dressing room: real catalogue pieces on the shopper's own figure. Mix, compare two looks, save, add to bag.
+import { AssistantName } from "@/components/muse/assistant-name";
+import { AssistantMark } from "@/components/muse/assistant-mark";
 import { useStore } from "@/components/shop/store-context";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
-import { PhotoNote } from "@/components/muse/photo-note";
-import { MuseMark } from "@/components/muse/muse-mark";
 import { productHref } from "@/components/product/product-card";
 import { useShop } from "@/components/shop/shop-provider";
 import { CheckIcon, CloseIcon, HeartIcon } from "@/components/ui/icons";
@@ -23,6 +23,8 @@ import { briefAround } from "@/lib/turn";
 import type { LookView, Occasion, Product, Slot } from "@/lib/types";
 import { Figure } from "./figure";
 import { FigureEditor } from "./figure-editor";
+import { StageSwitch } from "./figure-sheet";
+import { PhotoStage } from "./photo-stage";
 
 const NO_ROOM: string[] = [];
 const NO_SAVED: { key: string; occasion: Occasion; heading: string; look: LookView }[] = [];
@@ -38,7 +40,7 @@ const wearable = (merchant: Merchant, ids: string[]) => {
 };
 
 export function DressingRoom() {
-  const { merchant, keys, log } = useStore();
+  const { merchant, keys, log, settings } = useStore();
   const { products } = merchant;
   // The merchant's own shelves, minus the ones that cut across kinds of piece.
   const rails = merchant.store.shelves.filter((s) => s.categories || s.slot);
@@ -104,6 +106,16 @@ export function DressingRoom() {
 
   const stage = other ? "h-[36dvh] min-h-[250px] lg:h-[calc(100dvh-300px)] lg:min-h-[440px]" : "h-[44dvh] min-h-[300px] lg:h-[calc(100dvh-250px)] lg:min-h-[480px]";
 
+  const photo = shop.onPhoto && settings.uploads;
+  if (!settings.tryOn)
+    return (
+      <div className="muse bg-paper px-6 py-28 text-center text-ink">
+        <h1 className="font-display text-[34px]">The dressing room is closed.</h1>
+        <p className="mx-auto mt-2 max-w-sm text-[15px] leading-relaxed text-graphite">{merchant.name} has turned off try-on for now. <AssistantName /> can still put a look together for you.</p>
+        <button type="button" onClick={() => shop.openMuse()} className="mt-6 min-h-12 bg-ink px-6 text-[14px] text-paper">Style a look</button>
+      </div>
+    );
+
   const tab = (id: typeof panel, label: string) => (
     <button type="button" aria-pressed={panel === id} onClick={() => setPanel(id)} className={`min-h-11 flex-1 rounded-none border-b-2 text-[13px] transition ${panel === id ? "border-ink text-ink" : "border-line text-stone hover:text-ink"}`}>
       {label}
@@ -115,9 +127,10 @@ export function DressingRoom() {
     <div className="mx-auto max-w-[1440px] px-4 pb-28 pt-5 sm:px-8 lg:pb-16">
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <h1 className="flex items-center gap-3 font-display text-[32px] leading-none sm:text-[40px]">
-          <MuseMark size={36} /> Dressing room
+          <AssistantMark size={36} /> Dressing room
         </h1>
-        <p className="max-w-lg text-[13px] leading-relaxed text-stone">Drag the figure to turn it. This is a style preview built from your measurements, not a fit prediction. Sides and back are rebuilt from each product&apos;s front photo.</p>
+        <StageSwitch />
+        <p className="w-full max-w-2xl text-[13px] leading-relaxed text-stone">{photo ? "Product photos laid over your own photo, on this device. A visual preview, not a fit prediction." : "Drag the figure to turn it. This is a style preview on an approximate figure, not a fit prediction. Sides and back are rebuilt from each product's front photo."}</p>
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-8">
@@ -125,7 +138,7 @@ export function DressingRoom() {
           <div className={`grid gap-2 ${other ? "grid-cols-2" : ""}`}>
             {other && (
               <div className="relative">
-                <Figure ids={other} profile={person} className={stage} />
+                {photo ? <PhotoStage ids={other} className={stage} /> : <Figure ids={other} profile={person} className={stage} />}
                 <p className="absolute left-3 top-3 bg-paper px-2.5 py-1 text-[12px]">Look A · {inr(totalFor(other))}</p>
                 <button type="button" onClick={() => { wear(other); setOther(null); }} className="mt-1 min-h-11 w-full border border-edge text-[13px] transition hover:border-ink hover:bg-white">
                   Choose A
@@ -133,7 +146,7 @@ export function DressingRoom() {
               </div>
             )}
             <div className="relative">
-              <Figure ids={wearing} profile={person} className={stage} />
+              {photo ? <PhotoStage ids={wearing} className={stage} /> : <Figure ids={wearing} profile={person} className={stage} />}
               {other && <p className="absolute left-3 top-3 bg-paper px-2.5 py-1 text-[12px]">Look B · {inr(total)}</p>}
               {other && (
                 <button type="button" onClick={() => setOther(null)} className="mt-1 min-h-11 w-full border border-edge text-[13px] transition hover:border-ink hover:bg-white">
@@ -144,7 +157,7 @@ export function DressingRoom() {
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
             <button type="button" onClick={finish} className="flex min-h-11 flex-1 items-center justify-center gap-2 border border-ink px-3 text-[13px] transition hover:bg-ink hover:text-paper">
-              <MuseMark size={20} /> Muse, finish this look
+              <AssistantMark size={20} /> <AssistantName />, finish this look
             </button>
             <button type="button" onClick={() => setOther(other ? null : wearing)} disabled={!items.length} className="min-h-11 border border-edge px-4 text-[13px] transition hover:border-ink disabled:opacity-40">
               {other ? "Stop comparing" : "Compare"}
@@ -165,7 +178,7 @@ export function DressingRoom() {
             <div className="pt-5">
               <FigureEditor person={person} onChange={setDraft} />
               <div className="mt-6 bg-linen p-4 text-[13px] leading-relaxed text-graphite">
-                These measurements suggest {sizeLine(mine, merchant.sizing)}. {draft ? "Save them to use the same sizes and figure across the store." : shop.profile ? "This is your saved profile." : "This is an average figure. Adjust it to make it yours."} Your measurements stay in this browser and are never sent to Google&apos;s AI.
+                {sizeLine(mine, merchant.sizing) ? <>Your sizes here: {sizeLine(mine, merchant.sizing)}. They come from your profile, not from this drawing.</> : <>The drawing never sets a size. <button type="button" onClick={() => shop.editProfile("sizes")} className="text-clay underline underline-offset-4">Add your usual sizes</button> for that.</>} {draft ? "Save to use this figure across the store." : shop.profile ? "This is your saved profile." : "This is an average figure. Adjust it to make it yours."} Your measurements stay in this browser and are never sent to Google&apos;s AI.
               </div>
               {draft && (
                 <div className="mt-3 flex gap-2">
@@ -250,7 +263,6 @@ export function DressingRoom() {
                 Add {items.length || ""} to bag
               </button>
             </div>
-            <PhotoNote className="mt-5" />
           </section>
         </div>
       </div>

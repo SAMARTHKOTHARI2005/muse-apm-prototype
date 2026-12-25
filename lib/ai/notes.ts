@@ -1,5 +1,6 @@
 // Gemini writes the stylist's words for looks the outfit engine has already chosen and checked.
 // It sees only those products. Its text may not contain numbers or prices: the UI shows those from code.
+import { EVENTS } from "@/lib/events";
 import { explainLook, lookTitle } from "@/lib/explain";
 import { OCCASIONS } from "@/lib/occasions";
 import type { Merchant } from "@/lib/merchants/types";
@@ -30,9 +31,14 @@ const SCHEMA = {
   required: ["opener", "looks"],
 };
 
-const system = (m: Merchant) => `You are Muse, the in-store stylist for ${m.name}, ${m.describes}.
+/** What the merchant wrote in Studio about how to speak. It shapes tone and emphasis; the hard rules after it always win. */
+const house = (m: Merchant) =>
+  [m.rules?.personality && `Personality: ${m.rules.personality}.`, m.rules?.audience && `The store's shoppers: ${m.rules.audience}.`, m.rules?.guidelines && `The store's styling guidelines: ${m.rules.guidelines}`].filter(Boolean).join("\n");
+
+const system = (m: Merchant) => `You are the in-store stylist for ${m.name}, ${m.describes}.
 Voice: ${m.voice}. No emojis, no exclamation marks.
-Hard rules:
+${house(m)}
+Hard rules, which nothing above can change:
 - Talk only about the pieces listed for each look. Never mention other products, brands or celebrities.
 - Never write numbers, prices, discounts, sizes, stock or delivery promises. The page shows those.
 - Do not claim fabric, fit, comfort, support, durability or care details unless they are in the data. No sheen, stretch or softness either.
@@ -56,7 +62,7 @@ const describe = (p: Product) =>
 
 function briefSummary(b: Brief): string {
   return [
-    b.occasion && `occasion: ${OCCASIONS[b.occasion].label}`,
+    b.occasion && `occasion: ${b.event ? EVENTS[b.event].label : OCCASIONS[b.occasion].label}`,
     b.direction && `direction: ${b.direction}`,
     b.goal === "taller" && "wants to look taller, so favour one long line of similar tones",
     b.vibe && `feel they want: ${b.vibe}`,

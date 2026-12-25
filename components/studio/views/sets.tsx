@@ -13,8 +13,8 @@ export function SetsView() {
       {edits.length === 0 ? (
         <Empty>
           No sets yet. Approve a suggestion in{" "}
-          <Link href={`/studio/${merchant.id}/demand`} className={LINK}>
-            Demand
+          <Link href={`/studio/${merchant.id}/insights`} className={LINK}>
+            Insights
           </Link>{" "}
           and it goes live in your store.
         </Empty>

@@ -50,6 +50,73 @@ export function Stat({ label, value, note, simulated }: { label: string; value: 
   );
 }
 
+export interface Figure {
+  label: string;
+  value: string;
+  /** What it counts, in one line. */
+  note: string;
+  now?: number;
+  was?: number;
+}
+
+/** How a number moved since the period before. A word and an arrow, so colour is never the only sign. */
+export function Change({ now, was }: { now: number; was: number }) {
+  if (!was) return <span className="text-[#5b6475]">{now ? "None before" : "No change"}</span>;
+  const x = (now - was) / was;
+  if (Math.abs(x) < 0.005) return <span className="text-[#5b6475]">No change</span>;
+  return (
+    <span className={x > 0 ? "text-[#14633f]" : "text-[#a11c1c]"}>
+      <span aria-hidden="true">{x > 0 ? "↑" : "↓"}</span>
+      <span className="sr-only">{x > 0 ? "Up" : "Down"}</span> {Math.abs(x * 100).toFixed(Math.abs(x) < 0.1 ? 1 : 0)}%
+    </span>
+  );
+}
+
+export function Figures({ items }: { items: Figure[] }) {
+  return (
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
+      {items.map((f) => (
+        <div key={f.label} className="min-w-0">
+          <dt className="text-[13px] text-[#374151]">{f.label}</dt>
+          <dd>
+            <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
+              <span className="text-[24px] font-semibold tabular-nums tracking-tight">{f.value}</span>
+              {f.now !== undefined && f.was !== undefined && <span className="text-[13px] font-medium"><Change now={f.now} was={f.was} /></span>}
+            </span>
+            <span className="mt-0.5 block text-[12px] leading-snug text-[#5b6475]">{f.note}</span>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** One choice out of a few, side by side. */
+export function Segmented<T extends string | number>({ label, value, options, onChange }: { label: string; value: T | null; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-lg border border-[#cfd4dd] bg-white p-1">
+      {options.map((o) => (
+        <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} className={`min-h-9 shrink-0 rounded-md px-3.5 text-[14px] ${value === o.value ? "bg-[#0f172a] text-white" : "text-[#374151] hover:bg-[#f4f5f8]"}`}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Saves text as a file on this computer. */
+export function download(name: string, text: string, type = "text/csv") {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  Object.assign(document.createElement("a"), { href: url, download: name }).click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const cell = (v: string | number) => {
+  // A leading =, +, - or @ would run as a formula when the file is opened in a spreadsheet.
+  const s = typeof v === "string" && /^[=+\-@]/.test(v) ? `'${v}` : String(v);
+  return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+};
+export const csv = (rows: (string | number)[][]) => `${rows.map((r) => r.map(cell).join(",")).join("\n")}\n`;
+
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="rounded-lg bg-[#f6f7f9] px-4 py-5 text-[14px] text-[#4b5563]">{children}</p>;
 }

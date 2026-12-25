@@ -1,5 +1,6 @@
 // The backup reader: turns a message into a Move with keyword rules, for when Gemini is busy or there is no key.
 import { COLOURS } from "./colours";
+import { readEvent } from "./events";
 import { CORE_SLOTS, GARMENTS, readGarments } from "./garments";
 import { NO_MOVE, planTurn, type Move, type Topic, type TurnContext } from "./turn";
 import type { Brief, Direction, Occasion, Slot, Style } from "./types";
@@ -15,6 +16,12 @@ const OCCASION_WORDS: [Occasion, RegExp][] = [
 const STYLES: [Style, RegExp][] = [
   ["classic", /\b(classic|classy|elegant|timeless)\b/],
   ["minimal", /\b(minimal|minimalist|clean|simple|understated)\b/],
+  ["old-money", /\b(old[- ]money|quiet luxury|preppy|heritage)\b/],
+  ["contemporary-indian", /\b(contemporary indian|modern indian|modern ethnic)\b/],
+  ["athleisure", /\b(athleisure|sporty|gym|activewear)\b/],
+  ["business-formal", /\b(business formal|corporate|boardroom)\b/],
+  ["bohemian", /\b(bohemian|boho|earthy vibe)\b/],
+  ["experimental", /\b(experimental|quirky|statement|bold look|something different to wear)\b/],
   ["streetwear", /\b(streetwear|street|oversized|baggy)\b/],
   ["smart-casual", /\b(smart[- ]casual)\b/],
   ["festive", /\b(ethnic|traditional|kurtas?|festive|bandhgala|desi)\b/],
@@ -103,6 +110,7 @@ function readTopic(text: string): Topic | null {
   if (/\b(?:what|which) size\b|\bsize (?:should|do|would|will)\b|\bwill (?:it|this|these|they) fit\b/.test(text)) return "size";
   if (/\bhow much\b|\bwhat(?:'s| is| does).*\b(?:price|total|cost)\b/.test(text)) return "price";
   if (/\bin stock\b|\bavailable\b/.test(text)) return "stock";
+  if (/\bcompare\b|\bwhich (?:one|look|outfit|of (?:these|them))\b|\b(?:best|better) (?:one|look|option)\b|\bwhat would you (?:pick|choose)\b/.test(text)) return "compare";
   if (/^\s*why\b|\bwhy (?:did|this|these|that|does|do)\b/.test(text)) return "why";
   return null;
 }
@@ -133,13 +141,20 @@ export function readMove(message: string, ctx: TurnContext): Move {
   move.direction = lessTraditional ? "contemporary" : (DIRECTIONS.find(([, re]) => re.test(text))?.[0] ?? null);
   if (/\blook(?:s)? (?:a bit |a little )?taller\b|\bappear taller\b/.test(text)) move.goal = "taller";
 
-  move.occasion = OCCASION_WORDS.find(([, re]) => re.test(text))?.[0] ?? null;
+  const pending = ctx.previous?.event && !ctx.previous.occasion ? ctx.previous.event : null;
+  const plan = readEvent(message, pending);
+  // A wedding or a festival says more than the plans around it.
+  const named = OCCASION_WORDS.find(([, re]) => re.test(text))?.[0] ?? null;
+  if (plan && named !== "engagement" && named !== "festive") Object.assign(move, plan, { occasion: null });
+  else move.occasion = named;
   move.styles = STYLES.filter(([, re]) => re.test(text)).map(([s]) => s);
   move.fabrics = [...new Set([...text.matchAll(FABRICS)].map((m) => m[1]))];
   move.notFormal = NOT_FORMAL.test(text);
   if (!move.notFormal && /\bformal\b/.test(text)) move.formality = 4;
 
   // What to keep: "keep the shirt", "I like the shoes", "same trousers".
+  // "Keep everything else but replace the shoes" names one thing: the shoes.
+  text = text.replace(/\b(?:keep|i (?:like|love)|leave) (?:everything|all|the rest)(?: else)?(?: the same| as (?:it|they) (?:is|are))?/g, " ");
   const keepPart = text.match(/\b(?:keep|i (?:like|love)|same|hold on to)\b(.*?)(?=\bbut\b|\band (?:change|swap|replace)\b|\bchange\b|\bswap\b|\breplace\b|[.;?!]|$)/);
   if (has && keepPart) move.keep = slotsOf(keepPart[1]);
   const rest = keepPart && move.keep.length ? text.replace(keepPart[0], " ") : text;

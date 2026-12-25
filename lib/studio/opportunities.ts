@@ -11,7 +11,6 @@ import type { DemoSession } from "./demo-sessions";
 export interface Replayed {
   session: DemoSession;
   served: number; // looks Muse could build within budget
-  bestTotal: number | null; // price of the top look it showed
   looks: string[][];
 }
 
@@ -47,9 +46,6 @@ export interface Opportunity {
 export interface StudioStats {
   sessions: number;
   served: number;
-  orders: number;
-  revenue: number;
-  aov: number;
   liveSessions: number;
 }
 
@@ -60,9 +56,16 @@ function bandsFor(m: Merchant): [number, string][] {
 }
 
 export function replay(sessions: DemoSession[], merchant: Merchant): Replayed[] {
+  const pool = recommendable(merchant);
+  const known = new Map<string, Omit<Replayed, "session">>(); // many shoppers ask for the same thing
   return sessions.map((session) => {
-    const r = buildOutfits(session.brief, recommendable(merchant));
-    return { session, served: r.outfits.length, bestTotal: r.outfits[0]?.total ?? null, looks: r.outfits.map((o) => o.items.map((p) => p.id)) };
+    const key = JSON.stringify(session.brief);
+    let hit = known.get(key);
+    if (!hit) {
+      const r = buildOutfits(session.brief, pool);
+      known.set(key, (hit = { served: r.outfits.length, looks: r.outfits.map((o) => o.items.map((p) => p.id)) }));
+    }
+    return { session, ...hit };
   });
 }
 
@@ -138,37 +141,11 @@ export function findOpportunities(replayed: Replayed[], merchant: Merchant, limi
     .slice(0, limit);
 }
 
-/** A fixed roll from 0 to 999 per session, so simulated steps never change between visits. */
-export const dice = (id: string) => {
-  let h = 2166136261;
-  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  h = Math.imul(h ^ (h >>> 15), 2246822507);
-  return ((h ^ (h >>> 13)) >>> 0) % 1000;
-};
-/** Simulated: out of 1,000 sessions that got a look, how many go this far. Each step contains the next. */
-export const ADDED = 260;
-export const CHECKED_OUT = 145;
-export const ORDERED = 95;
-
-/** Illustrative funnel numbers. Purchases are simulated with a fixed seed for served sessions only. */
-export function stats(replayed: Replayed[]): StudioStats {
-  let orders = 0;
-  let revenue = 0;
-  for (const r of replayed) {
-    if (!r.served || r.bestTotal === null) continue;
-    if (dice(r.session.id) < ORDERED) {
-      orders++;
-      revenue += r.bestTotal;
-    }
-  }
-  return {
-    sessions: replayed.length,
-    served: replayed.filter((r) => r.served > 0).length,
-    orders,
-    revenue,
-    aov: orders ? Math.round(revenue / orders) : 0,
-    liveSessions: replayed.filter((r) => r.session.source === "live").length,
-  };
-}
+/** How many of these shoppers today's catalogue could serve. */
+export const stats = (replayed: Replayed[]): StudioStats => ({
+  sessions: replayed.length,
+  served: replayed.filter((r) => r.served > 0).length,
+  liveSessions: replayed.filter((r) => r.session.source === "live").length,
+});
 
 export const occasionLabel = (o: Occasion) => OCCASIONS[o].label;

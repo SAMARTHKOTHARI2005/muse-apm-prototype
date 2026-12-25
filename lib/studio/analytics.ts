@@ -1,10 +1,10 @@
-// What happened in Muse, counted from recorded sessions. Every figure here is arithmetic on those sessions.
+// What shoppers asked for, set against what the store stocks today. Every figure is arithmetic on recorded requests.
 import { getProduct, isAvailable } from "@/lib/catalogue";
 import { recommendable } from "@/lib/merchants/settings";
 import type { Merchant } from "@/lib/merchants/types";
 import { inr } from "@/lib/explain";
 import type { Occasion } from "@/lib/types";
-import { ADDED, CHECKED_OUT, dice, ORDERED, type Replayed } from "./opportunities";
+import type { Replayed } from "./opportunities";
 
 export interface Split {
   label: string;
@@ -13,31 +13,16 @@ export interface Split {
 }
 
 export interface Analytics {
-  funnel: { label: string; count: number; simulated: boolean }[];
-  days: { day: string; asked: number; served: number }[];
   occasions: Split[];
   budgets: Split[];
   colours: { colour: string; asked: number; askedShare: number; shelf: number; shelfShare: number }[];
   products: { shown: { id: string; count: number }[]; never: string[]; total: number };
-  piecesPerOrder: number;
 }
 
-const OCCASION: Record<Occasion, string> = { engagement: "Weddings and engagements", festive: "Festive", office: "Office", date: "Evenings out", casual: "Weekend" };
+export const OCCASION: Record<Occasion, string> = { engagement: "Weddings and engagements", festive: "Festive", office: "Office", date: "Evenings out", casual: "Weekend" };
 const share = (n: number, of: number) => (of ? n / of : 0);
 
 export function analyse(replayed: Replayed[], merchant: Merchant): Analytics {
-  const served = replayed.filter((r) => r.served > 0);
-  const reached = (limit: number) => served.filter((r) => dice(r.session.id) < limit).length;
-
-  const byDay = new Map<string, { asked: number; served: number }>();
-  for (const r of replayed) {
-    const day = new Date(new Date(r.session.at).getTime() + 5.5 * 3600_000).toISOString().slice(0, 10); // the merchant's day, in IST
-    const d = byDay.get(day) ?? { asked: 0, served: 0 };
-    d.asked++;
-    if (r.served) d.served++;
-    byDay.set(day, d);
-  }
-
   const split = (key: (r: Replayed) => string | null, order: string[]): Split[] => {
     const m = new Map(order.map((label) => [label, { label, served: 0, lost: 0 }]));
     for (const r of replayed) {
@@ -62,16 +47,7 @@ export function analyse(replayed: Replayed[], merchant: Merchant): Analytics {
   const seen = new Map<string, number>();
   for (const r of replayed) for (const id of new Set(r.looks.flat())) seen.set(id, (seen.get(id) ?? 0) + 1);
 
-  const orders = served.filter((r) => dice(r.session.id) < ORDERED);
   return {
-    funnel: [
-      { label: "Asked Muse", count: replayed.length, simulated: false },
-      { label: "Got a complete look", count: served.length, simulated: false },
-      { label: "Added to bag", count: reached(ADDED), simulated: true },
-      { label: "Started checkout", count: reached(CHECKED_OUT), simulated: true },
-      { label: "Ordered", count: orders.length, simulated: true },
-    ],
-    days: [...byDay].sort(([a], [b]) => a.localeCompare(b)).map(([day, d]) => ({ day, ...d })),
     occasions: split((r) => (r.session.brief.occasion ? OCCASION[r.session.brief.occasion] : null), Object.values(OCCASION)).sort((a, b) => b.served + b.lost - a.served - a.lost),
     budgets: split((r) => (r.session.brief.budget === null ? null : bandOf(r.session.brief.budget)), bandLabels),
     colours: [...asks]
@@ -86,7 +62,6 @@ export function analyse(replayed: Replayed[], merchant: Merchant): Analytics {
       never: pool.filter((p) => !seen.has(p.id)).map((p) => p.id),
       total: pool.length,
     },
-    piecesPerOrder: orders.length ? orders.reduce((n, r) => n + r.looks[0].length, 0) / orders.length : 0,
   };
 }
 

@@ -1,5 +1,8 @@
 "use client";
 // The product page's buying column and "complete the look". Prices, stock and sizes all come from the catalogue.
+import { garmentFor } from "@/lib/figure";
+import { AssistantName } from "@/components/muse/assistant-name";
+import { AssistantMark } from "@/components/muse/assistant-mark";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { roomHref } from "@/components/avatar/figure-sheet";
@@ -12,10 +15,9 @@ import { readLocal, useLocal, writeLocal } from "@/lib/client/local-store";
 import { explainLook, inr } from "@/lib/explain";
 import { OCCASIONS } from "@/lib/occasions";
 import { buildOutfits } from "@/lib/outfits";
-import { applyProfile, recommendSizes, sizeFor, sizeGuide } from "@/lib/profile";
+import { applyProfile, SIZE_NOTE, sizeFor, sizeGuide } from "@/lib/profile";
 import type { Brief, LookView, Occasion, Product } from "@/lib/types";
 import { ProductCard, stockLeft, Swatch, useAddToBag, WishButton } from "./product-card";
-import { MuseMark } from "@/components/muse/muse-mark";
 import { CheckIcon, PlusIcon, RulerIcon, TruckIcon } from "@/components/ui/icons";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -45,8 +47,8 @@ function SizeGuide({ product }: { product: Product }) {
       <thead className="text-stone">
         <tr>
           <th className="py-1 font-normal">{cap(merchant.sizing.words[product.slot === "bottom" ? "bottom" : "top"])}</th>
-          <th className="py-1 font-normal">Body weight</th>
-          {rows[0]?.length > 2 && <th className="py-1 font-normal">Chest</th>}
+          <th className="py-1 font-normal">{product.slot === "bottom" ? "Waist" : "Chest"}, inches</th>
+          <th className="py-1 font-normal">cm</th>
         </tr>
       </thead>
       <tbody className="tabular-nums">
@@ -65,7 +67,7 @@ function SizeGuide({ product }: { product: Product }) {
 }
 
 export function ProductBuyBox({ id }: { id: string }) {
-  const { merchant, keys } = useStore();
+  const { merchant, keys, log, settings } = useStore();
   const p = getProduct(id)!;
   const shop = useShop();
   const add = useAddToBag();
@@ -92,7 +94,8 @@ export function ProductBuyBox({ id }: { id: string }) {
   useEffect(() => {
     const seen = readLocal<string[]>(keys.recent, []);
     writeLocal(keys.recent, [p.id, ...seen.filter((x) => x !== p.id)].slice(0, 12));
-  }, [p.id, keys]);
+    if (seen[0] !== p.id) log("product_viewed", { id: p.id });
+  }, [p.id, keys, log]);
 
   const addNow = () => {
     if (sku) return void add(p, sku);
@@ -104,7 +107,7 @@ export function ProductBuyBox({ id }: { id: string }) {
     <div>
       <p className="eyebrow text-stone">{p.category}</p>
       <h1 className="mt-2 font-display text-[40px] leading-[1.02] sm:text-[52px]">{p.name}</h1>
-      <p className="mt-3 text-[22px] tabular-nums">{inr(p.price)}</p>
+      <p className="mt-3 text-[22px] tabular-nums">{inr(p.price)}{p.compareAt && <span className="ml-3 text-[16px] text-stone line-through">{inr(p.compareAt)}</span>}</p>
       <p className="text-[12px] text-stone">Inclusive of all taxes</p>
 
       <p className="mt-6 flex items-center gap-2 text-[14px] capitalize">
@@ -122,7 +125,7 @@ export function ProductBuyBox({ id }: { id: string }) {
               {!mineInStock && <span className="text-alert"> (sold out)</span>}
             </p>
           ) : (
-            <button type="button" onClick={shop.editProfile} className="text-[12px] text-clay underline underline-offset-4">
+            <button type="button" onClick={() => shop.editProfile("sizes")} className="text-[12px] text-clay underline underline-offset-4">
               Find my size
             </button>
           )}
@@ -170,11 +173,13 @@ export function ProductBuyBox({ id }: { id: string }) {
           onClick={() => shop.openMuse(`Build a complete look around the ${p.name}.`, p.id)}
           className="flex min-h-12 items-center justify-center gap-2 border border-ink py-4 text-[13px] tracking-[0.12em] uppercase transition hover:bg-ink hover:text-paper"
         >
-          <MuseMark size={20} /> Style it with Muse
+          <AssistantMark size={20} /> Style it with <AssistantName />
         </button>
-        <Link href={roomHref([p.id])} className="flex min-h-12 items-center justify-center border border-edge text-[14px] transition hover:border-ink">
-          See it on my figure
-        </Link>
+        {settings.tryOn && garmentFor(p.id) && (
+          <Link href={roomHref([p.id])} className="flex min-h-12 items-center justify-center border border-edge text-[14px] transition hover:border-ink">
+            Try it on
+          </Link>
+        )}
       </div>
 
       <ul className="mt-5 grid gap-2.5 text-[14px] text-graphite sm:grid-cols-3 sm:gap-3">
@@ -222,10 +227,10 @@ export function ProductBuyBox({ id }: { id: string }) {
         </Fold>
         <Fold title="Size guide">
           <SizeGuide product={p} />
-          {shop.profile ? (
+          {mine ? (
             <p className="mt-3 text-[13px]">
-              From your profile ({shop.profile.heightCm} cm, {shop.profile.weightKg} kg) we suggest {recommendSizes(shop.profile, merchant.sizing)[p.slot === "accessory" ? "top" : p.slot]}.{" "}
-              <button type="button" onClick={shop.editProfile} className="text-clay underline underline-offset-4">
+              From the sizes in your profile we suggest {mine}. {SIZE_NOTE}{" "}
+              <button type="button" onClick={() => shop.editProfile("sizes")} className="text-clay underline underline-offset-4">
                 Edit
               </button>
             </p>
@@ -259,12 +264,12 @@ export function CompleteTheLook({ id }: { id: string }) {
       formality: p.formality,
       slots: p.slot === "layer" ? ["top", "bottom", "footwear", "layer"] : undefined,
     };
-    const withProfile = applyProfile(base, shop.profile, merchant.sizing);
+    const withProfile = applyProfile(base, shop.styling, merchant.sizing);
     // This piece is chosen already; only the other pieces have to come in their size.
     const sizes = { ...withProfile.sizes };
     delete sizes[p.slot];
     return { ...withProfile, sizes };
-  }, [p, shop.profile, merchant]);
+  }, [p, shop.styling, merchant]);
 
   const initial = useMemo<LookView | null>(() => {
     const pool = recommendableWith(merchant, p).filter((x) => x.slot !== p.slot || x.id === p.id);
@@ -280,15 +285,15 @@ export function CompleteTheLook({ id }: { id: string }) {
     <section className="bg-linen px-4 py-16 sm:px-8 sm:py-20">
       <div className="mx-auto grid max-w-[1200px] gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
         <div>
-          <p className="flex items-center gap-2 text-[14px] text-graphite"><MuseMark size={20} /> Styled by Muse</p>
+          <p className="flex items-center gap-2 text-[14px] text-graphite"><AssistantMark size={20} /> Styled by <AssistantName /></p>
           <h2 className="mt-3 font-display text-[40px] leading-[1] sm:text-[52px]">Complete the look.</h2>
           <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-graphite">
             Pieces that go with the {p.name.toLowerCase()}
-            {shop.profile ? ", all in stock in your sizes" : ""}. Swap anything, try it on, or add the whole look.
+            {Object.keys(brief.sizes ?? {}).length ? ", in stock in your sizes" : ""}. Swap anything, try it on, or add the whole look.
           </p>
           {!shop.profile && (
-            <button type="button" onClick={shop.editProfile} className="mt-5 text-[13px] text-clay underline underline-offset-4">
-              Tell Muse your size for a look that fits
+            <button type="button" onClick={() => shop.editProfile("sizes")} className="mt-5 text-[13px] text-clay underline underline-offset-4">
+              Tell <AssistantName /> your size for a look that fits
             </button>
           )}
         </div>

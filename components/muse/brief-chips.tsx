@@ -3,9 +3,12 @@
 import { useState } from "react";
 import { getProduct } from "@/lib/catalogue";
 import { inr } from "@/lib/explain";
+import type { EventId } from "@/lib/events";
+import { styleLabel } from "@/lib/styles";
 import type { Brief, Occasion, Slot } from "@/lib/types";
 import { CloseIcon } from "@/components/ui/icons";
 
+const EVENT_LABEL: Record<EventId, string> = { offsite: "Office offsite", "client-dinner": "Client dinner", interview: "Interview", presentation: "Presentation", trip: "Trip", airport: "Travel day", brunch: "Brunch", college: "College", party: "Party" };
 const OCCASION_LABEL: Record<Occasion, string> = {
   engagement: "Engagement",
   festive: "Festive",
@@ -24,7 +27,7 @@ interface Chip {
 
 function chipsFor(b: Brief): Chip[] {
   const chips: Chip[] = [];
-  if (b.occasion) chips.push({ key: "occasion", label: OCCASION_LABEL[b.occasion], remove: () => ({ ...b, occasion: null }) });
+  if (b.occasion) chips.push({ key: "occasion", label: b.event ? EVENT_LABEL[b.event] : OCCASION_LABEL[b.occasion], remove: () => { const next: Brief = { ...b, occasion: null }; delete next.event; return next; } });
   chips.push({ key: "formality", label: b.notFormal ? `${FORMALITY[b.formality]}, not too formal` : FORMALITY[b.formality] });
   if (b.direction)
     chips.push({ key: "direction", label: cap(b.direction), remove: () => { const next = { ...b }; delete next.direction; return next; } });
@@ -33,7 +36,7 @@ function chipsFor(b: Brief): Chip[] {
   for (const f of b.fabrics ?? []) chips.push({ key: `cloth-${f}`, label: cap(f), remove: () => ({ ...b, fabrics: b.fabrics!.filter((x) => x !== f) }) });
   if (b.goal === "taller") chips.push({ key: "goal", label: "Looks taller", remove: () => { const next = { ...b }; delete next.goal; return next; } });
   if (b.vibe) chips.push({ key: "vibe", label: cap(b.vibe), remove: () => { const next = { ...b }; delete next.vibe; return next; } });
-  for (const s of b.styles.filter((x) => !(x === "festive" && b.direction)).filter((x) => !(b.occasion && OCCASION_LABEL[b.occasion].toLowerCase() === x))) chips.push({ key: `style-${s}`, label: cap(s), remove: () => ({ ...b, styles: b.styles.filter((x) => x !== s) }) });
+  for (const s of b.styles.filter((x) => !(x === "festive" && b.direction)).filter((x) => !(b.occasion && OCCASION_LABEL[b.occasion].toLowerCase() === x))) chips.push({ key: `style-${s}`, label: styleLabel(s), remove: () => ({ ...b, styles: b.styles.filter((x) => x !== s) }) });
   for (const [slot, kind] of Object.entries(b.kinds ?? {})) {
     const colours = b.kindColours?.[slot as Slot];
     chips.push({
@@ -104,7 +107,7 @@ export function BriefChips({ brief, disabled, onChange }: { brief: Brief; disabl
             setBudget(String(brief.budget ?? ""));
             setEditingBudget(true);
           }}
-          className="rounded-full border border-line bg-white px-3 py-1.5 text-[13px] transition hover:border-ink disabled:opacity-50"
+          className="min-h-10 rounded-full border border-edge bg-white px-3.5 text-[13px] font-medium transition hover:border-ink disabled:opacity-50"
         >
           {brief.budget ? `Under ${inr(brief.budget)}` : "Add a budget"} <span aria-hidden className="text-stone">✎</span>
         </button>

@@ -1,9 +1,11 @@
 "use client";
 // A personal feed of complete looks, Glance-style: save what you love, skip what you don't, shop or try on any look.
+import { AssistantName } from "@/components/muse/assistant-name";
 import { useStore } from "@/components/shop/store-context";
 import { useMemo, useState } from "react";
 import { LookCard } from "@/components/muse/look-card";
 import { useShop } from "@/components/shop/shop-provider";
+import { useSavedLooks } from "@/components/shop/use-saved-looks";
 import { useLocal } from "@/lib/client/local-store";
 import { inr } from "@/lib/explain";
 import { buildFeed, feedBrief, feedOccasions, type FeedItem } from "@/lib/feed";
@@ -11,22 +13,14 @@ import { profileLine } from "@/lib/profile";
 import type { LookView, Occasion } from "@/lib/types";
 import { CloseIcon, HeartIcon } from "@/components/ui/icons";
 
-interface Saved {
-  key: string;
-  occasion: Occasion;
-  heading: string;
-  look: LookView;
-}
-
-const NO_SAVED: Saved[] = [];
 const NO_SKIPS: string[] = [];
 
 export function ForYouFeed() {
   const { merchant, keys, log } = useStore();
   const budgets = merchant.muse.budgets.slice(0, 3).map((b) => b + merchant.muse.budgets[0] / 3);
   const shop = useShop();
-  const profile = shop.profile;
-  const [saved, setSaved] = useLocal<Saved[]>(keys.saved, NO_SAVED);
+  const profile = shop.styling;
+  const { saved } = useSavedLooks();
   const [skipped, setSkipped] = useLocal<string[]>(keys.skipped, NO_SKIPS);
   const [budget, setBudget] = useState<number | null>(budgets[1]);
   const [only, setOnly] = useState<Occasion | "saved" | null>(null);
@@ -48,23 +42,15 @@ export function ForYouFeed() {
           <em>made for you.</em>
         </h1>
         <p className="mt-5 max-w-md text-[16px] leading-relaxed text-graphite">
-          Tell Muse your size, fit, colouring and style once. Your feed fills with complete looks for every occasion, all in stock in your size.
+          Tell <AssistantName /> the sizes, styles and colours you like. Your feed fills with complete looks for every occasion, in stock in your size.
         </p>
-        <button type="button" onClick={shop.editProfile} className="mt-8 bg-ink px-8 py-4 text-[12px] tracking-[0.14em] text-paper uppercase transition hover:bg-graphite">
+        <button type="button" onClick={() => shop.editProfile()} className="mt-8 bg-ink px-8 py-4 text-[12px] tracking-[0.14em] text-paper uppercase transition hover:bg-graphite">
           Build my style profile
         </button>
-        <p className="mt-4 text-[12px] text-stone">Under a minute. Stays on this device.</p>
+        <p className="mt-4 text-[12px] text-stone">Every question is optional. Stays on this device.</p>
       </section>
     );
 
-  const isSaved = (key: string) => saved.some((s) => s.key === key);
-  const toggleSave = (item: FeedItem, look: LookView) => {
-    if (isSaved(item.key)) setSaved(saved.filter((s) => s.key !== item.key));
-    else {
-      setSaved([{ key: item.key, occasion: item.occasion, heading: item.heading, look }, ...saved].slice(0, 40));
-      log("look_saved", { ids: look.ids, occasion: item.occasion });
-    }
-  };
   const skip = (item: FeedItem) => {
     setHidden((h) => [...h, item.key]);
     setSkipped([...new Set([...skipped, item.look.ids[0]])].slice(-30));
@@ -99,13 +85,13 @@ export function ForYouFeed() {
               </h1>
               <p className="mt-3 text-[14px] text-graphite">
                 {profileLine(profile, merchant.sizing)} ·{" "}
-                <button type="button" onClick={shop.editProfile} className="text-clay underline underline-offset-4">
+                <button type="button" onClick={() => shop.editProfile()} className="text-clay underline underline-offset-4">
                   Edit profile
                 </button>
               </p>
             </div>
             <button type="button" onClick={() => shop.openMuse()} className="border border-ink px-5 py-3 text-[12px] tracking-[0.12em] uppercase transition hover:bg-ink hover:text-paper">
-              Ask Muse for something specific
+              Ask <AssistantName /> for something specific
             </button>
           </div>
 
@@ -143,7 +129,7 @@ export function ForYouFeed() {
           <div className="py-20 text-center">
             <p className="font-display text-[32px]">{only === "saved" ? "Nothing saved yet." : "That's everything for now."}</p>
             <p className="mt-2 text-[14px] text-graphite">
-              {only === "saved" ? "Tap the heart on any look to keep it here." : "Try a higher budget, or ask Muse for something specific."}
+              {only === "saved" ? "Tap the heart on any look to keep it here." : <>Try a higher budget, or ask <AssistantName /> for something specific.</>}
             </p>
             {skipped.length > 0 && only !== "saved" && (
               <button type="button" onClick={() => { setSkipped([]); setHidden([]); }} className="mt-5 text-[13px] text-clay underline underline-offset-4">
@@ -155,7 +141,6 @@ export function ForYouFeed() {
           <div className="grid gap-x-6 gap-y-12 md:grid-cols-2">
             {items.map((item, i) => {
               const look = changed[item.key] ?? item.look;
-              const on = isSaved(item.key);
               return (
                 <div key={item.key} className="animate-rise min-w-0" style={{ animationDelay: `${Math.min(i, 6) * 60}ms` }}>
                   <div className="mb-3 flex items-center justify-between gap-3">
@@ -175,18 +160,9 @@ export function ForYouFeed() {
                           <CloseIcon size={18} />
                         </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => toggleSave(item, look)}
-                        aria-pressed={on}
-                        aria-label={on ? "Remove from saved" : "Save look"}
-                        className={`flex h-11 w-11 items-center justify-center rounded-full border transition active:scale-95 ${on ? "border-alert bg-alert text-paper" : "border-edge bg-paper hover:border-ink hover:bg-white"}`}
-                      >
-                        <HeartIcon size={19} filled={on} />
-                      </button>
                     </div>
                   </div>
-                  <LookCard look={look} index={i % 3} brief={item.brief} onChange={(next) => setChanged((c) => ({ ...c, [item.key]: next }))} onAdd={addLook} onTryOn={tryOn} />
+                  <LookCard look={look} index={i % 3} brief={item.brief} onChange={(next) => setChanged((c) => ({ ...c, [item.key]: next }))} onAdd={addLook} onTryOn={tryOn} heading={item.heading} />
                 </div>
               );
             })}

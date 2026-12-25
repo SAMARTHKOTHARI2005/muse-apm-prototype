@@ -1,88 +1,140 @@
 "use client";
 import Link from "next/link";
-import { useMemo } from "react";
-import { runningEdits } from "@/lib/edits";
+import { useMemo, useState } from "react";
 import { inr } from "@/lib/explain";
-import { checkHealth } from "@/lib/studio/catalogue-check";
-import { DayColumns, Funnel } from "../charts";
+import { compare, runTest, TARGET_LIFT, verdict, visitorsNeeded } from "@/lib/studio/experiment";
+import type { Bucket, Month, Totals } from "@/lib/studio/metrics";
+import { INCLUDED, usePlan } from "../use-plan";
+import { useSetup } from "../use-setup";
+import { Columns, Funnel, Meter, shortDay } from "../charts";
 import { useStudio } from "../context";
-import { Card, Empty, LINK, pct, plural, Simulated, Stat, Tag } from "../ui";
+import { InsightCard } from "../insight-card";
+import { RangeBar } from "../range-bar";
+import { Card, Empty, Figures, LINK, pct, plural, Segmented, Tag, type Figure } from "../ui";
+
+const n = (x: number) => x.toLocaleString("en-IN");
+const MEASURES: { value: keyof Omit<Bucket, "day">; label: string; money?: boolean }[] = [
+  { value: "sessions", label: "Visits" },
+  { value: "tryOns", label: "Try-ons" },
+  { value: "orders", label: "Orders" },
+  { value: "revenue", label: "Revenue", money: true },
+];
+
+export const monthName = (m: Month["month"], long = false) => new Date(`${m}-15T12:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", month: long ? "long" : "short", year: long ? "numeric" : undefined });
 
 export function Overview() {
-  const { merchant, settings, data, edits, events, status } = useStudio();
+  const { merchant, data, comparing, status, setStatus } = useStudio();
+  const [measure, setMeasure] = useState<keyof Omit<Bucket, "day">>("sessions");
+  const setup = useSetup();
+  const plan = usePlan();
   const href = (view: string) => `/studio/${merchant.id}/${view}`;
-  const health = useMemo(() => checkHealth(merchant), [merchant]);
-  const running = runningEdits(edits, merchant).length;
-  const installed = events.some((e) => e.type === "widget_loaded");
-  const s = data?.stats;
-  const top = data?.opportunities.find((o) => !status[o.id] && !edits.some((e) => e.id === `edit-${o.id}` && e.active));
-
-  const setup: { done: boolean; title: string; note: string; view: string }[] = [
-    {
-      done: health.complete === health.total,
-      title: "Catalogue ready for Muse",
-      note: health.complete === health.total ? `All ${health.total} products have the details Muse uses` : `${plural(health.total - health.complete, "product")} missing details`,
-      view: "catalogue",
-    },
-    { done: !!settings.voice || !!settings.greeting, title: "Voice and greeting chosen", note: settings.voice || settings.greeting ? "Muse uses your own wording" : "Using the starting voice. Make it yours", view: "brand" },
-    { done: running > 0, title: "First set approved", note: running ? `${plural(running, "set")} live in your store` : "Turn a lost look into something shoppers can buy", view: "demand" },
-    { done: installed, title: "Installed on your website", note: installed ? "Muse has loaded on another page" : "Copy one line of code, or try the test page", view: "install" },
-  ];
+  const was = comparing ? data?.was : null;
   const left = setup.filter((x) => !x.done).length;
+  const top = data?.insights.find((i) => !status[i.id]);
+  const chosen = MEASURES.find((m) => m.value === measure)!;
+
+  const test = useMemo(() => {
+    const arms = runTest(merchant, 56);
+    const c = compare(arms);
+    return { v: verdict(c, Math.min(arms[0].visitors, arms[1].visitors), visitorsNeeded(merchant.demo.test.rate[0], TARGET_LIFT)), per: c.revenue };
+  }, [merchant]);
+
+  const figure = (key: keyof Totals, label: string, note: string, show: (x: number) => string = n): Figure => ({ label, note, value: data ? show(data.now[key]) : "–", ...(data && was ? { now: data.now[key], was: was[key] } : {}) });
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Asked Muse" value={s ? s.sessions.toLocaleString("en-IN") : "–"} note="Shoppers who said what they needed, last 7 days" />
-        <Stat label="Got a complete look" value={s ? pct(s.served / s.sessions) : "–"} note={s ? `${s.sessions - s.served} left with nothing to buy` : undefined} />
-        <Stat label="Orders after Muse" value={s ? String(s.orders) : "–"} note="Muse was used first. It may not be the reason" simulated />
-        <Stat label="Average order" value={s ? inr(s.aov) : "–"} note="Orders after Muse only" simulated />
+      <RangeBar />
+
+      <Card title="Engagement" note="How many people used Muse, and how far it got them.">
+        <Figures
+          items={[
+            figure("sessions", "Muse visits", "Times a shopper opened Muse"),
+            figure("shoppers", "Active shoppers", "Different people. One can visit more than once"),
+            figure("completed", "Completed styling journeys", "Visits that ended in a full look they could buy"),
+            figure("outfits", "Outfits generated", "Every complete look Muse showed"),
+            figure("tryOns", "Try-ons completed", "Looks seen on a figure or photo"),
+          ]}
+        />
+      </Card>
+
+      <Card title="Commerce" note="What shoppers did after using Muse. Muse was involved; it may not be the reason." right={<Tag>Associated with Muse</Tag>}>
+        <Figures
+          items={[
+            figure("added", "Products added", "Pieces put in the bag from a Muse look"),
+            figure("checkouts", "Checkouts started", "Visits that went on to checkout"),
+            figure("orders", "Orders", "Orders with at least one Muse piece"),
+            figure("conversion", "Conversion rate", "Orders out of all Muse visits", (x) => `${(x * 100).toFixed(1)}%`),
+            figure("aov", "Average order value", "Muse pieces only", inr),
+            figure("itemsPerOrder", "Items per order", "Muse pieces only", (x) => x.toFixed(1)),
+            figure("revenue", "Revenue", "The value of those Muse pieces", inr),
+          ]}
+        />
+      </Card>
+
+      <div className="grid gap-5 lg:grid-cols-[1.3fr_1fr]">
+        <Card title="Over time" note={data?.time.unit === "week" ? "Each bar is a week, named by its first day." : "Each bar is a day."} right={<Segmented label="Measure" value={measure} options={MEASURES} onChange={setMeasure} />}>
+          {data ? (
+            <Columns
+              measure={chosen.label}
+              format={chosen.money ? inr : n}
+              rows={data.time.buckets.map((b) => ({ key: b.day, label: shortDay(b.day), full: data.time.unit === "week" ? `Week from ${shortDay(b.day)}` : shortDay(b.day, true), value: b[measure] }))}
+            />
+          ) : (
+            <Waiting />
+          )}
+        </Card>
+        <Card title="From opening Muse to ordering" note="How many visits reached each step.">
+          {data ? <Funnel steps={data.funnel} /> : <Waiting />}
+        </Card>
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="From request to order" note="How far shoppers got in the last 7 days.">
-          {data ? <Funnel steps={data.analytics.funnel} /> : <Waiting />}
-          <p className="mt-4 text-[13px] leading-relaxed text-[#5b6475]">
-            This shows who used Muse and then bought, not what Muse caused. For that, see the{" "}
-            <Link href={href("experiment")} className={LINK}>
-              experiment
-            </Link>
-            .
-          </p>
+        <Card title="Did Muse cause those sales?" right={<Tag tone="warn">Simulated test</Tag>}>
+          <div className="grid grid-cols-2 gap-6">
+            <div>
+              <p className="text-[13px] text-[#374151]">Associated revenue</p>
+              <p className="mt-1 text-[24px] font-semibold tabular-nums">{data ? inr(data.now.revenue) : "–"}</p>
+              <p className="mt-1 text-[12px] leading-snug text-[#5b6475]">Muse was used first. Some of these shoppers would have bought anyway.</p>
+            </div>
+            <div>
+              <p className="text-[13px] text-[#374151]">Extra revenue, measured</p>
+              <p className="mt-1 text-[24px] font-semibold tabular-nums">
+                {test.per.diff >= 0 ? "+" : "−"}₹{Math.abs(test.per.diff).toFixed(1)}
+              </p>
+              <p className="mt-1 text-[12px] leading-snug text-[#5b6475]">
+                For each store visitor, against a group who never saw Muse. {test.v === "better" ? "More than chance explains." : test.v === "early" ? "Too early to be sure." : test.v === "worse" ? "Muse earned less." : "Could still be chance."}
+              </p>
+            </div>
+          </div>
+          <Link href={href("experiment")} className={`${LINK} mt-5 inline-block`}>
+            See the experiment
+          </Link>
         </Card>
-        <Card title="Requests by day" note="Whether each shopper got at least one complete look they could buy.">
-          {data ? <DayColumns days={data.analytics.days} /> : <Waiting />}
+        <Card title="Usage this month" right={<Tag>{plan.plan.name} plan</Tag>}>
+          {data ? (
+            <div className="space-y-5">
+              <Used label="Try-on credits" used={plan.usage.tryOns} of={plan.plan[INCLUDED.tryOns]} />
+              <Used label="Styling requests" used={plan.usage.asked} of={plan.plan[INCLUDED.asked]} />
+              <Link href={href("plan")} className={`${LINK} inline-block`}>
+                Plan and usage
+              </Link>
+            </div>
+          ) : (
+            <Waiting />
+          )}
         </Card>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr]">
-        <Card title="Worth doing next">
-          {!data ? (
-            <Waiting />
-          ) : top ? (
-            <>
-              <p className="text-[18px] font-semibold leading-snug">{top.words.headline}</p>
-              <p className="mt-2 max-w-[60ch] text-[14px] leading-relaxed text-[#374151]">{top.words.insight}</p>
-              <p className="mt-3 text-[14px] text-[#374151]">
-                {top.lost} of {plural(top.asked, "shopper")} got nothing.{" "}
-                {top.proposal.kind === "edit" ? `A set at ${inr(top.proposal.price)} would have suited ${top.proposal.covers} of them.` : top.proposal.cheapest === null ? "You have no complete look for this occasion yet." : "Your cheapest look costs more than most of them wanted to spend."}
-              </p>
-              <Link href={href("demand")} className={`${LINK} mt-4 inline-block`}>
-                Review the suggestion
-              </Link>
-            </>
-          ) : (
-            <Empty>Nothing needs you right now.</Empty>
-          )}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Usage by month" note="Styling requests. The latest month isn't finished.">
+          {data ? <Columns measure="Requests" format={n} rows={data.months.map((m) => ({ key: m.month, label: monthName(m.month), full: monthName(m.month, true), value: m.asked }))} /> : <Waiting />}
         </Card>
-        <Card title="Setup" right={left ? <Tag tone="info">{left} to do</Tag> : <Tag tone="good">All done</Tag>}>
+        <Card title="Set-up" right={left ? <Tag tone="info">{left} to do</Tag> : <Tag tone="good">All done</Tag>}>
           <ul className="-my-3 divide-y divide-[#eef0f4]">
             {setup.map((x) => (
-              <li key={x.title}>
-                <Link href={href(x.view)} className="flex items-start gap-3 py-3 hover:text-[#1d4ed8]">
-                  <span aria-hidden="true" className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[12px] ${x.done ? "bg-[#1f8a5b] text-white" : "border border-[#9aa3b2]"}`}>
-                    {x.done && "✓"}
-                  </span>
+              <li key={x.id}>
+                <Link href={href(x.view)} className="flex items-start gap-3 py-2.5 hover:text-[#1d4ed8]">
+                  <Tick done={x.done} />
                   <span className="min-w-0">
                     <span className="block text-[14px] font-medium">
                       {x.title}
@@ -96,28 +148,42 @@ export function Overview() {
           </ul>
         </Card>
       </div>
-      <Card title="Not in this demo" note="Parts of the full product that are left out here, so nothing on screen is mistaken for them.">
-        <dl className="grid gap-x-8 gap-y-4 text-[14px] sm:grid-cols-2">
-          {LEFT_OUT.map(([what, how]) => (
-            <div key={what}>
-              <dt className="font-medium">{what}</dt>
-              <dd className="mt-0.5 leading-relaxed text-[#4b5563]">{how}</dd>
-            </div>
-          ))}
-        </dl>
-      </Card>
-      <p className="flex flex-wrap items-center gap-2 text-[13px] text-[#5b6475]">
-        <Simulated /> marks anything a real store would measure and this prototype makes up.
-      </p>
+
+      <div>
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="text-[17px] font-semibold">Worth doing next</h2>
+          {data && data.insights.length > 1 && (
+            <Link href={href("insights")} className={LINK}>
+              See all {plural(data.insights.length, "insight")}
+            </Link>
+          )}
+        </div>
+        {!data ? <Waiting /> : top ? <InsightCard insight={top} onDismiss={() => setStatus(top.id, "dismissed")} /> : <Empty>Nothing needs you right now.</Empty>}
+      </div>
     </>
   );
 }
 
-const LEFT_OUT: [string, string][] = [
-  ["Trying clothes on your own photo", "The full product takes the shopper's photo, with their consent, and shows your products on them. Here, Muse dresses a figure built from their measurements and never asks for a photo."],
-  ["Real payments", "Checkout stops before money moves. In the full product it hands over to Razorpay Checkout."],
-  ["Live stock and catalogue sync", "Both demo stores use a fixed catalogue. A real store would connect Shopify, WooCommerce or its own feed."],
-  ["Photos from every side", "Clothes are photographed from the front only, so the sides and back on the figure are rebuilt from that photo."],
-];
+export function Used({ label, used, of }: { label: string; used: number; of: number }) {
+  const over = used - of;
+  return (
+    <div>
+      <p className="mb-2 flex justify-between gap-3 text-[14px]">
+        <span>{label}</span>
+        <span className="tabular-nums">
+          {n(used)} of {n(of)}
+        </span>
+      </p>
+      <Meter value={used / of} label={`${label}: ${pct(used / of)} used`} />
+      <p className="mt-1.5 text-[12px] text-[#5b6475]">{over > 0 ? `${n(over)} over what's included` : `${n(of - used)} left this month`}</p>
+    </div>
+  );
+}
+
+export const Tick = ({ done }: { done: boolean }) => (
+  <span aria-hidden="true" className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[12px] ${done ? "bg-[#1f8a5b] text-white" : "border border-[#9aa3b2]"}`}>
+    {done && "✓"}
+  </span>
+);
 
 export const Waiting = () => <div className="h-[200px] animate-pulse rounded-lg bg-[#f0f2f5]" role="status" aria-label="Loading" />;

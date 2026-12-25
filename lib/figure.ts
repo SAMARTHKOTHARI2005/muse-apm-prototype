@@ -23,8 +23,8 @@ const BEARDS: Beard[] = ["none", "stubble", "full"];
 const step = (v: unknown): Step => (v === -1 || v === 1 ? v : 0);
 
 /** Saved settings come from the browser, so read them defensively. */
-export function parseAvatar(v: unknown, gender?: StyleProfile["gender"]): AvatarLook {
-  const base: AvatarLook = gender === "woman" ? { ...DEFAULT_AVATAR, hair: "long", presentation: "feminine" } : DEFAULT_AVATAR;
+export function parseAvatar(v: unknown): AvatarLook {
+  const base = DEFAULT_AVATAR;
   if (!v || typeof v !== "object") return base;
   const x = v as Record<string, unknown>;
   return {
@@ -44,9 +44,9 @@ export interface SkinColour {
   lip: string;
 }
 const SKIN: Record<SkinTone | "unset", SkinColour> = {
-  fair: { base: "#e3bda3", lip: "#c07a6c" },
-  wheatish: { base: "#c4957a", lip: "#a8604f" },
-  dusky: { base: "#96684c", lip: "#834839" },
+  light: { base: "#e3bda3", lip: "#c07a6c" },
+  "light-medium": { base: "#c4957a", lip: "#a8604f" },
+  medium: { base: "#96684c", lip: "#834839" },
   deep: { base: "#684534", lip: "#613529" },
   unset: { base: "#cda288", lip: "#b06c5c" }, // a natural middle tone until they choose
 };
@@ -64,12 +64,27 @@ export interface Shape {
   skin: SkinColour;
 }
 
-export function shapeFrom(p: Pick<StyleProfile, "heightCm" | "weightKg" | "fit" | "skinTone">, look: AvatarLook = DEFAULT_AVATAR): Shape {
-  const heightCm = clamp(p.heightCm, 145, 210);
+/** The build a usual size suggests, when no weight is given. Only for drawing. */
+const BUILD: Record<string, number> = { XS: 18.5, S: 20.5, M: 22.5, L: 25, XL: 28, XXL: 31.5, "3XL": 35 };
+
+type Drawn = Pick<StyleProfile, "heightCm" | "weightKg" | "fit" | "skinTone"> & Partial<Pick<StyleProfile, "topSize" | "trouserSize" | "body">>;
+
+/** Roughly how full to draw them: from their weight if given, else from chest and waist, else from their usual sizes, else average. */
+function buildOf(p: Drawn, heightCm: number): number {
+  if (p.weightKg) return p.weightKg / (heightCm / 100) ** 2;
+  const hints = [
+    p.body?.chest ? 22.5 + (p.body.chest - 39) * 1.25 : p.topSize ? BUILD[p.topSize] : null,
+    p.body?.waist || p.trouserSize ? 22.5 + ((p.body?.waist ?? p.trouserSize)! - 32) * 1.2 : null,
+  ].filter((n): n is number => n !== null);
+  return hints.length ? hints.reduce((a, b) => a + b, 0) / hints.length : 23;
+}
+
+export function shapeFrom(p: Drawn, look: AvatarLook = DEFAULT_AVATAR): Shape {
+  const heightCm = clamp(p.heightCm ?? (look.presentation === "feminine" ? 162 : 174), 145, 210);
   return {
     sex: look.presentation === "feminine" ? "woman" : "man",
     heightCm,
-    bmi: clamp(p.weightKg / (heightCm / 100) ** 2, 15, 40),
+    bmi: clamp(buildOf(p, heightCm), 15, 40),
     shoulders: look.shoulders,
     middle: look.middle,
     legs: look.legs,

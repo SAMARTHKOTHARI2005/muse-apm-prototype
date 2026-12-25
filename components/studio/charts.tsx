@@ -4,7 +4,6 @@ import { pct } from "./ui";
 
 export const SERVED = "#2a78d6";
 export const LOST = "#eb6834";
-const SOFT = "#84b9f3"; // a simulated step: the same blue, lighter
 
 /** Shown on hover and on keyboard focus of the mark that contains it. */
 function Tip({ children, side = "top" }: { children: ReactNode; side?: "top" | "right" }) {
@@ -78,38 +77,59 @@ export function SplitBars({ rows, head }: { rows: { label: string; served: numbe
   );
 }
 
-const day = (iso: string, long = false) => new Date(`${iso}T12:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: long ? "long" : undefined, day: "numeric", month: "short" });
+export const shortDay = (iso: string, long = false) => new Date(`${iso}T12:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: long ? "long" : undefined, day: "numeric", month: "short" });
 
-export function DayColumns({ days }: { days: { day: string; asked: number; served: number }[] }) {
-  const top = Math.ceil(Math.max(1, ...days.map((d) => d.asked)) / 20) * 20;
+const STEPS = [1, 2, 2.5, 5, 10];
+/** A round number at or above the tallest bar. */
+const ceiling = (n: number) => {
+  const unit = 10 ** Math.floor(Math.log10(Math.max(1, n)));
+  return Math.max(2, (STEPS.find((s) => s * unit >= n) ?? 10) * unit);
+};
+const brief = (n: number) => (n >= 100_000 ? `${+(n / 100_000).toFixed(1)}L` : n >= 1000 ? `${+(n / 1000).toFixed(1)}k` : `${+n.toFixed(1)}`);
+
+export interface Column {
+  key: string;
+  label: string;
+  /** Spelled out for the tooltip, the table and screen readers. */
+  full: string;
+  value: number;
+}
+
+/** One measure over time. */
+export function Columns({ rows, measure, format, limit, limitLabel }: { rows: Column[]; measure: string; format: (n: number) => string; limit?: number; limitLabel?: string }) {
+  const top = ceiling(Math.max(...rows.map((r) => r.value), limit ?? 0));
   const ticks = [top, top / 2, 0];
+  const every = Math.ceil(rows.length / 7);
   return (
     <div>
-      <Legend items={SPLIT_LEGEND} />
-      <div className="mt-4 flex gap-2">
-        <div className="flex h-[168px] flex-col justify-between text-right text-[11px] leading-none tabular-nums text-[#5b6475]" aria-hidden="true">
+      <div className="flex gap-2">
+        <div className="flex h-[188px] w-9 shrink-0 flex-col justify-between text-right text-[11px] leading-none tabular-nums text-[#5b6475]" aria-hidden="true">
           {ticks.map((t) => (
-            <span key={t}>{t}</span>
+            <span key={t}>{brief(t)}</span>
           ))}
         </div>
         <div className="relative min-w-0 flex-1">
-          <div className="absolute inset-x-0 top-[5px] h-[158px]" aria-hidden="true">
+          <div className="absolute inset-x-0 top-[5px] h-[178px]" aria-hidden="true">
             {ticks.map((t) => (
               <span key={t} className="absolute inset-x-0 border-t border-[#e8ebf0]" style={{ top: `${(1 - t / top) * 100}%` }} />
             ))}
+            {limit !== undefined && (
+              <span className="absolute inset-x-0 border-t-2 border-dashed border-[#6b7280]" style={{ top: `${(1 - limit / top) * 100}%` }}>
+                <span className="absolute right-0 -top-5 bg-white/90 px-1 text-[11px] text-[#4b5563]">{limitLabel}</span>
+              </span>
+            )}
           </div>
           <ul className="relative flex">
-            {days.map((d) => (
-              <li key={d.day} tabIndex={0} aria-label={`${day(d.day, true)}: ${d.asked} asked, ${d.served} got a look`} className="group relative min-w-0 flex-1 rounded outline-none focus-visible:bg-[#eaf1fe]">
-                <span className="mt-[5px] flex h-[158px] flex-col items-center justify-end gap-[2px]">
-                  {d.asked > d.served && <span className="w-[min(24px,70%)] rounded-t group-hover:opacity-85" style={{ height: `${((d.asked - d.served) / top) * 100}%`, background: LOST }} />}
-                  <span className={`w-[min(24px,70%)] group-hover:opacity-85 ${d.asked > d.served ? "" : "rounded-t"}`} style={{ height: `${(d.served / top) * 100}%`, background: SERVED }} />
+            {rows.map((r, i) => (
+              <li key={r.key} tabIndex={0} aria-label={`${r.full}: ${format(r.value)}`} className="group relative min-w-0 flex-1 rounded outline-none focus-visible:bg-[#eaf1fe]">
+                <span className="mt-[5px] flex h-[178px] flex-col items-center justify-end">
+                  <span className="w-[min(24px,72%)] rounded-t group-hover:opacity-80" style={{ height: `${(r.value / top) * 100}%`, background: SERVED }} />
                 </span>
-                <span className="mt-2 block text-center text-[11px] text-[#5b6475]">{day(d.day)}</span>
+                <span className="mt-2 block h-4 text-center text-[11px] whitespace-nowrap text-[#5b6475]">{(rows.length - 1 - i) % every === 0 ? r.label : ""}</span>
                 <Tip>
-                  <strong>{d.asked} asked</strong>
+                  <strong>{format(r.value)}</strong>
                   <br />
-                  {d.served} got a look, {d.asked - d.served} got nothing
+                  {r.full}
                 </Tip>
               </li>
             ))}
@@ -121,19 +141,15 @@ export function DayColumns({ days }: { days: { day: string; asked: number; serve
         <table className="mt-2 w-full tabular-nums">
           <thead>
             <tr className="text-left text-[12px] text-[#5b6475]">
-              <th className="py-1 font-normal">Day</th>
-              <th className="py-1 text-right font-normal">Asked</th>
-              <th className="py-1 text-right font-normal">Got a look</th>
-              <th className="py-1 text-right font-normal">Got nothing</th>
+              <th className="py-1 font-normal">When</th>
+              <th className="py-1 text-right font-normal">{measure}</th>
             </tr>
           </thead>
           <tbody>
-            {days.map((d) => (
-              <tr key={d.day} className="border-t border-[#eef0f4]">
-                <td className="py-1.5">{day(d.day)}</td>
-                <td className="py-1.5 text-right">{d.asked}</td>
-                <td className="py-1.5 text-right">{d.served}</td>
-                <td className="py-1.5 text-right">{d.asked - d.served}</td>
+            {rows.map((r) => (
+              <tr key={r.key} className="border-t border-[#eef0f4]">
+                <td className="py-1.5">{r.full}</td>
+                <td className="py-1.5 text-right">{format(r.value)}</td>
               </tr>
             ))}
           </tbody>
@@ -143,35 +159,43 @@ export function DayColumns({ days }: { days: { day: string; asked: number; serve
   );
 }
 
-export function Funnel({ steps }: { steps: { label: string; count: number; simulated: boolean }[] }) {
+/** A ranked list. Every number is printed, so it is its own table. */
+export function Ranked({ rows, of, swatch }: { rows: { label: string; count: number }[]; of: number; swatch?: (label: string) => string | undefined }) {
+  const max = Math.max(1, ...rows.map((r) => r.count));
+  return (
+    <ul className="space-y-0.5">
+      {rows.map((r) => (
+        <li key={r.label} className="grid grid-cols-[minmax(0,9rem)_1fr_5.5rem] items-center gap-3 rounded py-1.5 text-[13px] hover:bg-[#f6f7f9]">
+          <span className="truncate text-[#1f2937] first-letter:uppercase">
+            {swatch && <span aria-hidden="true" className="mr-2 inline-block h-3 w-3 rounded-full border border-black/15 align-[-1px]" style={{ background: swatch(r.label) }} />}
+            <span className="inline-block first-letter:uppercase">{r.label}</span>
+          </span>
+          <span className="h-4 rounded-r" style={{ width: `${(r.count / max) * 100}%`, background: SERVED }} />
+          <span className="text-right tabular-nums text-[#1f2937]">
+            {r.count.toLocaleString("en-IN")} <span className="text-[#5b6475]">{pct(r.count / Math.max(1, of))}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Funnel({ steps }: { steps: { label: string; count: number }[] }) {
   const max = Math.max(1, steps[0]?.count ?? 0);
   return (
-    <div>
-      <Legend
-        items={[
-          [SERVED, "Counted from sessions"],
-          [SOFT, "Simulated"],
-        ]}
-      />
-      <ol className="mt-3 space-y-1">
-        {steps.map((s, i) => (
-          <li key={s.label} tabIndex={0} className="group relative grid grid-cols-[minmax(0,9.5rem)_1fr_3rem] items-center gap-3 rounded py-1.5 text-[13px] outline-none hover:bg-[#f6f7f9] focus-visible:bg-[#eaf1fe]">
-            <span className="text-[#1f2937]">{s.label}</span>
-            <span className="h-4 rounded-r" style={{ width: `${Math.max(0.5, (s.count / max) * 100)}%`, background: s.simulated ? SOFT : SERVED }} />
-            <span className="text-right tabular-nums text-[#1f2937]">{s.count}</span>
-            <Tip side="right">
-              <strong>{s.count}</strong> {s.simulated ? "(simulated)" : ""}
-              {i > 0 && (
-                <>
-                  <br />
-                  {pct(steps[i - 1].count ? s.count / steps[i - 1].count : 0)} of the step before
-                </>
-              )}
-            </Tip>
-          </li>
-        ))}
-      </ol>
-    </div>
+    <ol className="space-y-1">
+      {steps.map((s, i) => (
+        <li key={s.label} className="grid grid-cols-[minmax(0,8.5rem)_1fr_3.2rem_3.2rem] items-center gap-3 rounded py-1.5 text-[13px] hover:bg-[#f6f7f9]">
+          <span className="text-[#1f2937]">{s.label}</span>
+          <span className="h-4 rounded-r" style={{ width: `${Math.max(0.5, (s.count / max) * 100)}%`, background: SERVED }} />
+          <span className="text-right tabular-nums text-[#1f2937]">{s.count.toLocaleString("en-IN")}</span>
+          <span className="text-right tabular-nums text-[#5b6475]">{i > 0 ? pct(steps[i - 1].count ? s.count / steps[i - 1].count : 0) : ""}</span>
+        </li>
+      ))}
+      <li className="pt-1 text-right text-[12px] text-[#5b6475]" aria-hidden="true">
+        Share of the step before
+      </li>
+    </ol>
   );
 }
 

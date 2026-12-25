@@ -12,10 +12,10 @@ import { garmentFor } from "@/lib/figure";
 import { merchants, onShelf } from "@/lib/merchants";
 import { tansenRow } from "@/lib/merchants/tansen-row";
 import { urbanTheory } from "@/lib/merchants/urban-theory";
-import { recommendSizes } from "@/lib/profile";
+import { BLANK_PROFILE, recommendSizes, sizeGaps } from "@/lib/profile";
 import type { AiMeta, StyleReply } from "@/lib/types";
 
-const profile = { v: 1, name: "Sam", forWhom: "me", gender: "man", heightCm: 175, weightKg: 68, shoeUk: 9, fit: "regular", skinTone: "wheatish", styles: [], avoidColours: [] };
+const profile = { ...BLANK_PROFILE, name: "Sam", topSize: "M", trouserSize: 34, shoeUk: 9, fit: "regular" };
 const ask = async (body: object) => {
   const res = await muse(new Request("http://t", { method: "POST", body: JSON.stringify(body) }));
   return { status: res.status, reply: (await res.json()) as StyleReply & { ai: AiMeta } };
@@ -36,7 +36,7 @@ describe("Muse names no merchant", () => {
 describe.each(merchants)("$name is set up completely", (m) => {
   it("only refers to its own products, all with photos and avatar garments", () => {
     const { muse: s, store } = m;
-    const used = [...s.occasions.map((o) => o.pic), ...Object.values(s.stylePics), ...s.starter, ...store.hero.look, ...store.tiles.map((t) => t.pic), ...store.feature.look];
+    const used = [...s.occasions.map((o) => o.pic), ...Object.values(s.stylePics).flat(), ...s.starter, ...store.hero.look, ...store.tiles.map((t) => t.pic), ...store.feature.look];
     for (const id of used) expect(sells(m, id), id).toBe(true);
     for (const p of m.products) {
       expect(existsSync(`public${p.image}`), p.id).toBe(true);
@@ -46,13 +46,15 @@ describe.each(merchants)("$name is set up completely", (m) => {
   });
 
   it("has a size chart that matches what it stocks, for every build", () => {
-    for (let kg = 40; kg <= 130; kg += 3)
-      for (const heightCm of [155, 175, 195]) {
-        const s = recommendSizes({ heightCm, weightKg: kg, shoeUk: 9 }, m.sizing);
-        // Not every piece comes in every size, but no build may be sent to a size the store doesn't carry.
+    for (let chest = 28; chest <= 60; chest++)
+      for (const fit of ["slim", "relaxed"] as const) {
+        const person = { ...BLANK_PROFILE, fit, shoeUk: 9, body: { chest, waist: chest - 6 } };
+        const s = recommendSizes(person, m.sizing);
+        // Every build gets a size the store carries, or is told plainly that it doesn't cut one.
         for (const slot of ["top", "bottom", "layer", "footwear"] as const) {
           const stocked = m.products.filter((p) => p.slot === slot).flatMap((p) => p.variants.map((v) => v.size));
-          expect(stocked, `${slot} ${kg}kg`).toContain(s[slot]);
+          if (s[slot]) expect(stocked, `${slot} chest ${chest}`).toContain(s[slot]);
+          else expect(sizeGaps(person, m.sizing)).toContain(slot);
         }
       }
   });
@@ -92,7 +94,7 @@ describe("the same request, two merchants", () => {
     expect(looks(a.reply)).toHaveLength(3);
     expect(looks(b.reply)).toHaveLength(3);
     expect(a.reply.reply).toContain("size M, waist 34");
-    expect(b.reply.reply).toContain("chest 40, trousers M");
+    expect(b.reply.reply).toContain("chest 40, trousers L");
   });
 
   it("honours a named jacket and its cloth, even over a traditional look", async () => {
@@ -105,7 +107,7 @@ describe("the same request, two merchants", () => {
   it("says plainly when a store doesn't sell something", async () => {
     const { reply } = await ask({ merchant: tansenRow.id, message: "a shirt look for the office", complete: true });
     expect(looks(reply)).toHaveLength(0);
-    expect(reply.reply).toContain("Tansen Row has nothing in stock");
+    expect(reply.reply).toContain("Tansen Row doesn't have pieces for the office");
   });
 });
 
@@ -140,9 +142,9 @@ describe("merchants stay apart", () => {
   });
 
   it("gives every store its own Studio insights", async () => {
-    const run = async (merchant: string) => (await (await studio(new Request("http://t", { method: "POST", body: JSON.stringify({ merchant }) }))).json()) as { stats: { aov: number }; opportunities: { proposal: { kind: string; productIds?: string[] } }[] };
+    const run = async (merchant: string) => (await (await studio(new Request("http://t", { method: "POST", body: JSON.stringify({ merchant }) }))).json()) as { now: { aov: number }; opportunities: { proposal: { kind: string; productIds?: string[] } }[] };
     const [a, b] = [await run(urbanTheory.id), await run(tansenRow.id)];
-    expect(b.stats.aov).toBeGreaterThan(a.stats.aov * 2);
+    expect(b.now.aov).toBeGreaterThan(a.now.aov * 2);
     for (const [r, m] of [[a, urbanTheory], [b, tansenRow]] as const) for (const o of r.opportunities) for (const id of o.proposal.productIds ?? []) expect(sells(m, id)).toBe(true);
   });
 

@@ -44,7 +44,7 @@ export function StoreShell({ merchant, children }: { merchant: Merchant; childre
           </div>
 
           <footer className="px-6 py-10 text-center text-[12px] leading-relaxed text-stone">
-            {merchant.name} is a fictional brand created to demonstrate Razorpay Muse. Products, prices, stock and checkout are demo data. In the full product, Muse can also show clothes on the shopper&apos;s own photo. This demo doesn&apos;t include that.
+            {merchant.name} is a fictional brand created to demonstrate Razorpay Muse. Products, prices, stock and checkout are demo data. Try-on pictures are style previews, not a promise of fit.
           </footer>
 
           <FloatingMuse />

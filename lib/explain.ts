@@ -1,4 +1,5 @@
 // Words about a look, built only from catalogue fields. An LLM can replace these in Milestone 3.
+import { EVENTS } from "./events";
 import { noun, tradition } from "./garments";
 import { OCCASIONS, wantsRelaxed } from "./occasions";
 import { toneOf } from "./colours";
@@ -39,8 +40,8 @@ export function explainLook(items: Product[], brief: Brief): string[] {
     if (top && bottom && toneOf(top.colour) === toneOf(bottom.colour)) reasons.push("Similar tones from top to bottom make one long line, which tends to look taller.");
   }
 
-  const flattering = brief.palette ? items.filter((p) => brief.palette!.includes(p.colour) && !p.neutral) : [];
-  if (flattering.length) reasons.push(`The ${list(flattering.map((p) => p.colour))} ${flattering.length > 1 ? "suit" : "suits"} your colouring.`);
+  const liked = [...new Set(items.filter((p) => brief.palette?.includes(p.colour)).map((p) => p.colour))];
+  if (liked.length) reasons.push(`${cap(list(liked))} ${liked.length > 1 ? "are colours" : "is a colour"} you told me you like.`);
 
   if (brief.owned) {
     reasons.push(`Chosen to go with your ${brief.owned.colour ? `${brief.owned.colour} ` : ""}${brief.owned.garment}.`);
@@ -67,7 +68,7 @@ export function replyFor(brief: Brief, result: OutfitResult, storeName: string, 
   const target = brief.owned
     ? ` to go with your ${brief.owned.colour ? `${brief.owned.colour} ` : ""}${brief.owned.garment}`
     : brief.occasion
-      ? ` for ${OCCASIONS[brief.occasion].label}`
+      ? ` for ${brief.event ? EVENTS[brief.event].label : OCCASIONS[brief.occasion].label}`
       : "";
   const limit = brief.budget === null ? "" : ` within ${inr(brief.budget)}`;
   const without = brief.avoidColours.length ? `, without ${list(brief.avoidColours, "or")}` : "";
@@ -78,6 +79,8 @@ export function replyFor(brief: Brief, result: OutfitResult, storeName: string, 
   }
   if (result.limit === "budget") {
     const floor = result.cheapestTotal === null ? "" : ` The lowest price for this is ${inr(result.cheapestTotal)}.`;
+    const near = result.nearest[0];
+    if (n === 0 && near) return `Nothing${target} fits ${inr(brief.budget ?? 0)}${without}. The closest I can do is ${inr(near.total)}, which is ${inr(near.total - brief.budget!)} over. ${result.nearest.length > 1 ? "The first is the lowest-priced look I can build; the second costs a little more and suits you better" : "It's the lowest-priced look I can build"}.`;
     return n === 0
       ? `Nothing${target} fits ${inr(brief.budget ?? 0)}${without}.${floor}`
       : `${COUNT[n]} ${n === 1 ? "option fits" : "options fit"}${target}${limit}${without}. I'd rather show fewer than go over your budget.`;

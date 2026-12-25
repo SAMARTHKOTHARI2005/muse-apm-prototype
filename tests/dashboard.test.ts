@@ -24,18 +24,8 @@ describe.each(merchants.map((m) => [m.id, m] as const))("Studio numbers for %s",
   it("agree with each other, whichever chart you add up", () => {
     const s = stats(replayed);
     const sum = (rows: { served: number; lost: number }[]) => rows.reduce((n, r) => n + r.served + r.lost, 0);
-    expect(a.funnel[0].count).toBe(s.sessions);
-    expect(a.funnel[1].count).toBe(s.served);
-    expect(a.funnel.at(-1)!.count).toBe(s.orders);
     expect(sum(a.occasions)).toBe(s.sessions);
     expect(sum(a.budgets)).toBe(replayed.filter((r) => r.session.brief.budget !== null).length);
-    expect(a.days.reduce((n, d) => n + d.asked, 0)).toBe(s.sessions);
-    expect(a.days).toHaveLength(7);
-  });
-
-  it("narrow at every step of the funnel, and say which steps are simulated", () => {
-    a.funnel.slice(1).forEach((f, i) => expect(f.count).toBeLessThan(a.funnel[i].count));
-    expect(a.funnel.map((f) => f.simulated)).toEqual([false, false, true, true, true]);
   });
 
   it("reads its own exported catalogue back with nothing lost", () => {
@@ -47,8 +37,8 @@ describe.each(merchants.map((m) => [m.id, m] as const))("Studio numbers for %s",
 
   it("finds the planted mistakes in the example file, and what the good rows would win back", () => {
     const r = checkCsv(exampleCsv(m), m);
-    expect(r.issues.filter((i) => i.level === "error").map((i) => i.row)).toEqual([6, 7, 8]);
-    expect(r.products.map((p) => p.id)).toEqual(["NEW-01", "NEW-02", "NEW-03", "NEW-04", "NEW-08"]);
+    expect(r.issues.filter((i) => i.level === "error").map((i) => i.row)).toEqual([6, 7, 8, 9]);
+    expect(r.products.map((p) => p.id)).toEqual(["NEW-01", "NEW-02", "NEW-03", "NEW-04"]);
     const w = whatIf(m, r.products, demoSessions(m));
     expect(w.lostBefore).toBe(replayed.filter((x) => !x.served).length);
     expect(w.lostAfter).toBeLessThan(w.lostBefore);

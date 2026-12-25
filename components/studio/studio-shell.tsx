@@ -6,7 +6,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { merchants } from "@/lib/merchants";
 import { VIEWS } from "@/lib/studio/views";
 import { StudioProvider, useStudio } from "./context";
-import { PRIMARY, SECONDARY, Tag } from "./ui";
+import { plural, PRIMARY, SECONDARY, Tag } from "./ui";
 
 export function StudioShell({ merchantId, children }: { merchantId: string; children: ReactNode }) {
   return (
@@ -22,7 +22,7 @@ function Frame({ children }: { children: ReactNode }) {
   const here = usePathname().split("/")[3] ?? "";
   const view = VIEWS.find((v) => v.id === here) ?? VIEWS[0];
   const href = (id: string) => `/studio/${merchant.id}${id && `/${id}`}`;
-  const s = data?.stats;
+  const n = data?.now;
   const tabs = useRef<HTMLElement>(null);
   useEffect(() => {
     // On a phone the pages sit in a scrolling row, so bring the current one into it.
@@ -60,14 +60,19 @@ function Frame({ children }: { children: ReactNode }) {
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-[#e3e6ec] bg-white px-4 py-5 lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-[#e3e6ec] bg-white overflow-y-auto px-4 py-5 lg:flex">
         <p className="px-2 text-[16px] font-semibold tracking-tight">Muse Studio</p>
         <p className="px-2 text-[12px] text-[#5b6475]">Razorpay · concept</p>
         <div className="mt-5">{picker}</div>
         <nav aria-label="Studio" className="mt-4 space-y-0.5 text-[14px]">
-          {VIEWS.map((v) => link(v, "block rounded-lg px-2.5 py-2"))}
+          {VIEWS.map((v, i) => (
+            <div key={v.id}>
+              {v.group !== VIEWS[i - 1]?.group && <p className={`px-2.5 pb-1 text-[12px] text-[#5b6475] ${i ? "pt-4" : ""}`}>{v.group}</p>}
+              {link(v, "block rounded-lg px-2.5 py-2")}
+            </div>
+          ))}
         </nav>
-        <p className="mt-auto px-2 text-[12px] leading-relaxed text-[#5b6475]">Concept prototype for an APM assignment, not a Razorpay product. {merchant.name} is fictional.</p>
+        <p className="mt-auto px-2 pt-6 text-[12px] leading-relaxed text-[#5b6475]">Concept prototype for an APM assignment, not a Razorpay product. {merchant.name} is fictional.</p>
       </aside>
 
       <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
@@ -100,11 +105,12 @@ function Frame({ children }: { children: ReactNode }) {
         </header>
 
         <div className="mx-auto max-w-[1180px] space-y-5 px-4 py-6 sm:px-8">
+          {!["brand", "widget", "settings", "connect"].includes(here) && (
           <p className="rounded-lg border border-[#f3d9a4] bg-[#fffaf0] px-4 py-2.5 text-[13px] leading-relaxed text-[#7a4300]">
-            <strong className="font-semibold">Illustrative demo data.</strong> {s ? s.sessions - s.liveSessions : 360} made-up shopper requests
-            {s?.liveSessions ? `, plus ${s.liveSessions} you typed in this browser` : ""}. What Muse could serve is worked out for real from the catalogue. Bags, orders and
-            revenue are simulated.
+            <strong className="font-semibold">Demo data.</strong> {n ? `${(n.sessions - n.live).toLocaleString("en-IN")} of these visits are` : "These visits are"} made up
+            {n?.live ? `, and ${plural(n.live, "is", "are")} yours, from this browser` : ". Use Muse in the store and your own visits are added"}. The looks they got are worked out for real from the catalogue. Try-ons, bags and orders in the made-up visits are simulated.
           </p>
+          )}
           {failed && (
             <p role="alert" className="rounded-lg border border-[#f3c1c1] bg-[#fdf3f3] px-4 py-3 text-[14px] text-[#a11c1c]">
               Studio couldn&apos;t load this store&apos;s numbers.{" "}

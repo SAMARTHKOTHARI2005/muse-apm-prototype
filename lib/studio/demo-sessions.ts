@@ -13,7 +13,7 @@ export interface DemoSession {
   source: "demo" | "live";
 }
 
-function rng(seed: number) {
+export function rng(seed: number) {
   return () => {
     seed |= 0;
     seed = (seed + 0x6d2b79f5) | 0;
@@ -90,11 +90,14 @@ const TEMPLATES: Template[] = [
   },
 ];
 
-export function demoSessions(merchant: Merchant, count = 360, today = new Date("2026-12-25T23:59:00+05:30")): DemoSession[] {
-  const r = rng(20261225);
+export const DEMO_TODAY = new Date("2026-12-25T23:59:00+05:30");
+
+/** One week of requests ending `today`. Earlier weeks use another seed and another ID prefix. */
+export function demoSessions(merchant: Merchant, count = 360, today = DEMO_TODAY, week = 0): DemoSession[] {
+  const r = rng(20261225 - week);
   const templates = TEMPLATES.map((t) => ({ ...t, weight: merchant.demo.weights?.[t.occasion] ?? t.weight, budgets: t.budgets.map((b) => b * merchant.demo.budgetScale) }));
   const total = templates.reduce((n, t) => n + t.weight, 0);
-  const tint = rng(77);
+  const tint = rng(77 + week);
   const out: DemoSession[] = [];
   for (let i = 0; i < count; i++) {
     let roll = r() * total;
@@ -117,7 +120,7 @@ export function demoSessions(merchant: Merchant, count = 360, today = new Date("
       ...(liked ? { likeColours: [liked] } : {}),
     };
     const at = new Date(today.getTime() - Math.floor(r() * 7 * 24 * 60) * 60000).toISOString();
-    out.push({ id: `S${String(i + 1).padStart(4, "0")}`, at, text, brief, source: "demo" });
+    out.push({ id: `S${week ? `${week}-` : ""}${String(i + 1).padStart(4, "0")}`, at, text, brief, source: "demo" });
   }
   return out;
 }

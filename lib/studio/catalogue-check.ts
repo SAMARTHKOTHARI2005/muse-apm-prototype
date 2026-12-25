@@ -6,7 +6,6 @@ import { recommendable } from "@/lib/merchants/settings";
 import type { Merchant } from "@/lib/merchants/types";
 import { OCCASIONS } from "@/lib/occasions";
 import { buildOutfits, inSize } from "@/lib/outfits";
-import { recommendSizes } from "@/lib/profile";
 import type { Occasion, Product, Slot, Style } from "@/lib/types";
 import type { DemoSession } from "./demo-sessions";
 
@@ -31,14 +30,16 @@ const DETAILS: [string, (p: Product) => boolean][] = [
   ["fit", (p) => p.slot === "footwear" || !!p.fit],
   ["a colour Muse knows", (p) => COLOURS.includes(p.colour)],
   ["occasions", (p) => p.occasions.length > 0],
+  ["sizes", (p) => p.variants.length > 0],
+  ["styles", (p) => p.styles.length > 0],
 ];
+/** The details Muse uses that this product doesn't have. */
+export const missingFrom = (p: Product): string[] => DETAILS.filter(([, ok]) => !ok(p)).map(([what]) => what);
 
 export function checkHealth(m: Merchant): Health {
   const pool = recommendable(m);
-  const missing = pool.map((p) => ({ id: p.id, what: DETAILS.filter(([, ok]) => !ok(p)).map(([w]) => w) })).filter((x) => x.what.length);
+  const missing = pool.map((p) => ({ id: p.id, what: missingFrom(p) })).filter((x) => x.what.length);
   const stocked = pool.filter(isAvailable);
-  // One representative build per size band on the merchant's own chart.
-  const kg = m.sizing.top.map((b, i, all) => (b.upTo === Infinity ? (all[i - 1]?.upTo ?? 60) + 6 : ((all[i - 1]?.upTo ?? b.upTo - 10) + b.upTo) / 2));
   return {
     complete: pool.length - missing.length,
     total: pool.length,
@@ -49,12 +50,14 @@ export function checkHealth(m: Merchant): Health {
       counts: Object.fromEntries(CORE.map((s) => [s, stocked.filter((p) => p.slot === s && p.occasions.includes(id)).length])),
       looks: buildOutfits({ occasion: id, budget: null, styles: [], avoidColours: [], formality: OCCASIONS[id].formality }, pool).outfits.length,
     })),
-    sizes: kg.map((weightKg, i) => {
-      const s = recommendSizes({ heightCm: 172, weightKg, shoeUk: 9 }, m.sizing);
+    // The merchant's own chart, smallest to largest: each top size with the trouser size at the same step.
+    sizes: m.sizing.top.map((band, i, all) => {
+      const at = Math.round((i / Math.max(1, all.length - 1)) * (m.sizing.bottom.length - 1));
+      const s = { top: band.size, bottom: m.sizing.bottom[at].size };
       const tops = stocked.filter((p) => p.slot === "top");
       const bottoms = stocked.filter((p) => p.slot === "bottom");
       const [t, b] = [tops.filter((p) => inSize(p, s.top)).length, bottoms.filter((p) => inSize(p, s.bottom)).length];
-      return { label: `${m.sizing.top[i].size} / ${s.bottom}`, tops: t, bottoms: b, share: (t + b) / Math.max(1, tops.length + bottoms.length) };
+      return { label: `${s.top} / ${s.bottom}`, tops: t, bottoms: b, share: (t + b) / Math.max(1, tops.length + bottoms.length) };
     }),
   };
 }
@@ -86,10 +89,11 @@ export function readCsv(text: string): string[][] {
   return rows;
 }
 
-export const COLUMNS = ["id", "name", "type", "price", "colour", "occasions", "sizes", "fabric", "fit", "description", "image"] as const;
+export const COLUMNS = ["id", "name", "type", "price", "colour", "occasions", "sizes", "fabric", "fit", "description", "image", "was", "pattern", "pairs", "category"] as const;
 const ALIASES: Record<string, (typeof COLUMNS)[number]> = {
-  sku: "id", "product id": "id", handle: "id", title: "name", "product name": "name", category: "type", slot: "type", "product type": "type", mrp: "price", "variant price": "price",
+  sku: "id", "product id": "id", handle: "id", title: "name", "product name": "name", slot: "type", "product type": "type", mrp: "price", "variant price": "price",
   color: "colour", occasion: "occasions", size: "sizes", stock: "sizes", material: "fabric", body: "description", "image src": "image", "image url": "image", photo: "image",
+  "compare at price": "was", "variant compare at price": "was", "old price": "was", "goes with": "pairs",
 };
 
 export interface Issue {
@@ -117,6 +121,14 @@ export function slotFor(type: string, name: string): Slot | null {
   return (hit(t) ?? hit(name.toLowerCase()))?.slot ?? null;
 }
 
+const stem = (s: string) => s.toLowerCase().replace(/(?:es|s)$/, "");
+const KIND: Partial<Record<Slot, string>> = { top: "Tops", bottom: "Bottoms", footwear: "Shoes", layer: "Jackets", accessory: "Accessories" };
+/** The store's own name for this kind of thing when it has one, so rules about a category cover new products too. */
+function categoryFor(said: string, slot: Slot, m: Merchant): string {
+  if (!said || said.toLowerCase() === slot) return KIND[slot] ?? slot;
+  return m.products.find((p) => stem(p.category) === stem(said))?.category ?? said[0].toUpperCase() + said.slice(1);
+}
+
 /** Checks every row the way Muse would use it. Errors keep a product out; warnings make it weaker. */
 export function checkCsv(text: string, m: Merchant): CsvReport {
   const [head = [], ...body] = readCsv(text);
@@ -140,14 +152,18 @@ export function checkCsv(text: string, m: Merchant): CsvReport {
     if (!name) errors.push("has no name");
     const price = Number(get("price").replace(/[₹,\s]|rs\.?/gi, ""));
     if (!Number.isFinite(price) || price <= 0) errors.push(`has no usable price ("${get("price")}")`);
-    const slot = slotFor(get("type"), name);
+    const was = Number(get("was").replace(/[₹,\s]|rs\.?/gi, "")) || 0;
+    if (get("was") && was <= price) warnings.push("has an old price that isn't higher than the price, so no reduction is shown");
+    const slot = slotFor(get("type") || get("category"), name);
     if (!slot) errors.push("is a kind of garment Muse can't place. Add a type such as shirt, trousers or shoes");
-    const colour = get("colour").toLowerCase();
-    if (!colour) errors.push("has no colour");
-    else if (!COLOURS.includes(colour)) {
-      const near = COLOURS.find((c) => colour.includes(c));
-      warnings.push(`uses "${colour}", which Muse doesn't know${near ? `. Did you mean ${near}?` : ""}`);
-    }
+    const colourSaid = get("colour").toLowerCase();
+    const known = COLOURS.includes(colourSaid) ? colourSaid : COLOURS.find((c) => colourSaid.split(/\W+/).includes(c));
+    const colour = known ?? colourSaid;
+    if (!colourSaid) errors.push("has no colour");
+    else if (!known) {
+      const near = COLOURS.filter((c) => c.split(" ").includes(colourSaid));
+      errors.push(`uses the colour "${colourSaid}", which Muse doesn't know${near.length ? `. Try ${near.slice(0, 2).join(" or ")}` : ""}`);
+    } else if (known !== colourSaid) warnings.push(`uses the colour "${colourSaid}", so Muse will treat it as ${known}`);
     const sizes = readSizes(get("sizes"));
     if (!sizes.length) errors.push("has no sizes");
     else {
@@ -170,12 +186,13 @@ export function checkCsv(text: string, m: Merchant): CsvReport {
     if (errors.length || !slot) return;
     const dressy = occasions.length ? Math.max(...occasions.map((o) => OCCASIONS[o].formality)) : 2;
     report.products.push({
-      id, name, slot, category: get("type") || slot, price: Math.round(price), colour,
+      id, name, slot, category: categoryFor(get("category") || get("type"), slot, m), price: Math.round(price), colour,
       neutral: ["white", "ivory", "beige", "black", "navy", "grey", "charcoal", "brown", "tan"].includes(colour),
       formality: Math.min(5, Math.max(1, dressy)) as Product["formality"],
       occasions, styles: (occasions.includes("festive") ? ["festive"] : ["classic"]) as Style[],
       variants: sizes.map((s) => ({ sku: `${id}-${s.size}`, size: s.size, stock: s.stock ?? 1 })),
       active: true, image: get("image") || undefined, description: get("description") || undefined, fit: get("fit") || undefined, fabric: get("fabric") || undefined,
+      compareAt: was > price ? Math.round(was) : undefined, pattern: get("pattern").toLowerCase() || undefined, pairs: get("pairs") ? get("pairs").split(/[|;]/).map((x) => x.trim().toUpperCase()).filter(Boolean) : undefined,
     });
   });
   return report;
@@ -196,7 +213,7 @@ const cell = (v: string | number) => (/[",\n]/.test(String(v)) ? `"${String(v).r
 
 /** This merchant's catalogue as the CSV that checkCsv reads. */
 export const toCsv = (m: Merchant) =>
-  [COLUMNS.join(","), ...m.products.map((p) => [p.id, p.name, p.slot, p.price, p.colour, p.occasions.join("|"), p.variants.map((v) => `${v.size}:${v.stock}`).join("|"), p.fabric ?? "", p.fit ?? "", p.description ?? "", p.image ?? ""].map(cell).join(","))].join("\n") + "\n";
+  [COLUMNS.join(","), ...m.products.map((p) => [p.id, p.name, p.slot, p.price, p.colour, p.occasions.join("|"), p.variants.map((v) => `${v.size}:${v.stock}`).join("|"), p.fabric ?? "", p.fit ?? "", p.description ?? "", p.image ?? "", p.compareAt ?? "", p.pattern ?? "", (p.pairs ?? []).join("|"), p.category].map(cell).join(","))].join("\n") + "\n";
 
 /** A file with the mistakes merchants really make, priced for this store, so the checker can be tried without one. */
 export function exampleCsv(m: Merchant): string {
@@ -204,14 +221,14 @@ export function exampleCsv(m: Merchant): string {
   const sizes = (bands: { size: string }[]) => bands.map((b) => `${b.size}:4`).join("|");
   const [top, bottom, feet] = [sizes(m.sizing.top), sizes(m.sizing.bottom), "7:3|8:3|9:3|10:3|11:3"];
   const rows: (string | number)[][] = [
-    ["NEW-01", "Printed cotton festive kurta", "kurta", 799 * k, "sage", "festive|engagement", top, "Cotton", "regular", "Block-printed kurta with a band collar", "https://example.com/new-01.jpg"],
-    ["NEW-02", "Straight cotton trousers", "trousers", 899 * k, "ivory", "festive|engagement|office", bottom, "Cotton twill", "regular", "Flat-front trousers with a clean hem", "https://example.com/new-02.jpg"],
-    ["NEW-03", "Everyday leather juttis", "juttis", 899 * k, "tan", "festive|engagement|casual", feet, "Leather", "", "Soft juttis with a cushioned sole", "https://example.com/new-03.jpg"],
+    ["NEW-01", "Printed cotton festive kurta", "kurta", 799 * k, "sage", "festive|engagement", top, "Cotton", "regular", "Block-printed kurta with a band collar", ""],
+    ["NEW-02", "Straight cotton trousers", "trousers", 899 * k, "ivory", "festive|engagement|office", bottom, "Cotton twill", "regular", "Flat-front trousers with a clean hem", ""],
+    ["NEW-03", "Everyday leather juttis", "juttis", 899 * k, "tan", "festive|engagement|casual", feet, "Leather", "", "Soft juttis with a cushioned sole", ""],
     ["NEW-04", "Festive short kurta", "kurta", 899 * k, "dusty pink", "festive", top, "", "regular", "", ""],
-    ["NEW-05", "Linen shirt", "shirt", "", "white", "casual", top, "Linen", "relaxed", "Relaxed linen shirt", "https://example.com/new-05.jpg"],
-    ["NEW-05", "Washed linen shirt", "shirt", 1299 * k, "navy", "casual", top, "Linen", "relaxed", "Relaxed linen shirt", "https://example.com/new-05b.jpg"],
+    ["NEW-05", "Linen shirt", "shirt", "", "white", "casual", top, "Linen", "relaxed", "Relaxed linen shirt", ""],
+    ["NEW-05", "Washed linen shirt", "shirt", 1299 * k, "navy", "casual", top, "Linen", "relaxed", "Relaxed linen shirt", ""],
     ["NEW-07", "Gift card", "", 1000 * k, "white", "", "One size", "", "", "", ""],
-    ["NEW-08", "Oxford shirt", "shirt", 1499 * k, "blue", "office|brunch", "S|M|L", "Cotton", "slim", "Button-down collar", "https://example.com/new-08.jpg"],
+    ["NEW-08", "Oxford shirt", "shirt", 1499 * k, "blue", "office|brunch", "S|M|L", "Cotton", "slim", "Button-down collar", ""],
   ];
   return [COLUMNS.join(","), ...rows.map((r) => r.map(cell).join(","))].join("\n") + "\n";
 }

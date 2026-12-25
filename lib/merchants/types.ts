@@ -1,11 +1,10 @@
 // Everything Muse needs to know about a merchant. A new store is one of these plus its products; Muse's own code never names one.
 import type { Occasion, Product, Slot, Style } from "@/lib/types";
 
-/** A size and the body weight it covers, up to but not including `upTo` kg. */
+/** A size and the body measurement it is cut for, in inches: chest for tops and jackets, waist for trousers. */
 export interface Band {
   size: string;
-  upTo: number;
-  note?: string;
+  inches: [number, number];
 }
 
 export interface Sizing {
@@ -47,6 +46,8 @@ export interface Merchant {
   products: Product[];
   /** Product IDs the merchant told Muse not to recommend. Set in Muse Studio. */
   excluded?: string[];
+  /** Everything else the merchant decided in Muse Studio about what Muse may suggest and how it speaks. */
+  rules?: MerchantRules;
 
   /** What Muse shows before the first message. */
   muse: {
@@ -54,7 +55,8 @@ export interface Merchant {
     greeting?: string;
     occasions: { id: Occasion; label: string; phrase: string; pic: string }[];
     wear: { label: string; phrase: string }[];
-    stylePics: Partial<Record<Style, string>>;
+    /** A small outfit that shows what each style means here. */
+    stylePics: Partial<Record<Style, string[]>>;
     /** The outfit on the figure while a profile is being made, and in an empty dressing room. */
     starter: string[];
     budgets: number[];
@@ -83,6 +85,19 @@ export interface Merchant {
     /** Inputs for the simulated A/B test: daily visitors per side, and what each side truly does. */
     test: { visitors: number; rate: [number, number]; order: [number, number]; returns: [number, number] };
   };
+}
+
+export interface MerchantRules {
+  /** Categories Muse must not suggest. */
+  blocked: string[];
+  /** Categories and styles to favour when several pieces suit equally well. */
+  priority: string[];
+  aesthetics: Style[];
+  priceMin: number | null;
+  priceMax: number | null;
+  audience: string | null;
+  personality: string | null;
+  guidelines: string | null;
 }
 
 export const onShelf = (p: Product, s: Shelf): boolean =>

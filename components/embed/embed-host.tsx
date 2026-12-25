@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useRef, type MouseEvent } from "react";
 import { ShopDrawer } from "@/components/shop/shop-drawer";
 import { ShopToast, TryOnHost } from "@/components/shop/shop-overlays";
 import { ShopProvider, useShop } from "@/components/shop/shop-provider";
+import { buttonLabelFor } from "@/lib/merchants/settings";
 import { StoreProvider, useStore } from "@/components/shop/store-context";
 
 // The page's address isn't known here, so nothing private is ever sent: only state, colour and the SKUs being added.
@@ -48,7 +49,9 @@ function Bridge() {
   });
   useEffect(() => loaded(), []);
 
-  useEffect(() => tell({ muse: "ready", paused: settings.paused, accent }), [settings.paused, accent]);
+  const { side, width, logo } = settings.widget;
+  const label = buttonLabelFor(settings.widget);
+  useEffect(() => tell({ muse: "ready", paused: settings.paused, accent, side, width, logo, label }), [settings.paused, accent, side, width, logo, label]);
   useEffect(() => tell({ muse: "bag", items: lines.map((l) => ({ sku: l.sku, qty: l.qty })) }), [lines]);
   useEffect(() => {
     if (settings.paused && view !== "closed") close();

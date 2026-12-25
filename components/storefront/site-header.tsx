@@ -1,11 +1,13 @@
 "use client";
 // The store header: menu on mobile, search everywhere, profile, saved and bag with counts.
+import { buttonLabelFor } from "@/lib/merchants/settings";
+import { AssistantName } from "@/components/muse/assistant-name";
+import { AssistantMark } from "@/components/muse/assistant-mark";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
 import { productHref } from "@/components/product/product-card";
-import { MuseMark } from "@/components/muse/muse-mark";
 import { useStore } from "@/components/shop/store-context";
 import { useShop } from "@/components/shop/shop-provider";
 import {
@@ -38,7 +40,7 @@ function Count({ n }: { n: number }) {
 }
 
 export function SiteHeader() {
-  const { merchant, at } = useStore();
+  const { merchant, at, settings } = useStore();
   const shop = useShop();
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
@@ -112,7 +114,7 @@ export function SiteHeader() {
               onClick={() => shop.openMuse()}
               className="muse mr-2 hidden min-h-11 items-center gap-2 rounded-full bg-night py-1 pl-3 pr-4 text-[14px] text-paper transition hover:bg-graphite xl:flex"
             >
-              <MuseMark size={18} /> Style with Muse
+              <AssistantMark size={18} /> {buttonLabelFor(settings.widget)}
             </button>
             <button
               type="button"
@@ -122,9 +124,8 @@ export function SiteHeader() {
             >
               <SearchIcon size={20} />
             </button>
-            <button
-              type="button"
-              onClick={shop.editProfile}
+            <Link
+              href={at("/profile")}
               aria-label={
                 shop.profile
                   ? "Your style profile"
@@ -139,7 +140,7 @@ export function SiteHeader() {
                   aria-hidden
                 />
               )}
-            </button>
+            </Link>
             <Link
               href={at("/saved")}
               aria-label={`Saved items, ${shop.wishlist.length}`}
@@ -169,7 +170,7 @@ export function SiteHeader() {
 
 
 function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { merchant, at } = useStore();
+  const { merchant, at, settings } = useStore();
   const shop = useShop();
   const go = useGoToCollection();
   const panel = useRef<HTMLDivElement>(null);
@@ -237,7 +238,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           >
             <span>
               <span className="flex items-center gap-2 text-[15px]">
-                <MuseMark size={20} /> Style with Muse
+                <AssistantMark size={20} /> {buttonLabelFor(settings.widget)}
               </span>
               <span className="mt-0.5 block text-[12px] text-paper/70">
                 Complete looks in your size and budget
@@ -254,15 +255,17 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             For you
             <ArrowRightIcon size={18} />
           </Link>
-          <Link
-            href={at("/dressing-room")}
-            onClick={onClose}
-            className="mt-2 flex items-center justify-between border border-edge px-4 py-3.5 text-[15px]"
-            aria-current={pathname === at("/dressing-room") ? "page" : undefined}
-          >
-            Dressing room
-            <ArrowRightIcon size={18} />
-          </Link>
+          {settings.tryOn && (
+            <Link
+              href={at("/dressing-room")}
+              onClick={onClose}
+              className="mt-2 flex items-center justify-between border border-edge px-4 py-3.5 text-[15px]"
+              aria-current={pathname === at("/dressing-room") ? "page" : undefined}
+            >
+              Dressing room
+              <ArrowRightIcon size={18} />
+            </Link>
+          )}
 
           <p className="eyebrow mb-1 mt-7 text-stone">Shop</p>
           <ul className="divide-y divide-line border-y border-line">
@@ -283,16 +286,16 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           <p className="eyebrow mb-1 mt-7 text-stone">You</p>
           <ul className="divide-y divide-line border-y border-line text-[16px]">
             <li>
-              <button
-                type="button"
-                onClick={() => leaveTo(() => shop.editProfile())}
+              <Link
+                href={at("/profile")}
+                onClick={onClose}
                 className="flex min-h-12 w-full items-center gap-3 py-3 text-left"
               >
                 <UserIcon size={20} />{" "}
                 {shop.profile
                   ? "Your style profile"
                   : "Create your style profile"}
-              </button>
+              </Link>
             </li>
             <li>
               <Link
@@ -476,7 +479,7 @@ function SearchOverlay({
                 className="mt-6 flex w-full items-center justify-between bg-linen px-4 py-4 text-left text-[15px] transition hover:bg-sand"
               >
                 <span className="flex items-center gap-2">
-                  <MuseMark size={20} /> Ask Muse to style “{q.trim()}”
+                  <AssistantMark size={20} /> Ask <AssistantName /> to style “{q.trim()}”
                 </span>
                 <ArrowRightIcon size={18} />
               </button>

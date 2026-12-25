@@ -1,10 +1,12 @@
 // What Muse says around the looks. Built from what the code actually did, so it can't claim a change that didn't happen.
-import { getProduct, merchantOf, totalFor } from "./catalogue";
+import { getProduct, isAvailable, merchantOf, totalFor } from "./catalogue";
+import { compareLooks } from "./compare";
+import { EVENTS, type EventId } from "./events";
 import { explainLook, inr, replyFor } from "./explain";
 import { noun, tradition } from "./garments";
 import type { Merchant } from "./merchants/types";
 import { inSize } from "./outfits";
-import { recommendSizes, type StyleProfile } from "./profile";
+import { gapLine, recommendSizes, SIZE_NOTE, type StyleProfile } from "./profile";
 import type { LookNote, Topic } from "./turn";
 import type { Brief, OutfitResult, Product, Slot } from "./types";
 
@@ -14,7 +16,9 @@ const SLOT_WORD: Record<Slot, string> = { top: "top", bottom: "trousers", footwe
 const load = (ids: string[]) => ids.map((id) => getProduct(id)).filter((p): p is Product => !!p);
 
 /** One question, with answers this merchant can actually serve. */
-export function askReply(about: "occasion" | "direction", m: Merchant): { reply: string; options: string[] } {
+export function askReply(about: "occasion" | "direction" | "event", m: Merchant, event?: EventId): { reply: string; options: string[] } {
+  const plan = about === "event" && event ? EVENTS[event].ask : undefined;
+  if (plan) return { reply: plan.question, options: plan.answers.map((a) => a.option).reverse() };
   if (about === "occasion") return { reply: "Happy to help. Where are you going to wear it?", options: m.muse.occasions.map((o) => o.phrase) };
   const tops = m.products.filter((p) => p.slot === "top").map(tradition);
   const [indian, western] = [tops.some((t) => t === 2), tops.some((t) => t < 2)];
@@ -65,15 +69,26 @@ export function stretchReply(brief: Brief, top: number): { reply: string; option
 }
 
 /** Questions about size, price and stock are answered by code. The catalogue knows; a model would guess. */
-export function factAnswer(topic: Topic, ids: string[], brief: Brief, profile: StyleProfile | null): string | null {
+export function factAnswer(topic: Topic, ids: string[], brief: Brief, profile: StyleProfile | null, all: string[][] = []): string | null {
+  if (topic === "compare") {
+    if (all.length < 2) return "There's only one look here to judge. Ask for different looks and I'll compare them.";
+    return compareLooks(all.map((l) => ({ ids: l, title: "" })), brief)?.why ?? null;
+  }
   const items = load(ids);
   if (topic === "price") return `${items.map((p) => `${p.name} ${inr(p.price)}`).join(", ")}. Together that's ${inr(totalFor(ids))}${brief.budget ? `, against your ${inr(brief.budget)}` : ""}.`;
   if (topic === "size" || topic === "stock") {
-    const mine = profile ? recommendSizes(profile, merchantOf(ids[0])!.sizing) : null;
-    if (!mine) return "Tell me your height and weight in your style profile and I'll pick your sizes. Every size and what's left is on each product page.";
-    const gone = items.filter((p) => p.slot !== "accessory" && !inSize(p, mine[p.slot]));
-    const sizes = `From your profile I'd take ${list(items.filter((p) => p.slot !== "accessory").map((p) => `${mine[p.slot as keyof typeof mine]} in the ${noun(p)}`))}.`;
-    return `${sizes} ${gone.length ? `The ${list(gone.map((p) => p.name))} ${gone.length > 1 ? "are" : "is"} sold out in your size.` : "All of them are in stock."} It's a guide from height and weight, not a measured fit.`;
+    const chart = merchantOf(ids[0])!.sizing;
+    const mine = profile ? recommendSizes(profile, chart) : {};
+    const known = items.filter((p) => p.slot !== "accessory" && mine[p.slot]);
+    if (!known.length) {
+      const gone = items.filter((p) => !isAvailable(p));
+      if (topic === "stock") return `${gone.length ? `The ${list(gone.map((p) => p.name))} ${gone.length > 1 ? "are" : "is"} sold out.` : "Every piece is in stock in at least one size."} Tell me your usual sizes and I can check yours.`;
+      return "Tell me your usual shirt, trouser and shoe size in your style profile and I'll check them against this store's size chart. Every size is also on each product page.";
+    }
+    const gone = known.filter((p) => !inSize(p, mine[p.slot as keyof typeof mine]));
+    const sizes = `From your profile I'd take ${list(known.map((p) => `${mine[p.slot as keyof typeof mine]} in the ${noun(p)}`))}.`;
+    const missing = items.filter((p) => p.slot !== "accessory" && !known.includes(p));
+    return [sizes, gone.length ? `The ${list(gone.map((p) => p.name))} ${gone.length > 1 ? "are" : "is"} sold out in your size.` : "Those are in stock.", missing.length ? `I don't know your size for the ${list(missing.map(noun))} yet.` : "", gapLine(profile!, chart) ?? "", SIZE_NOTE].filter(Boolean).join(" ");
   }
   if (topic === "why") return explainLook(items, brief).join(" ");
   return null;

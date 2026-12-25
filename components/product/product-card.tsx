@@ -131,7 +131,7 @@ export function ProductCard({ product: p, priority, dark }: { product: Product; 
             <span className="truncate">{p.fabric ?? p.colour}</span>
           </p>
         </div>
-        <p className="shrink-0 text-[14px] tabular-nums">{inr(p.price)}</p>
+        <p className="shrink-0 text-[14px] tabular-nums">{p.compareAt && <span className={`mr-1.5 text-[12px] line-through ${dark ? "text-paper/70" : "text-stone"}`}>{inr(p.compareAt)}</span>}{inr(p.price)}</p>
       </Link>
     </article>
   );

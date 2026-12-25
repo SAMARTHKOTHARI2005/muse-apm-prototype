@@ -1,18 +1,23 @@
 // One shopper message = one Move. Gemini or the keyword rules read the words into a Move; this file carries it out.
 // Everything here is plain code, so "keep the shirt" keeps the shirt whichever reader understood it.
 import { getProduct, totalFor } from "./catalogue";
+import { EVENTS, type Dress, type EventId } from "./events";
 import { CORE_SLOTS, GARMENTS, isKind, SLOT_ORDER, tradition } from "./garments";
 import { OCCASIONS } from "./occasions";
 import type { BuildOptions } from "./outfits";
+import { TAGGED } from "./styles";
 import type { Brief, Direction, Occasion, Product, Slot, Style } from "./types";
 
-export type Topic = "size" | "price" | "why" | "stock" | "other";
+export type Topic = "size" | "price" | "why" | "stock" | "compare" | "other";
 
 export interface Move {
   /** new: a fresh request. update: adjust the whole look. swap: change some pieces, keep the rest. different: other options. */
   act: "new" | "update" | "swap" | "different" | "question" | "unclear";
   look: number | null; // which look they mean, 1-based
   occasion: Occasion | null;
+  /** A plan they named, and the dress code it settles on. Null dress means we need to ask. */
+  event: EventId | null;
+  dress: Dress | null;
   budget: number | null;
   direction: Direction | null;
   styles: Style[];
@@ -42,7 +47,7 @@ export interface Move {
 }
 
 export const NO_MOVE: Move = {
-  act: "update", look: null, occasion: null, budget: null, direction: null, styles: [], formality: null, notFormal: false, mood: null, price: null,
+  act: "update", look: null, occasion: null, event: null, dress: null, budget: null, direction: null, styles: [], formality: null, notFormal: false, mood: null, price: null,
   likeColours: [], avoidColours: [], avoidThisColour: false, garments: [], onlySlots: [], addSlots: [], removeSlots: [], change: [], keep: [],
   owned: null, aboutViewing: false, fabrics: [], goal: null, vibe: null, topic: null,
 };
@@ -58,7 +63,7 @@ export interface TurnContext {
 }
 
 export type Plan =
-  | { do: "ask"; brief: Brief; about: "occasion" | "direction" }
+  | { do: "ask"; brief: Brief; about: "occasion" | "direction" | "event" }
   | { do: "stretch"; brief: Brief; top: number }
   | { do: "answer"; brief: Brief; topic: Topic; look: string[] }
   | { do: "unclear" }
@@ -120,7 +125,7 @@ export function briefAround(p: Product): Brief {
   const festive = tradition(p) === 2 && p.occasions.includes("festive");
   const nearest = [...p.occasions].sort((a, b) => Math.abs(OCCASIONS[a].formality - p.formality) - Math.abs(OCCASIONS[b].formality - p.formality))[0];
   const slots = p.slot === "layer" ? ordered([...CORE_SLOTS, "layer"]) : undefined;
-  return { occasion: festive ? "festive" : (nearest ?? null), budget: null, styles: p.styles, avoidColours: [], formality: p.formality, pinned: [p.id], ...(slots ? { slots } : {}) };
+  return { occasion: festive ? "festive" : (nearest ?? null), budget: null, styles: p.styles.filter((s) => TAGGED.includes(s)), avoidColours: [], formality: p.formality, pinned: [p.id], ...(slots ? { slots } : {}) };
 }
 
 export function planTurn(move: Move, ctx: TurnContext): Plan {
@@ -137,7 +142,7 @@ export function planTurn(move: Move, ctx: TurnContext): Plan {
   if (move.act === "question" && move.topic && has && prev) return { do: "answer", brief: prev, topic: move.topic, look: focusIds };
 
   // A different occasion is a new request: a shirt they wanted for the office says nothing about a wedding.
-  const newOccasion = !!move.occasion && !!prev?.occasion && move.occasion !== prev.occasion;
+  const newOccasion = (!!move.occasion && !!prev?.occasion && move.occasion !== prev.occasion) || (!!move.event && !!prev && prev.event !== move.event && ctx.looks.length > 0);
   const fresh = !prev || move.act === "new" || newOccasion;
   const b: Brief = fresh ? startAgain(prev) : structuredClone(prev);
   delete b.exclude;
@@ -147,13 +152,22 @@ export function planTurn(move: Move, ctx: TurnContext): Plan {
     b.occasion = move.occasion;
     b.formality = OCCASIONS[move.occasion].formality;
   } else if (fresh) b.formality = move.styles.includes("streetwear") ? 1 : 2;
+  if (move.event) {
+    b.event = move.event;
+    if (move.dress) {
+      Object.assign(b, { occasion: move.dress.occasion, formality: move.formality ?? move.dress.formality });
+      if (move.dress.notFormal) b.notFormal = true;
+      if (move.dress.styles && !move.styles.length) b.styles = move.dress.styles;
+    }
+  } else if (move.occasion) delete b.event;
   if (move.styles.length) b.styles = move.styles;
   if (move.formality !== null && (fresh || !b.occasion)) b.formality = move.formality;
   if (move.fabrics.length) b.fabrics = move.fabrics;
   if (move.goal) b.goal = move.goal;
   if (move.vibe) b.vibe = move.vibe;
 
-  if (move.direction) {
+  // "A bit of both" answers the question about their plans, not modern against traditional.
+  if (move.direction && !(prev?.event && !prev.occasion && move.dress)) {
     b.direction = move.direction;
     // "More traditional" beats an earlier "shirt", unless they said both together.
     if (!move.garments.some((g) => slotOf(g.garment) === "top") && !isDirectionTop(b.kinds?.top, move.direction)) {
@@ -253,6 +267,12 @@ export function planTurn(move: Move, ctx: TurnContext): Plan {
   });
   if (pinned.length) b.pinned = pinned;
   else delete b.pinned;
+
+  // A plan that could go two ways, like an offsite: one question, unless they've since told us how dressy it is.
+  if (b.event && !b.occasion && EVENTS[b.event].ask) {
+    if (!prev?.event && move.formality === null && !move.mood) return { do: "ask", brief: b, about: "event" };
+    Object.assign(b, EVENTS[b.event].ask!.answers[0].dress);
+  }
 
   // Nothing to go on, or a big occasion with no steer: ask once, then get on with it.
   const askedBefore = !!prev && !ctx.looks.length;

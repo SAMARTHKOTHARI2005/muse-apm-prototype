@@ -6,7 +6,7 @@ import { garmentFor, parseAvatar, shapeFrom } from "@/lib/figure";
 import type { StyleProfile } from "@/lib/profile";
 import type { Outfit, Standing } from "./stage";
 
-export type FigureProfile = Pick<StyleProfile, "heightCm" | "weightKg" | "fit" | "skinTone" | "gender" | "avatar">;
+export type FigureProfile = Pick<StyleProfile, "heightCm" | "weightKg" | "fit" | "skinTone" | "topSize" | "trouserSize" | "body" | "avatar">;
 
 const VIEWS = [
   { name: "Front", at: 0 },
@@ -18,7 +18,7 @@ const FULL = Math.PI * 2;
 /** The shortest way round from one angle to another. */
 const shortest = (from: number, to: number) => ((((to - from) % FULL) + FULL + Math.PI) % FULL) - Math.PI;
 
-export function Figure({ ids, profile, className = "", controls = true }: { ids: string[]; profile: FigureProfile; className?: string; controls?: boolean }) {
+export function Figure({ ids, profile, className = "", controls = true, onDone }: { ids: string[]; profile: FigureProfile; className?: string; controls?: boolean; onDone?: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const standing = useRef<Standing | null>(null);
@@ -28,8 +28,10 @@ export function Figure({ ids, profile, className = "", controls = true }: { ids:
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [state, setState] = useState<"loading" | "ready" | "failed" | "unsupported">("loading");
   const [view, setView] = useState(0);
+  const done = useRef(onDone);
+  useEffect(() => void (done.current = onDone), [onDone]);
   const key = ids.join(",");
-  const look = useMemo(() => parseAvatar(profile.avatar, profile.gender), [profile.avatar, profile.gender]);
+  const look = useMemo(() => parseAvatar(profile.avatar), [profile.avatar]);
   const shape = useMemo(() => shapeFrom(profile, look), [profile, look]);
 
   const paint = useCallback(() => {
@@ -77,6 +79,7 @@ export function Figure({ ids, profile, className = "", controls = true }: { ids:
         standing.current = next;
         paint();
         setState("ready");
+        done.current?.();
       })
       .catch(() => alive && setState("failed"));
     return () => {
@@ -99,7 +102,8 @@ export function Figure({ ids, profile, className = "", controls = true }: { ids:
     standing.current = null;
   }, []);
 
-  const names = ids.map((id) => getProduct(id)?.name).filter(Boolean);
+  const names = ids.filter(garmentFor).map((id) => getProduct(id)?.name).filter(Boolean);
+  const bare = ids.filter((id) => !garmentFor(id)).map((id) => getProduct(id)?.name).filter(Boolean);
   return (
     <div ref={box} className={`figure-room relative overflow-hidden ${className}`}>
       <canvas
@@ -125,6 +129,7 @@ export function Figure({ ids, profile, className = "", controls = true }: { ids:
       {state === "loading" && <p role="status" className="absolute inset-x-4 top-1/2 text-center text-[13px] text-stone">Getting your figure ready</p>}
       {state === "failed" && <p role="alert" className="absolute inset-x-4 bottom-16 text-center text-[13px] text-alert">One of the pieces didn&apos;t load. Check your connection and pick it again.</p>}
       {state === "unsupported" && <p role="alert" className="absolute inset-x-4 top-1/2 text-center text-[13px] text-stone">This browser can&apos;t draw the figure because 3D graphics are off. Turn on hardware acceleration, or open this page in another browser.</p>}
+      {state === "ready" && bare.length > 0 && <p role="status" className="absolute inset-x-4 top-3 mx-auto max-w-[420px] rounded-lg bg-paper/95 px-3 py-2 text-center text-[12px] leading-snug text-graphite">Not shown: {bare.join(", ")}. The store hasn&apos;t added a cut-out photo {bare.length > 1 ? "of them" : "of it"} yet.</p>}
       {controls && state === "ready" && (
         <div role="group" aria-label="Turn the figure" className="absolute inset-x-0 bottom-3 flex justify-center">
           <div className="flex rounded-full bg-paper/90 p-1 shadow-[0_1px_8px_rgba(29,27,24,0.12)]">
