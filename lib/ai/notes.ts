@@ -77,6 +77,7 @@ export async function writeLookWords(
   const user = [
     `Shopper said: """${message.slice(0, 400)}"""`,
     `Brief: ${briefSummary(brief) || "no details"}`,
+    ...(brief.fit || brief.palette ? [`Shopper profile: prefers a ${brief.fit ?? "regular"} fit${brief.palette ? `; colours that suit their skin tone: ${brief.palette.join(", ")}` : ""}. Mention fit or colour only where it is true for the pieces.`] : []),
     ...looks.map((items, i) => `Look ${i + 1}:\n${items.map((p) => `- ${describe(p)}`).join("\n")}`),
     `Write one title and note per look, in the same order (${looks.length} looks).`,
   ].join("\n\n");

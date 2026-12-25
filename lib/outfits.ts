@@ -3,6 +3,7 @@ import { isAvailable, products, totalFor } from "./catalogue";
 import { explainLook } from "./explain";
 import { CORE_SLOTS, isKind } from "./garments";
 import { wantsRelaxed } from "./occasions";
+import { fitMatches } from "./profile";
 import type { Brief, Outfit, OutfitResult, Product, Slot } from "./types";
 
 const WANTED = 3;
@@ -13,8 +14,9 @@ export const priceOf = (items: Product[]) => items.reduce((n, p) => n + p.price,
 function scoreItem(p: Product, brief: Brief): number {
   const occasion = brief.occasion && p.occasions.includes(brief.occasion) ? 4 : 0;
   const style = p.styles.filter((s) => brief.styles.includes(s)).length * 2;
-  const liked = brief.likeColours?.includes(p.colour) ? 4 : 0;
-  return occasion + style + liked - Math.abs(p.formality - brief.formality) * 1.5;
+  const liked = brief.likeColours?.includes(p.colour) ? 4 : brief.palette?.includes(p.colour) ? 1.5 : 0;
+  const fit = fitMatches(p, brief.fit) ? 1 : 0;
+  return occasion + style + liked + fit - Math.abs(p.formality - brief.formality) * 1.5;
 }
 
 export function scoreLook(items: Product[], brief: Brief): number {
@@ -31,6 +33,9 @@ export function scoreLook(items: Product[], brief: Brief): number {
   return s;
 }
 
+/** With a profile, a piece counts only if their size is in stock. */
+export const inSize = (p: Product, size: string | undefined) => !size || p.variants.some((v) => v.size === size && v.stock > 0);
+
 /** Everything in a slot this shopper could be shown. Swaps use the same rules as new looks. */
 export function candidates(slot: Slot, brief: Brief, pool: Product[] = products): Product[] {
   const relaxed = wantsRelaxed(brief) || brief.formality <= 2;
@@ -40,6 +45,7 @@ export function candidates(slot: Slot, brief: Brief, pool: Product[] = products)
     (p) =>
       p.slot === slot &&
       isAvailable(p) &&
+      inSize(p, brief.sizes?.[slot]) &&
       isKind(p, brief.kinds?.[slot]) &&
       (!brief.kindColours?.[slot] || brief.kindColours[slot].includes(p.colour)) &&
       !brief.avoidColours.includes(p.colour) &&

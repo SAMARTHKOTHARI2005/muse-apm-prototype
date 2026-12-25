@@ -29,6 +29,13 @@ GEMINI_IMAGE_MODEL=gemini-2.5-flash-image
 Without a key everything still works in **basic mode**: keyword rules read the brief and write the notes,
 and try-on shows a friendly fallback. The UI says which mode answered.
 
+## The shopper journey
+
+- **Store:** every product opens its own page (`/product/ut-sh-01`) with sizes and stock, add to bag, a size guide, "Complete the look" and similar pieces. Grid cards have quick add in a size.
+- **Style profile:** before styling, Muse asks who it is dressing: for whom, gender, height, weight, shoe size, fit, skin tone (optional) and style. `lib/profile.ts` turns this into sizes (simple weight and height bands, shown in the size guide) and a colour palette that nudges ranking. It is saved in the browser only.
+- **Muse:** after the profile, the shopper picks the occasion, what to wear and a budget, or types it. Every look must be in stock in their sizes; the look card preselects those sizes.
+- **For you** (`/for-you`): a Glance-style feed of complete looks across occasions, built by the same rules. Save (♥) or skip (✕); skipped pieces stay out of the feed.
+
 ## Catalogue and photos
 
 83 products in `data/products.json`, generated with their images by:

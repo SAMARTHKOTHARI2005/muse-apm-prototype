@@ -7,6 +7,7 @@ import { getProduct } from "@/lib/catalogue";
 import { editForBrief, editItems, editPrice, parseEdits } from "@/lib/edits";
 import { replyFor } from "@/lib/explain";
 import { buildOutfits, validateOutfit } from "@/lib/outfits";
+import { applyProfile, parseProfile, recommendSizes } from "@/lib/profile";
 import type { AiMeta, Brief, LookView, Product, StyleReply } from "@/lib/types";
 
 const FOLLOW_UPS = ["Make it more relaxed", "Show me something cheaper", "Different looks", "Add a jacket"];
@@ -24,6 +25,7 @@ export async function POST(request: Request): Promise<Response> {
         .filter((ids: unknown) => Array.isArray(ids) && ids.length > 0 && ids.every((id) => typeof id === "string" && getProduct(id)))
     : [];
   const edits = parseEdits(body.edits);
+  const profile = parseProfile(body.profile);
   const meta: AiMeta = { provider: "rules", notes: "rules", ms: 0 };
 
   // 1. Read the brief. A chip edit sends the brief itself; otherwise Gemini when available, keyword rules if not.
@@ -59,6 +61,9 @@ export async function POST(request: Request): Promise<Response> {
     });
   }
 
+  // The profile adds sizes that must be in stock, a colour nudge, fit and taste. Rules, not AI.
+  brief = applyProfile(brief, profile);
+
   // 2. Code builds and checks the looks. Nothing that fails a check reaches the shopper.
   const result = buildOutfits(brief);
   let looks: Product[][] = result.outfits.filter((o) => validateOutfit(o, brief).length === 0).map((o) => o.items);
@@ -92,5 +97,10 @@ export async function POST(request: Request): Promise<Response> {
   }));
   if (edit && !opener) opener = `Urban Theory has a set made for exactly this: ${edit.name}.`;
 
-  return send({ kind: "looks", reply: replyFor(brief, result, views.length), brief, looks: views, options: FOLLOW_UPS, opener });
+  let reply = replyFor(brief, result, views.length);
+  if (profile && views.length) {
+    const s = recommendSizes(profile);
+    reply += ` Every piece is in stock in your sizes (${s.top}, waist ${s.bottom}, UK ${s.footwear}).`;
+  }
+  return send({ kind: "looks", reply, brief, looks: views, options: FOLLOW_UPS, opener });
 }

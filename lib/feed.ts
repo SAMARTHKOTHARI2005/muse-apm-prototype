@@ -1,0 +1,84 @@
+// The "For you" feed: looks built for one shopper across occasions, by the same rules Muse uses. No AI here.
+import { isAvailable, products } from "./catalogue";
+import { explainLook, lookTitle } from "./explain";
+import { OCCASIONS } from "./occasions";
+import { buildOutfits, inSize } from "./outfits";
+import { applyProfile, fitMatches, PALETTES, recommendSizes, type StyleProfile } from "./profile";
+import type { Brief, LookView, Occasion, Product } from "./types";
+
+export const FEED_OCCASIONS: { id: Occasion; label: string; heading: string }[] = [
+  { id: "festive", label: "Festive", heading: "For the sangeet" },
+  { id: "engagement", label: "Weddings", heading: "For the engagement" },
+  { id: "office", label: "Office", heading: "For the client meeting" },
+  { id: "date", label: "Date night", heading: "For dinner" },
+  { id: "casual", label: "Weekend", heading: "For the weekend" },
+];
+
+export interface FeedItem {
+  key: string;
+  occasion: Occasion;
+  heading: string;
+  look: LookView;
+  brief: Brief;
+  /** Short reasons this look is personal, e.g. "In your size". */
+  tags: string[];
+}
+
+export const lookKey = (ids: string[]) => [...ids].sort().join("+");
+
+export function feedBrief(occasion: Occasion, budget: number | null, profile: StyleProfile, exclude: string[]): Brief {
+  return applyProfile(
+    {
+      occasion,
+      budget,
+      styles: occasion === "festive" ? ["festive"] : [],
+      avoidColours: [],
+      formality: OCCASIONS[occasion].formality,
+      exclude: exclude.length ? exclude : undefined,
+    },
+    profile,
+  );
+}
+
+/** Up to three looks per occasion, interleaved so the feed keeps changing. Skipped lead pieces stay out. */
+export function buildFeed(profile: StyleProfile, budget: number | null, skippedIds: string[], only?: Occasion): FeedItem[] {
+  const palette = profile.skinTone ? PALETTES[profile.skinTone] : [];
+  const columns = FEED_OCCASIONS.filter((o) => !only || o.id === only).map((o) => {
+    const brief = feedBrief(o.id, budget, profile, skippedIds);
+    return buildOutfits(brief).outfits.map<FeedItem>((outfit) => {
+      const ids = outfit.items.map((p) => p.id);
+      const tags = ["In your size"];
+      if (outfit.items.some((p) => palette.includes(p.colour))) tags.push("Suits your colouring");
+      if (outfit.items.some((p) => fitMatches(p, profile.fit))) tags.push(`${profile.fit[0].toUpperCase()}${profile.fit.slice(1)} fit`);
+      const style = profile.styles.find((s) => outfit.items.some((p) => p.styles.includes(s)));
+      if (style) tags.push(`Your ${style.replace("-", " ")} side`);
+      return {
+        key: `${o.id}:${lookKey(ids)}`,
+        occasion: o.id,
+        heading: o.heading,
+        look: { ids, title: lookTitle(outfit.items), note: explainLook(outfit.items, brief).join(" ") },
+        brief,
+        tags,
+      };
+    });
+  });
+  const out: FeedItem[] = [];
+  for (let i = 0; i < 3; i++) for (const col of columns) if (col[i]) out.push(col[i]);
+  return out;
+}
+
+/** Single pieces for the home page band: in stock in their size, leaning to their colours, fit and style. */
+export function pickForYou(profile: StyleProfile, n = 4): Product[] {
+  const sizes = recommendSizes(profile);
+  const palette = profile.skinTone ? PALETTES[profile.skinTone] : [];
+  const score = (p: Product) =>
+    (palette.includes(p.colour) ? 3 : 0) + p.styles.filter((s) => profile.styles.includes(s)).length * 2 + (fitMatches(p, profile.fit) ? 1 : 0);
+  const pool = products
+    .filter((p) => p.slot !== "accessory" && isAvailable(p) && inSize(p, sizes[p.slot as keyof typeof sizes]) && !profile.avoidColours.includes(p.colour))
+    .sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
+  // One per category first, so the band isn't four shirts.
+  const picked: Product[] = [];
+  for (const p of pool) if (picked.length < n && !picked.some((x) => x.category === p.category)) picked.push(p);
+  for (const p of pool) if (picked.length < n && !picked.includes(p)) picked.push(p);
+  return picked;
+}

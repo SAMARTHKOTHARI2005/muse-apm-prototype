@@ -68,6 +68,11 @@ export interface Brief {
   notFormal?: boolean; // only set when the formality number alone does not show it
   /** Product IDs already shown, when they ask for something different. */
   exclude?: string[];
+  /** From the shopper's profile: the size each piece must be in stock in. */
+  sizes?: Partial<Record<Slot, string>>;
+  /** From the profile's skin tone: colours that get a small ranking nudge. */
+  palette?: string[];
+  fit?: "slim" | "regular" | "relaxed";
 }
 
 export interface Outfit {

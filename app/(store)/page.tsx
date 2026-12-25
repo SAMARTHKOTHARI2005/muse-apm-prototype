@@ -1,38 +1,9 @@
-import { ShopDrawer } from "@/components/shop/shop-drawer";
 import { products } from "@/lib/catalogue";
-import { ShopProvider } from "@/components/shop/shop-provider";
-import {
-  CategoryRail,
-  CollectionGrid,
-  FestiveEdit,
-  FloatingMuse,
-  HeaderActions,
-  HeroLook,
-  HeroPrompt,
-  MuseCta,
-  NavLinks,
-  PrototypeBar,
-} from "@/components/storefront/storefront-parts";
+import { CategoryRail, CollectionGrid, FestiveEdit, ForYouBand, HeroLook, HeroPrompt, MuseCta } from "@/components/storefront/storefront-parts";
 
 export default function Home() {
   return (
-    <ShopProvider>
-      <div className="bg-ink px-4 py-2.5 text-center text-[11px] tracking-[0.16em] text-paper uppercase">Free delivery on orders above ₹2,999 · Easy 15-day returns</div>
-
-      <header className="sticky top-0 z-40 border-b border-line bg-paper/92 backdrop-blur-md">
-        <div className="mx-auto grid h-[72px] max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-4 sm:px-8">
-          <nav aria-label="Main" className="hidden gap-7 text-[12px] lg:flex">
-            <NavLinks />
-          </nav>
-          <a href="#top" className="col-start-2 text-center" aria-label="Urban Theory home">
-            <span className="block text-[19px] font-medium tracking-[0.28em] sm:text-[22px]">URBAN THEORY</span>
-            <span className="block text-[9px] tracking-[0.42em] text-stone">DRESS WITH INTENT</span>
-          </a>
-          <div className="col-start-3 flex justify-end">
-            <HeaderActions />
-          </div>
-        </div>
-      </header>
+    <>
 
       <main id="top">
         <section className="mx-auto max-w-[1440px] px-4 pb-16 pt-12 sm:px-8 sm:pt-16 lg:pb-24">
@@ -45,7 +16,7 @@ export default function Home() {
                 <em className="text-clay">you&apos;re going.</em>
               </h1>
               <p className="mt-6 max-w-md text-[16px] leading-relaxed text-graphite">
-                Tell Muse, our personal stylist, about the occasion. It builds complete looks from the collection, in your size and within your budget, in seconds.
+                Tell Muse, our personal stylist, a little about you and where you&apos;re going. It builds complete looks from the collection, in your size and within your budget.
               </p>
               <HeroPrompt />
             </div>
@@ -69,6 +40,8 @@ export default function Home() {
           </div>
           <CategoryRail />
         </section>
+
+        <ForYouBand />
 
         <section id="collection" className="bg-linen px-4 py-16 sm:px-8 sm:py-24">
           <div className="mx-auto max-w-[1392px]">
@@ -97,9 +70,9 @@ export default function Home() {
             </div>
             <ol className="grid gap-px overflow-hidden bg-paper/15 sm:grid-cols-3">
               {[
-                ["Say it your way", "“Engagement next week, classy but not too formal, under ₹5,000.” No forms."],
-                ["Get complete looks", "Real pieces in your size and budget, with why each look works."],
-                ["Swap, try on, buy", "Change any piece, see it on a model, and add the whole look in one go."],
+                ["Tell Muse about you", "Height, weight, fit, skin tone and the styles you like. Once, in under a minute."],
+                ["Pick the moment", "The occasion, what you want to wear and your budget. Or just say it in your words."],
+                ["Looks in your size", "Complete looks that are in stock in your size. Swap, try on and add it all in one go."],
               ].map(([t, d], i) => (
                 <li key={t} className="bg-ink p-6">
                   <p className="font-display text-[32px] text-[#c8b79c]">0{i + 1}</p>
@@ -112,13 +85,6 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="px-6 py-10 text-center text-[12px] leading-relaxed text-stone">
-        Urban Theory is a fictional brand created to demonstrate Razorpay Muse. Products, prices and stock are demo data.
-      </footer>
-
-      <FloatingMuse />
-      <PrototypeBar />
-      <ShopDrawer />
-    </ShopProvider>
+    </>
   );
 }

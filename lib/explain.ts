@@ -31,6 +31,9 @@ export function explainLook(items: Product[], brief: Brief): string[] {
     reasons.push(`A bolder mix, with ${list(accents.map((p) => p.colour))} together.`);
   }
 
+  const flattering = brief.palette ? items.filter((p) => brief.palette!.includes(p.colour) && !p.neutral) : [];
+  if (flattering.length) reasons.push(`The ${list(flattering.map((p) => p.colour))} ${flattering.length > 1 ? "suit" : "suits"} your colouring.`);
+
   if (brief.owned) {
     reasons.push(`Chosen to go with your ${brief.owned.colour ? `${brief.owned.colour} ` : ""}${brief.owned.garment}.`);
   }

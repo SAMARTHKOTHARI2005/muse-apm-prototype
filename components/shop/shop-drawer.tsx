@@ -2,8 +2,6 @@
 // One side drawer for Muse, the bag and checkout. Muse stays mounted so the conversation survives a trip to the bag.
 import { useEffect, useRef, useState } from "react";
 import { MuseChat } from "@/components/muse/muse-chat";
-import { TryOnSheet } from "@/components/muse/try-on-sheet";
-import type { LookView } from "@/lib/types";
 import { BagView } from "./bag-view";
 import { CheckoutView } from "./checkout-view";
 import { useShop } from "./shop-provider";
@@ -11,7 +9,7 @@ import { useShop } from "./shop-provider";
 export function ShopDrawer() {
   const shop = useShop();
   const { close } = shop;
-  const [tryOn, setTryOn] = useState<LookView | null>(null);
+  const tryOn = shop.tryOn;
   const [mounted, setMounted] = useState(false);
   const panel = useRef<HTMLElement>(null);
   const open = shop.view !== "closed";
@@ -77,12 +75,11 @@ export function ShopDrawer() {
         </nav>
 
         <div className={`min-h-0 flex-1 flex-col ${shop.view === "muse" ? "flex" : "hidden"}`}>
-          <MuseChat onTryOn={setTryOn} />
+          <MuseChat onTryOn={shop.openTryOn} />
         </div>
         {shop.view === "bag" && <BagView />}
         {shop.view === "checkout" && <CheckoutView />}
       </section>
-      {tryOn && <TryOnSheet look={tryOn} onClose={() => setTryOn(null)} />}
     </div>
   );
 }

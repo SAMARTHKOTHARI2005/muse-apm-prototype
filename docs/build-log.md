@@ -43,3 +43,16 @@ Human decisions are marked **Decision (you)**. Fill in the _Your note_ lines in 
 - **Cause:** the source photos themselves stop at the hem (shirts, polos, trousers, blazers) and three shoes lose their heels. Fading hid the cut but also hid the product.
 - **Change:** removed all fades. Images are now square: cropped garments sit flush on the tile's bottom edge, so the crop reads as the photo frame; kurtas and shoes are whole and centred. Replaced the three shoes with cut heels (penny loafer, Chelsea, chukka) with complete photos (court sneakers, canvas plimsolls, strap sandals). Product tiles across the site are square to match.
 - _Your note:_
+
+## 25 Dec — A shoppable store and a stylist that asks about you first
+- **Feedback (you):** products weren't clickable, there were no sizes and no add to cart, and Muse recommended looks without asking about the shopper. Make it feel like Glance AI.
+- **Research:** Glance's onboarding asks for a selfie plus gender, body type and other basics, then fills a personal feed of shoppable looks with try-on. We keep the no-selfie rule (fictional try-on models) and ask for measurements instead.
+- **Built:**
+  - Product pages for all 83 products, prerendered: sizes with stock, add to bag, size guide, details, delivery, "Complete the look" in the shopper's sizes, and similar pieces.
+  - Quick add on every product card, and an "Added to bag" toast.
+  - Muse's four-step style profile: who, measurements, fit and skin tone, and style plus colours to avoid. Sizes come from plain bands, never AI.
+  - Muse's start screen: occasion tiles, what to wear, budget chips and an optional note. Muse then builds looks that are in stock in your sizes.
+  - A "For you" feed with save and skip, plus personal picks on the home page.
+  - One store layout, so the header, bag, Muse and try-on work on every page.
+- **Kept honest:** the profile only nudges colours and filters by size; prices, stock and totals still come from the catalogue. A woman shopping is told plainly that the store is menswear.
+- _Your note:_

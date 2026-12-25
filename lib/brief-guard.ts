@@ -19,6 +19,9 @@ export function isBrief(b: unknown): b is Brief {
     (x.kinds === undefined || (!!x.kinds && typeof x.kinds === "object")) &&
     (x.kindColours === undefined ||
       (!!x.kindColours && typeof x.kindColours === "object" && Object.values(x.kindColours).every(strings))) &&
-    (x.owned === undefined || (!!x.owned && typeof x.owned === "object"))
+    (x.owned === undefined || (!!x.owned && typeof x.owned === "object")) &&
+    (x.palette === undefined || strings(x.palette)) &&
+    (x.sizes === undefined || (!!x.sizes && typeof x.sizes === "object" && Object.values(x.sizes).every((v) => typeof v === "string"))) &&
+    (x.fit === undefined || x.fit === "slim" || x.fit === "regular" || x.fit === "relaxed")
   );
 }

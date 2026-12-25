@@ -61,11 +61,14 @@ export const KEYS = {
   events: "ut.events.v1",
   guardrails: "ut.guardrails.v1",
   studio: "ut.studio.v1",
+  profile: "ut.profile.v1",
+  saved: "ut.saved.v1",
+  skipped: "ut.skipped.v1",
 } as const;
 
 export interface MuseEvent {
   t: number;
-  type: "brief" | "looks_shown" | "swap" | "add_look" | "checkout_started" | "purchase" | "try_on" | "edit_shown";
+  type: "brief" | "looks_shown" | "swap" | "add_look" | "checkout_started" | "purchase" | "try_on" | "edit_shown" | "add_item" | "profile_saved" | "look_saved" | "look_skipped";
   data?: Record<string, unknown>;
 }
 

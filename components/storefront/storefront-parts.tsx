@@ -1,9 +1,13 @@
 "use client";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { ProductCard, productHref } from "@/components/product/product-card";
 import { ProductImage } from "@/components/product/product-image";
 import { useShop } from "@/components/shop/shop-provider";
 import { products } from "@/lib/catalogue";
+import { pickForYou } from "@/lib/feed";
+import { profileLine } from "@/lib/profile";
 import { inr } from "@/lib/explain";
 import type { Product } from "@/lib/types";
 
@@ -17,6 +21,9 @@ export function HeaderActions() {
         className="hidden items-center gap-2 rounded-full border border-ink px-4 py-2 text-[12px] tracking-[0.08em] uppercase transition hover:bg-ink hover:text-paper sm:flex"
       >
         <span className="font-display text-[15px] normal-case tracking-normal">M</span> Style with Muse
+      </button>
+      <button type="button" onClick={shop.editProfile} className="hidden text-[12px] tracking-[0.12em] uppercase hover:opacity-60 md:block">
+        {shop.profile ? (shop.profile.name && shop.profile.forWhom === "me" ? shop.profile.name : "My profile") : "Sign up to style"}
       </button>
       <button type="button" onClick={shop.openBag} className="text-[12px] tracking-[0.12em] uppercase hover:opacity-60">
         Bag ({shop.priced.count})
@@ -81,20 +88,9 @@ export function showCollection(label: string) {
   document.getElementById("collection")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-const SWATCH: Record<string, string> = {
-  white: "#ffffff", ivory: "#f1ead8", beige: "#d9c7a6", tan: "#b9875a", brown: "#5b3a26", black: "#1d1c19", grey: "#9a9a96",
-  charcoal: "#45464a", navy: "#1f2a44", "powder blue": "#a9c2df", indigo: "#2b3a67", sage: "#a4b59a", olive: "#5d6438", green: "#25432f",
-  teal: "#1f4f55", wine: "#6a2234", maroon: "#7a2a2a", rust: "#b0532b", mustard: "#c99a2e", pink: "#d6a1a0", lavender: "#c2b2dc",
-};
-
-export function Swatch({ colour }: { colour: string }) {
-  return <span aria-hidden className="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-ink/15" style={{ background: SWATCH[colour] ?? "#ccc" }} />;
-}
-
-const stockLeft = (p: Product) => p.variants.reduce((n, v) => n + v.stock, 0);
+const FILTER_KEY = "ut.filter";
 
 export function CollectionGrid() {
-  const shop = useShop();
   const [filter, setFilter] = useState(0);
   const [limit, setLimit] = useState(16);
   const shown = useMemo(() => products.filter((p) => p.active && FILTERS[filter].match(p)), [filter]);
@@ -108,6 +104,19 @@ export function CollectionGrid() {
       }
     };
     window.addEventListener(FILTER_EVENT, onFilter);
+    // Arriving from another page's header link.
+    const saved = window.sessionStorage.getItem(FILTER_KEY);
+    if (saved) {
+      window.sessionStorage.removeItem(FILTER_KEY);
+      const t = window.setTimeout(() => {
+        onFilter(new CustomEvent(FILTER_EVENT, { detail: saved }));
+        document.getElementById("collection")?.scrollIntoView({ block: "start" });
+      }, 0);
+      return () => {
+        window.clearTimeout(t);
+        window.removeEventListener(FILTER_EVENT, onFilter);
+      };
+    }
     return () => window.removeEventListener(FILTER_EVENT, onFilter);
   }, []);
 
@@ -134,40 +143,9 @@ export function CollectionGrid() {
         <p className="text-[13px] text-stone tabular-nums">{shown.length} pieces</p>
       </div>
       <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4">
-        {shown.slice(0, limit).map((p, i) => {
-          const left = stockLeft(p);
-          const soldOut = left === 0;
-          return (
-            <article key={p.id} className="group min-w-0">
-              <div className="relative aspect-square overflow-hidden bg-studio">
-                <ProductImage product={p} priority={i < 4} sizes="(max-width: 767px) 46vw, (max-width: 1023px) 31vw, 23vw" className={`transition-transform duration-700 group-hover:scale-[1.03] ${soldOut ? "opacity-60" : ""}`} />
-                <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
-                  {soldOut && <span className="bg-paper px-2 py-1 text-[10px] tracking-[0.12em] uppercase">Sold out</span>}
-                  {!soldOut && left <= 8 && <span className="bg-paper px-2 py-1 text-[10px] tracking-[0.12em] text-alert uppercase">Low stock</span>}
-                </div>
-                {!soldOut && (
-                  <button
-                    type="button"
-                    onClick={() => shop.openMuse(`Build a complete look around the ${p.name}.`)}
-                    className="absolute inset-x-2 bottom-2 translate-y-1 bg-paper/95 px-3 py-2.5 text-[12px] tracking-[0.06em] opacity-0 backdrop-blur transition group-hover:translate-y-0 group-hover:opacity-100 focus-visible:translate-y-0 focus-visible:opacity-100 max-md:translate-y-0 max-md:opacity-100"
-                  >
-                    Style it with Muse →
-                  </button>
-                )}
-              </div>
-              <div className="mt-3 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="truncate text-[14px]">{p.name}</h3>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-stone">
-                    <Swatch colour={p.colour} />
-                    <span className="truncate">{p.fabric ?? p.colour}</span>
-                  </p>
-                </div>
-                <p className="shrink-0 text-[14px] tabular-nums">{inr(p.price)}</p>
-              </div>
-            </article>
-          );
-        })}
+        {shown.slice(0, limit).map((p, i) => (
+          <ProductCard key={p.id} product={p} priority={i < 4} />
+        ))}
       </div>
       {shown.length > limit && (
         <div className="mt-14 flex flex-col items-center gap-3">
@@ -281,27 +259,86 @@ export function FestiveEdit() {
       </div>
       <div className="no-scrollbar -mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
         {items.map((p) => (
-          <button key={p.id} type="button" onClick={() => shop.openMuse(`Build a complete look around the ${p.name}.`)} className="group w-[58vw] shrink-0 snap-start self-start text-left sm:w-auto">
+          <Link key={p.id} href={productHref(p)} className="group w-[58vw] shrink-0 snap-start self-start text-left sm:w-auto">
             <div className="relative aspect-square overflow-hidden bg-studio">
               <ProductImage product={p} sizes="(max-width: 639px) 58vw, 20vw" className="transition-transform duration-700 group-hover:scale-[1.04]" />
             </div>
             <p className="mt-3 truncate text-[14px]">{p.name}</p>
             <p className="text-[13px] tabular-nums text-paper/60">{inr(p.price)}</p>
-          </button>
+          </Link>
         ))}
       </div>
     </div>
   );
 }
 
+/** Home page band: personal picks once there is a profile, an invitation before. */
+export function ForYouBand() {
+  const shop = useShop();
+  const picks = useMemo(() => (shop.profile ? pickForYou(shop.profile, 4) : []), [shop.profile]);
+  return (
+    <section className="border-t border-line px-4 py-14 sm:px-8 sm:py-20">
+      <div className="mx-auto max-w-[1392px]">
+        {shop.profile ? (
+          <>
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="eyebrow text-clay">For you{shop.profile.name ? `, ${shop.profile.name}` : ""}</p>
+                <h2 className="mt-3 font-display text-[40px] leading-none sm:text-[52px]">In your size, in your colours.</h2>
+                <p className="mt-3 text-[13px] text-stone">{profileLine(shop.profile)}</p>
+              </div>
+              <Link href="/for-you" className="border border-ink px-6 py-3.5 text-[12px] tracking-[0.12em] uppercase transition hover:bg-ink hover:text-paper">
+                See your looks feed →
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 lg:grid-cols-4">
+              {picks.map((p) => (
+                <ProductCard key={p.id} product={p} />
+              ))}
+            </div>
+          </>
+        ) : (
+          <div className="grid items-center gap-8 bg-sand/60 px-6 py-10 sm:px-12 lg:grid-cols-[1.4fr_1fr]">
+            <div>
+              <p className="eyebrow text-clay">Your personal feed</p>
+              <h2 className="mt-3 font-display text-[40px] leading-[1] sm:text-[52px]">Looks picked for you, in your size.</h2>
+              <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-graphite">
+                Tell Muse your height, weight, fit, skin tone and style once. Get complete looks for every occasion that are actually in stock in your size.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3 lg:justify-end">
+              <button type="button" onClick={shop.editProfile} className="bg-ink px-7 py-4 text-[12px] tracking-[0.12em] text-paper uppercase transition hover:bg-graphite">
+                Build my style profile
+              </button>
+              <Link href="/for-you" className="border border-ink px-7 py-4 text-[12px] tracking-[0.12em] uppercase transition hover:bg-ink hover:text-paper">
+                How it works
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export function NavLinks() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const go = (label: string) => {
+    if (pathname === "/") return showCollection(label);
+    window.sessionStorage.setItem(FILTER_KEY, label);
+    router.push("/");
+  };
   return (
     <>
       {["Shirts", "Kurtas", "Shoes", "Festive"].map((l) => (
-        <button key={l} type="button" onClick={() => showCollection(l)} className="tracking-[0.12em] uppercase hover:opacity-60">
+        <button key={l} type="button" onClick={() => go(l)} className="tracking-[0.12em] uppercase hover:opacity-60">
           {l}
         </button>
       ))}
+      <Link href="/for-you" className={`tracking-[0.12em] uppercase hover:opacity-60 ${pathname === "/for-you" ? "underline underline-offset-8" : ""}`}>
+        For you
+      </Link>
     </>
   );
 }

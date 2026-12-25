@@ -6,16 +6,12 @@ import { logEvent } from "@/lib/client/local-store";
 import type { AiMeta, Brief, LookView, StyleReply } from "@/lib/types";
 import { BriefChips } from "./brief-chips";
 import { LookCard } from "./look-card";
+import { MuseStart } from "./muse-start";
+import { ProfileSetup } from "./profile-setup";
+import { profileLine } from "@/lib/profile";
 
 type Reply = StyleReply & { ai: AiMeta };
 type Turn = { id: number; role: "user"; text: string; quiet?: boolean } | { id: number; role: "muse"; reply: Reply; looks: LookView[] };
-
-const EXAMPLES = [
-  "A friend's engagement next week. Classy but not too formal, under ₹5,000.",
-  "Office presentation on Monday. Sharp, but I hate looking stiff.",
-  "Something for a sangeet. I like ivory and sage.",
-  "What goes with my white sneakers for a dinner date?",
-];
 
 const STAGES = ["Reading your brief", "Pulling pieces from the collection", "Checking sizes, stock and prices", "Styling your looks"];
 
@@ -66,6 +62,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
           previous: brief,
           shown: lastMuse?.looks.map((l) => l.ids) ?? [],
           edits: shop.edits,
+          profile: shop.profile,
           ...(opts.rebuild ? { rebuild: true, brief: opts.rebuild } : {}),
         }),
       });
@@ -86,13 +83,16 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
   }
 
   // "Style this" on a product card opens Muse with a prompt ready to go.
+  // Without a profile it waits: Muse asks who it is dressing first, then sends it.
+  const ready = !!shop.profile && !shop.editingProfile;
   useEffect(() => {
+    if (!ready) return;
     const prompt = shop.takePendingPrompt();
     if (!prompt) return;
     const t = window.setTimeout(() => void send(prompt), 0);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shop.pendingPrompt]);
+  }, [shop.pendingPrompt, ready]);
 
   const updateLook = (turnId: number, index: number, look: LookView, swapped: { from: string; to: string }) => {
     setTurns((ts) => ts.map((t) => (t.id === turnId && t.role === "muse" ? { ...t, looks: t.looks.map((l, i) => (i === index ? look : l)) } : t)));
@@ -114,36 +114,35 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
       </div>
     );
 
+  if (!ready) return <ProfileSetup />;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {turns.length > 0 && shop.profile && (
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-2 text-[12px] sm:px-7">
+          <span className="truncate text-stone">For {shop.profile.name || (shop.profile.forWhom === "me" ? "you" : "them")} · {profileLine(shop.profile)}</span>
+          <span className="flex shrink-0 gap-3">
+            <button type="button" onClick={shop.editProfile} className="text-clay underline-offset-4 hover:underline">
+              Edit
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setTurns([]);
+                setBrief(null);
+                setError(null);
+              }}
+              className="underline-offset-4 hover:underline disabled:opacity-40"
+            >
+              New brief
+            </button>
+          </span>
+        </div>
+      )}
       <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto px-5 pb-6 sm:px-7">
         {turns.length === 0 ? (
-          <div className="animate-fade pt-8">
-            <p className="eyebrow text-clay">Personal styling</p>
-            <h3 className="mt-3 font-display text-[44px] leading-[1.02]">What are we dressing for?</h3>
-            <p className="mt-3 max-w-md text-[15px] leading-relaxed text-graphite">
-              Tell me the occasion, how you like to dress and what you want to spend. I&apos;ll put together complete looks from Urban
-              Theory&apos;s collection.
-            </p>
-            <div className="mt-7 grid gap-2">
-              {EXAMPLES.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  onClick={() => send(e)}
-                  className="group flex items-center justify-between gap-4 border border-line bg-white/60 px-4 py-3.5 text-left text-[14px] leading-snug transition hover:border-ink hover:bg-white"
-                >
-                  <span>“{e}”</span>
-                  <span aria-hidden className="text-stone transition group-hover:translate-x-0.5 group-hover:text-ink">
-                    →
-                  </span>
-                </button>
-              ))}
-            </div>
-            <p className="mt-6 text-[12px] leading-relaxed text-stone">
-              Muse only suggests pieces Urban Theory has in stock. Prices, sizes and totals come straight from the catalogue.
-            </p>
-          </div>
+          <MuseStart onSend={(m) => void send(m)} />
         ) : (
           <div className="space-y-6 pt-6">
             {turns.map((turn) =>
@@ -218,7 +217,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
             }}
             rows={1}
             maxLength={500}
-            placeholder={turns.length ? "Refine: “more relaxed”, “swap the shoes”, “no black”…" : "Describe the occasion, your style and budget…"}
+            placeholder={turns.length ? "Refine: “more relaxed”, “cheaper”, “no black”…" : "Or say it your way: “cousin’s sangeet, kurta under ₹4,000”"}
             aria-label="Message Muse"
             className="max-h-32 min-h-[28px] flex-1 resize-none bg-transparent py-1.5 text-[15px] outline-none placeholder:text-stone/70"
           />

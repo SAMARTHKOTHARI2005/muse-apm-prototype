@@ -9,9 +9,9 @@ import type { Brief, LookView, Product } from "@/lib/types";
 
 const PREFERRED = ["M", "32", "9", "OS"];
 
-function defaultSku(p: Product): string | null {
+function defaultSku(p: Product, mine?: string): string | null {
   const inStock = p.variants.filter((v) => v.stock > 0);
-  return (inStock.find((v) => PREFERRED.includes(v.size)) ?? inStock[0])?.sku ?? null;
+  return (inStock.find((v) => v.size === mine) ?? inStock.find((v) => PREFERRED.includes(v.size)) ?? inStock[0])?.sku ?? null;
 }
 
 
@@ -73,7 +73,7 @@ export function LookCard({
     setSwapping(null);
   };
 
-  const chosen = items.map((p) => (p.id in sizes ? sizes[p.id] : defaultSku(p)));
+  const chosen = items.map((p) => (p.id in sizes ? sizes[p.id] : defaultSku(p, brief.sizes?.[p.slot])));
 
   return (
     <article className="animate-rise overflow-hidden rounded-[2px] border border-line bg-white" style={{ animationDelay: `${index * 90}ms` }}>

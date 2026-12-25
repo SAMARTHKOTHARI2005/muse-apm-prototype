@@ -4,11 +4,13 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { addSkus as addToLines, priceCart, setQty as setLineQty, type CartLine } from "@/lib/cart";
 import { KEYS, logEvent, useLocal } from "@/lib/client/local-store";
 import { basketEditSavings } from "@/lib/edits";
-import type { Edit } from "@/lib/types";
+import type { StyleProfile } from "@/lib/profile";
+import type { Edit, LookView } from "@/lib/types";
 
 const NO_LINES: CartLine[] = [];
 const NO_EDITS: Edit[] = [];
 const NO_GUARDS = { paused: false };
+const NO_PROFILE: StyleProfile | null = null;
 
 type View = "closed" | "muse" | "bag" | "checkout";
 
@@ -29,6 +31,17 @@ interface Shop {
   /** The merchant paused Muse in Studio. */
   paused: boolean;
   priced: ReturnType<typeof priceCart> & { savings: ReturnType<typeof basketEditSavings>; payable: number };
+  /** Who Muse is dressing. Null until the shopper builds a profile. */
+  profile: StyleProfile | null;
+  saveProfile: (p: StyleProfile | null) => void;
+  /** Muse opens on the profile form, e.g. from "Edit profile". */
+  editingProfile: boolean;
+  editProfile: () => void;
+  doneEditingProfile: () => void;
+  toast: { id: number; text: string } | null;
+  notify: (text: string) => void;
+  tryOn: LookView | null;
+  openTryOn: (look: LookView | null) => void;
 }
 
 const ShopContext = createContext<Shop | null>(null);
@@ -41,6 +54,11 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const edits = useMemo(() => allEdits.filter((e) => e.active), [allEdits]);
   const [guards] = useLocal(KEYS.guardrails, NO_GUARDS);
   const paused = !!guards.paused;
+  const [profile, setProfile] = useLocal<StyleProfile | null>(KEYS.profile, NO_PROFILE);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+  const [tryOn, openTryOn] = useState<LookView | null>(null);
+  const notify = useCallback((text: string) => setToast({ id: Date.now(), text }), []);
 
   const add = useCallback(
     (skus: string[]) => {
@@ -87,8 +105,23 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       edits,
       paused,
       priced,
+      profile,
+      saveProfile: (p) => {
+        setProfile(p);
+        if (p) logEvent("profile_saved", { fit: p.fit, styles: p.styles });
+      },
+      editingProfile,
+      editProfile: () => {
+        setEditingProfile(true);
+        setView("muse");
+      },
+      doneEditingProfile: () => setEditingProfile(false),
+      toast,
+      notify,
+      tryOn,
+      openTryOn,
     }),
-    [view, pendingPrompt, lines, add, setLines, edits, paused, priced, openMuse, openBag, close],
+    [view, pendingPrompt, lines, add, setLines, edits, paused, priced, openMuse, openBag, close, profile, setProfile, editingProfile, toast, notify, tryOn],
   );
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
