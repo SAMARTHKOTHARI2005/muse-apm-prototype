@@ -7,6 +7,7 @@ import { LookCard } from "@/components/muse/look-card";
 import { useStore } from "@/components/shop/store-context";
 import { useShop } from "@/components/shop/shop-provider";
 import { getProduct } from "@/lib/catalogue";
+import { recommendableWith } from "@/lib/merchants/settings";
 import { readLocal, useLocal, writeLocal } from "@/lib/client/local-store";
 import { explainLook, inr } from "@/lib/explain";
 import { OCCASIONS } from "@/lib/occasions";
@@ -265,7 +266,7 @@ export function CompleteTheLook({ id }: { id: string }) {
   }, [p, shop.profile, merchant]);
 
   const initial = useMemo<LookView | null>(() => {
-    const pool = merchant.products.filter((x) => x.slot !== p.slot || x.id === p.id);
+    const pool = recommendableWith(merchant, p).filter((x) => x.slot !== p.slot || x.id === p.id);
     const outfit = buildOutfits(brief, pool).outfits[0];
     if (!outfit) return null;
     return { ids: outfit.items.map((i) => i.id), title: "Complete the look", note: explainLook(outfit.items, brief).join(" ") };

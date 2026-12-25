@@ -45,9 +45,13 @@ export interface Merchant {
   /** Overrides for the design tokens in globals.css. Empty means the defaults. */
   theme: Record<string, string>;
   products: Product[];
+  /** Product IDs the merchant told Muse not to recommend. Set in Muse Studio. */
+  excluded?: string[];
 
   /** What Muse shows before the first message. */
   muse: {
+    /** A line from the merchant above Muse's first question. */
+    greeting?: string;
     occasions: { id: Occasion; label: string; phrase: string; pic: string }[];
     wear: { label: string; phrase: string }[];
     stylePics: Partial<Record<Style, string>>;
@@ -73,7 +77,12 @@ export interface Merchant {
   };
 
   /** Shapes the synthetic sessions in Muse Studio. */
-  demo: { budgetScale: number; weights?: Partial<Record<Occasion, number>> };
+  demo: {
+    budgetScale: number;
+    weights?: Partial<Record<Occasion, number>>;
+    /** Inputs for the simulated A/B test: daily visitors per side, and what each side truly does. */
+    test: { visitors: number; rate: [number, number]; order: [number, number]; returns: [number, number] };
+  };
 }
 
 export const onShelf = (p: Product, s: Shelf): boolean =>

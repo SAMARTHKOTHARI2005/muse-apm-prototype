@@ -13,6 +13,7 @@ import { useLocal } from "@/lib/client/local-store";
 import { inr, lookTitle } from "@/lib/explain";
 import { lookKey } from "@/lib/feed";
 import { SLOT_ORDER } from "@/lib/garments";
+import { recommendableWith } from "@/lib/merchants/settings";
 import { onShelf, type Merchant } from "@/lib/merchants";
 import { buildOutfits, inSize } from "@/lib/outfits";
 import { applyProfile, BLANK_PROFILE, recommendSizes, sizeLine, type StyleProfile } from "@/lib/profile";
@@ -93,7 +94,7 @@ export function DressingRoom() {
   const finish = () => {
     const lead = items.find((p) => p.slot === "top") ?? items[0];
     if (!lead) return shop.openMuse();
-    const looks = buildOutfits(applyProfile(briefAround(lead), person, merchant.sizing), products).outfits.map((o) => o.items.map((p) => p.id));
+    const looks = buildOutfits(applyProfile(briefAround(lead), person, merchant.sizing), recommendableWith(merchant, lead)).outfits.map((o) => o.items.map((p) => p.id));
     const next = looks.find((ids) => lookKey(ids) !== lookKey(wearing));
     if (next) wear(next);
     else shop.notify("Nothing else in your size suits this piece right now.");

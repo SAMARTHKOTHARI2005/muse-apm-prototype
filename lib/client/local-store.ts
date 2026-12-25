@@ -71,7 +71,7 @@ export const KEYS = {
 
 export interface MuseEvent {
   t: number;
-  type: "brief" | "looks_shown" | "swap" | "add_look" | "checkout_started" | "purchase" | "try_on" | "edit_shown" | "add_item" | "profile_saved" | "look_saved" | "look_skipped";
+  type: "brief" | "looks_shown" | "swap" | "add_look" | "checkout_started" | "purchase" | "try_on" | "edit_shown" | "add_item" | "profile_saved" | "look_saved" | "look_skipped" | "widget_loaded";
   data?: Record<string, unknown>;
 }
 

@@ -16,6 +16,7 @@ npm run dev
 
 - Storefront: http://localhost:3000
 - Muse Studio (merchant): http://localhost:3000/studio
+- Muse on a plain outside page: http://localhost:3000/demo-site.html?merchant=urban-theory
 
 Optional AI (free tier works). Create `.env.local`:
 
@@ -38,7 +39,8 @@ Muse is the platform; stores are data. Two fictional merchants run on the same c
 | Address | `/` | `/store/tansen-row` |
 | Sells | Everyday menswear, 83 pieces | Occasion wear, 29 pieces, no shirts |
 | Sizes | S to XXL, waist 30 to 38 | Chest 36 to 46, trousers S to XL |
-| Muse Studio | `/studio` | `/studio/tansen-row` |
+| Muse Studio | `/studio/urban-theory` | `/studio/tansen-row` |
+| On an outside website | `/demo-site.html?merchant=urban-theory` | `/demo-site.html?merchant=tansen-row` |
 
 **To add a merchant:** write a settings file in `lib/merchants/` (name, voice, look, size chart, delivery, discount cap, starter content), add its products in `data/merchants/<id>/`, and list it in `lib/merchants/index.ts`. Its store, Muse, dressing room and Studio then exist. `tests/merchants.test.ts` checks the setup is complete and that Muse's code names no merchant.
 
@@ -68,6 +70,28 @@ Models: `gemini-3.5-flash-lite` first, `gemini-3.1-flash-lite` as backup. The ba
 - `lib/figure.ts` turns measurements into body proportions and maps each garment onto them (tested). `components/avatar/draw.ts` draws it on a canvas, one photo row at a time, with the neck inside the collar and jackets over tops.
 - It is a **style preview, not a fit prediction or a photo of the shopper**, and says so wherever it appears. Measurements and figure settings stay in the browser.
 - `swift scripts/lift-garments.swift assets/source-images-4x assets/avatar-masks` cuts garments out with macOS's built-in subject lifting (on this Mac, nothing is uploaded). `node scripts/build-avatar.cjs` repairs clipped sleeves, measures collars, cuffs and hems, and writes the transparent garments.
+
+## Muse Studio
+
+The merchant's side, at `/studio/<merchant>`. Every page works from the same load of data, so its numbers always agree.
+
+| Page | What it does |
+|---|---|
+| Overview | Requests, how many got a look, the path to an order, what to do next, setup progress |
+| Demand | Lost looks with a suggested set or a gap to fill; occasions, budgets and colours against the range |
+| Sets | Approved sets, pause and remove, and why a set isn't running |
+| Catalogue | Missing details, occasion and size coverage, never-suggested pieces, and a CSV checker that replays this week's lost shoppers against the new products |
+| Experiment | The store with Muse against the store without: revenue per visitor, 95% intervals, sample size, profit after Muse's price |
+| Brand and rules | Voice, greeting, accent colour (contrast checked), discount limit, products to leave out, pause |
+| Install | The one-line script, a test page, and whether it has loaded anywhere |
+
+**What is real and what isn't.** The 360 requests are made up. Whether Muse could serve each one is worked out from the real demo catalogue. Bags, orders, revenue and the experiment's visitors are simulated and labelled so on the page. The statistics are the standard ones and are tested. The experiment's assumed effect sits in each merchant's settings file (`demo.test`); it is not a forecast.
+
+**Settings** (`lib/merchants/settings.ts`) apply on top of the merchant's file in the store, the widget and the server. In this prototype they are kept in the browser and checked again by the server. With accounts, they would be stored on the server.
+
+**The widget.** `public/muse.js` adds a button and opens `/embed/<merchant>` in a frame. The two sides talk only through messages, and the page hears `muse:bag` when the bag changes. A production version would check the page against the merchant's registered websites.
+
+**Not built:** publishing an uploaded catalogue to the live store, and automatic sync with Shopify, WooCommerce or Magento.
 
 ## Catalogue and photos
 
@@ -107,7 +131,8 @@ npm run build
 | Words about each look | `lib/ai/notes.ts` | AI, no numbers allowed, checked |
 | Bag, totals, set savings | `lib/cart.ts`, `lib/edits.ts` | Code |
 | Lost looks: replay briefs, find unmet demand, draft a set | `lib/studio/opportunities.ts` | Code |
-| Name and explain the opportunity to the merchant | `lib/ai/merchant-words.ts` | AI, no numbers allowed |
+| Name and explain the opportunity to the merchant | `lib/ai/merchant-words.ts` | AI, no numbers allowed; code supplies the reason shoppers were lost |
+| Studio analytics, experiment, CSV checks | `lib/studio/` | Code |
 | Try-on on a fictional demo model | `lib/try-on.ts` | AI image model, cached to `public/try-on/` |
 
 The merchant loop: shopper briefs → replay through the engine → groups Muse couldn't serve →

@@ -101,3 +101,13 @@ Human decisions are marked **Decision (you)**. Fill in the _Your note_ lines in 
 - **Kept apart:** the server drops another merchant's products however they arrive, and tests cover each route in. A test fails if any store's name or product ID appears in Muse's code.
 - **Improved for both along the way:** a named jacket and its cloth ("add a velvet jacket") are honoured even over a traditional look.
 - _Your note:_
+
+## 25 Dec — Muse Studio (step 4)
+- **Goal:** a merchant dashboard with nothing decorative: every number calculated, every setting changing the live store.
+- **Built:** seven pages (overview, demand, sets, catalogue, experiment, brand and rules, install) for both stores. The unused menu items are gone.
+- **Settings are live:** voice, greeting, accent, discount limit, products to leave out and pause all reach the store, the widget and the server, which checks them again. Lowering the discount limit stops a set that is over it and says why.
+- **Install is real:** one script tag puts Muse on a plain HTML page that shares no code with the stores, and tells that page when the bag changes.
+- **Kept honest:** simulated figures say so where they appear. The first simulated experiment showed a 40% revenue lift, which nobody should believe, so the assumed effect was cut and the test lengthened. The small store correctly reads "too early to say".
+- **AI mistake caught:** Gemini told a merchant their stock was "too heavy or formal". It had made that up. Code now gives it the calculated reason (price, or nothing to sell) and it may not give another.
+- **Also fixed:** follow-up messages were counted as new shoppers, and Muse's first screen opened slightly scrolled down.
+- _Your note:_

@@ -39,6 +39,7 @@ export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
         </button>
       </div>
 
+      {merchant.muse.greeting && <p className="mt-7 -mb-4 text-[15px] text-graphite">{merchant.muse.greeting}</p>}
       <h3 className="mt-7 font-display text-[40px] leading-[1.02]">
         {profile.name && !them ? `${profile.name}, what` : "What"} are we dressing {them ? "them" : "you"} for?
       </h3>

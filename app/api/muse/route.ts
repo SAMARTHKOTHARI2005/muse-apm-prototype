@@ -4,10 +4,11 @@ import { answerQuestion, fallbackWords, writeLookWords } from "@/lib/ai/notes";
 import { interpret } from "@/lib/ai/stylist";
 import { isBrief } from "@/lib/brief-guard";
 import { getProduct, sells } from "@/lib/catalogue";
-import { editForBrief, editItems, editPrice, parseEdits } from "@/lib/edits";
+import { editForBrief, editItems, editPrice, parseEdits, runningEdits } from "@/lib/edits";
 import { explainLook, inr } from "@/lib/explain";
 import { tradition } from "@/lib/garments";
 import { merchantById } from "@/lib/merchants";
+import { parseSettings, recommendable, withSettings } from "@/lib/merchants/settings";
 import { buildOutfits, validateOutfit } from "@/lib/outfits";
 import { applyProfile, parseProfile, recommendSizes, sizeLine } from "@/lib/profile";
 import { askReply, factAnswer, lookReply, stretchReply, whatChanged } from "@/lib/replies";
@@ -33,8 +34,9 @@ export async function POST(request: Request): Promise<Response> {
   const message = typeof body?.message === "string" ? body.message.trim().slice(0, 500) : "";
   if (!message) return Response.json({ error: "Send a message" }, { status: 400 });
   // Every turn belongs to one merchant. Products from anyone else's catalogue are dropped before anything reads them.
-  const merchant = merchantById(body.merchant);
-  if (!merchant) return Response.json({ error: "Unknown merchant" }, { status: 400 });
+  const found = merchantById(body.merchant);
+  if (!found) return Response.json({ error: "Unknown merchant" }, { status: 400 });
+  const merchant = withSettings(found, parseSettings(body.settings, found));
   const ours = (id: unknown): id is string => sells(merchant, id);
 
   const looks: string[][] = Array.isArray(body.shown)
@@ -48,7 +50,7 @@ export async function POST(request: Request): Promise<Response> {
     focus: Number.isInteger(body.focus) && body.focus >= 0 && body.focus < looks.length ? body.focus : 0,
     viewing: ours(body.viewing) ? getProduct(body.viewing)! : null,
   };
-  const edits = parseEdits(body.edits).filter((e) => e.productIds.every(ours));
+  const edits = runningEdits(parseEdits(body.edits, merchant.discountCap), merchant).filter((e) => e.productIds.every(ours));
   const profile = parseProfile(body.profile);
   const meta: AiMeta = { provider: "rules", notes: "rules", ms: 0 };
   const send = (reply: StyleReply) => Response.json({ ...reply, ai: { ...meta, ms: Date.now() - started } });
@@ -100,7 +102,7 @@ export async function POST(request: Request): Promise<Response> {
 
   // 3. Code builds and checks the looks. The profile adds sizes that must be in stock, a colour nudge, fit and taste.
   const brief = applyProfile(plan.brief, profile, merchant.sizing);
-  const result = buildOutfits(brief, merchant.products, plan.options);
+  const result = buildOutfits(brief, recommendable(merchant), plan.options);
   let built: Product[][] = result.outfits.filter((o) => validateOutfit(o, brief).length === 0).map((o) => o.items);
 
   // 4. A merchant-approved set that fits this brief leads, unless they are adjusting a look they already have.

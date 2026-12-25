@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A plain website with Muse installed</title>
+    <style>
+      body { margin: 0; font: 16px/1.6 Georgia, serif; color: #1a1a1a; background: #fff; }
+      header { display: flex; justify-content: space-between; padding: 20px 6vw; border-bottom: 1px solid #ddd; }
+      main { max-width: 640px; padding: 9vh 6vw 160px; }
+      h1 { font-size: clamp(32px, 6vw, 52px); line-height: 1.1; font-weight: 400; margin: 0 0 24px; }
+      pre { overflow-x: auto; padding: 16px; background: #f4f4f4; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>Your website</strong>
+      <span role="status">Bag (<span id="count">0</span>)</span>
+    </header>
+    <main>
+      <h1>This page knows nothing about Muse</h1>
+      <p>It is one plain HTML file, standing in for a merchant's existing website. It shares no code, styles or framework with the demo stores.</p>
+      <p>The button in the corner comes from this line:</p>
+      <pre id="line"></pre>
+      <p>Add a look to the bag in Muse, and the count at the top of this page follows.</p>
+      <noscript>Muse needs JavaScript.</noscript>
+    </main>
+    <script>
+      // The store is chosen in the address so one test page serves every merchant. A real page would hold the line as it is.
+      var tag = document.createElement("script");
+      tag.async = true;
+      tag.src = location.origin + "/muse.js";
+      tag.dataset.merchant = new URLSearchParams(location.search).get("merchant") || "";
+      document.getElementById("line").textContent = tag.outerHTML;
+      document.body.append(tag);
+      window.addEventListener("muse:bag", function (event) {
+        document.getElementById("count").textContent = event.detail.items.reduce(function (n, i) { return n + i.qty; }, 0);
+      });
+    </script>
+  </body>
+</html>

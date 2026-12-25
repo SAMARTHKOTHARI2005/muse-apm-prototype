@@ -104,5 +104,5 @@ export const tansenRow: Merchant = {
     searches: ["Kurta", "Velvet", "Juttis", "Ivory", "Pyjama"],
     searchHint: "Search kurtas, velvet, juttis…",
   },
-  demo: { budgetScale: 3, weights: { festive: 40, engagement: 44, office: 6, date: 6, casual: 4 } },
+  demo: { budgetScale: 3, weights: { festive: 40, engagement: 44, office: 6, date: 6, casual: 4 }, test: { visitors: 260, rate: [0.011, 0.0122], order: [11200, 11900], returns: [0.08, 0.079] } },
 };

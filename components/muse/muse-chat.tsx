@@ -22,7 +22,7 @@ const STAGES = ["Reading your brief", "Pulling pieces from the collection", "Che
 let nextId = 1;
 
 export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
-  const { merchant, log } = useStore();
+  const { merchant, log, settings } = useStore();
   const shop = useShop();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [brief, setBrief] = useState<Brief | null>(null);
@@ -55,7 +55,8 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
     if (!el) return;
     const all = el.querySelectorAll<HTMLElement>("[data-turn]");
     const last = all[all.length - 1];
-    if (!busy && last?.dataset.turn === "muse") el.scrollTo({ top: last.offsetTop - 16, behavior: "smooth" });
+    if (!last) el.scrollTo({ top: 0 }); // the opening questions start at the top
+    else if (!busy && last.dataset.turn === "muse") el.scrollTo({ top: last.offsetTop - 16, behavior: "smooth" });
     else el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [turns.length, busy]);
 
@@ -79,6 +80,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           merchant: merchant.id,
+          settings,
           message,
           previous: brief,
           shown: lastLooks?.looks.map((l) => l.ids) ?? [],
@@ -97,7 +99,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
       const looks = reply.kind === "looks" ? reply.looks : [];
       if (looks.length) setFocus(0);
       setTurns((t) => [...t, { id: nextId++, role: "muse", reply, looks }]);
-      if (!opts.rebuild) log("brief", { text: message, occasion: "brief" in reply ? reply.brief.occasion : null, budget: "brief" in reply ? reply.brief.budget : null, ai: reply.ai.provider });
+      if (!opts.rebuild) log("brief", { text: message, occasion: "brief" in reply ? reply.brief.occasion : null, budget: "brief" in reply ? reply.brief.budget : null, ai: reply.ai.provider, start: turns.length === 0 });
       if (looks.length) log("looks_shown", { looks: looks.map((l) => l.ids), budget: "brief" in reply ? reply.brief.budget : null });
       const edit = looks.find((l) => l.edit)?.edit;
       if (edit) log("edit_shown", { editId: edit.id });

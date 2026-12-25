@@ -3,14 +3,13 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { addSkus as addToLines, priceCart, setQty as setLineQty, type CartLine } from "@/lib/cart";
 import { useLocal } from "@/lib/client/local-store";
-import { basketEditSavings } from "@/lib/edits";
+import { basketEditSavings, runningEdits } from "@/lib/edits";
 import type { StyleProfile } from "@/lib/profile";
 import type { Edit, LookView } from "@/lib/types";
 import { useStore } from "./store-context";
 
 const NO_LINES: CartLine[] = [];
 const NO_EDITS: Edit[] = [];
-const NO_GUARDS = { paused: false };
 const NO_PROFILE: StyleProfile | null = null;
 const NO_IDS: string[] = [];
 
@@ -56,14 +55,13 @@ interface Shop {
 const ShopContext = createContext<Shop | null>(null);
 
 export function ShopProvider({ children }: { children: ReactNode }) {
-  const { keys, log } = useStore();
+  const { merchant, keys, log, settings } = useStore();
   const [view, setView] = useState<View>("closed");
   const [pendingPrompt, setPending] = useState<{ text: string; anchor?: string } | null>(null);
   const [lines, setLines] = useLocal<CartLine[]>(keys.bag, NO_LINES);
   const [allEdits] = useLocal<Edit[]>(keys.edits, NO_EDITS);
-  const edits = useMemo(() => allEdits.filter((e) => e.active), [allEdits]);
-  const [guards] = useLocal(keys.guardrails, NO_GUARDS);
-  const paused = !!guards.paused;
+  const edits = useMemo(() => runningEdits(allEdits, merchant), [allEdits, merchant]);
+  const paused = settings.paused;
   const [profile, setProfile] = useLocal<StyleProfile | null>(keys.profile, NO_PROFILE);
   const [editingProfile, setEditingProfile] = useState(false);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);

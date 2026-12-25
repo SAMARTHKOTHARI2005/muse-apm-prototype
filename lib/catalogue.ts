@@ -14,7 +14,7 @@ export const getProduct = (id: string): Product | undefined => byId.get(id)?.pro
 export const merchantOf = (productId: string): Merchant | undefined => byId.get(productId)?.merchant;
 
 /** True when this merchant sells the product. Everything arriving from a browser goes through this. */
-export const sells = (merchant: Merchant, productId: unknown): productId is string => typeof productId === "string" && byId.get(productId)?.merchant === merchant;
+export const sells = (merchant: Merchant, productId: unknown): productId is string => typeof productId === "string" && byId.get(productId)?.merchant.id === merchant.id;
 
 export function isAvailable(p: Product): boolean {
   return p.active && p.variants.some((v) => v.stock > 0);

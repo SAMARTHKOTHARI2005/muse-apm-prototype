@@ -314,7 +314,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             </li>
           </ul>
           <Link
-            href={merchant.base ? `/studio/${merchant.id}` : "/studio"}
+            href={`/studio/${merchant.id}`}
             onClick={onClose}
             className="mt-8 block text-[13px] text-stone underline underline-offset-4"
           >

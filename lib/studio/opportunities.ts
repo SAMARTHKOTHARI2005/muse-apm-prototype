@@ -1,6 +1,7 @@
 // Lost looks: replay every recorded brief through the real outfit engine, find the demand Muse
 // could not serve, and work out an action the merchant can approve. All numbers here are code.
 import { inr } from "@/lib/explain";
+import { recommendable } from "@/lib/merchants/settings";
 import type { Merchant } from "@/lib/merchants/types";
 import { OCCASIONS } from "@/lib/occasions";
 import { buildOutfits } from "@/lib/outfits";
@@ -11,6 +12,7 @@ export interface Replayed {
   session: DemoSession;
   served: number; // looks Muse could build within budget
   bestTotal: number | null; // price of the top look it showed
+  looks: string[][];
 }
 
 export interface Proposal {
@@ -59,8 +61,8 @@ function bandsFor(m: Merchant): [number, string][] {
 
 export function replay(sessions: DemoSession[], merchant: Merchant): Replayed[] {
   return sessions.map((session) => {
-    const r = buildOutfits(session.brief, merchant.products);
-    return { session, served: r.outfits.length, bestTotal: r.outfits[0]?.total ?? null };
+    const r = buildOutfits(session.brief, recommendable(merchant));
+    return { session, served: r.outfits.length, bestTotal: r.outfits[0]?.total ?? null, looks: r.outfits.map((o) => o.items.map((p) => p.id)) };
   });
 }
 
@@ -75,7 +77,7 @@ const median = (xs: number[]) => {
  */
 function proposeFor(brief: Brief, lostBudgets: number[], merchant: Merchant): Proposal | GapProposal {
   for (const target of [...new Set(lostBudgets)].sort((a, b) => a - b)) {
-    const look = buildOutfits({ ...brief, budget: Math.floor(target / (1 - merchant.discountCap / 100)) }, merchant.products).outfits[0];
+    const look = buildOutfits({ ...brief, budget: Math.floor(target / (1 - merchant.discountCap / 100)) }, recommendable(merchant)).outfits[0];
     if (!look) continue;
     const discountPct = Math.min(merchant.discountCap, Math.max(0, Math.ceil(((look.total - target) / look.total) * 100)));
     const price = Math.round(look.total * (1 - discountPct / 100));
@@ -88,7 +90,7 @@ function proposeFor(brief: Brief, lostBudgets: number[], merchant: Merchant): Pr
       covers: lostBudgets.filter((b) => b >= price).length,
     };
   }
-  const all = buildOutfits({ ...brief, budget: null }, merchant.products).outfits;
+  const all = buildOutfits({ ...brief, budget: null }, recommendable(merchant)).outfits;
   return { kind: "gap", cheapest: all.length ? Math.min(...all.map((o) => o.total)) : null, medianBudget: median(lostBudgets) };
 }
 
@@ -136,14 +138,25 @@ export function findOpportunities(replayed: Replayed[], merchant: Merchant, limi
     .slice(0, limit);
 }
 
+/** A fixed roll from 0 to 999 per session, so simulated steps never change between visits. */
+export const dice = (id: string) => {
+  let h = 2166136261;
+  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  return ((h ^ (h >>> 13)) >>> 0) % 1000;
+};
+/** Simulated: out of 1,000 sessions that got a look, how many go this far. Each step contains the next. */
+export const ADDED = 260;
+export const CHECKED_OUT = 145;
+export const ORDERED = 95;
+
 /** Illustrative funnel numbers. Purchases are simulated with a fixed seed for served sessions only. */
 export function stats(replayed: Replayed[]): StudioStats {
   let orders = 0;
   let revenue = 0;
   for (const r of replayed) {
     if (!r.served || r.bestTotal === null) continue;
-    const h = [...r.session.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 1000, 7);
-    if (h < 230) {
+    if (dice(r.session.id) < ORDERED) {
       orders++;
       revenue += r.bestTotal;
     }

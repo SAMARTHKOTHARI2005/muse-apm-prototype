@@ -100,5 +100,5 @@ export const urbanTheory: Merchant = {
     searches: ["Kurta", "White sneakers", "Blazer", "Linen shirt", "Chinos", "Loafers"],
     searchHint: "Search kurtas, white sneakers, linen…",
   },
-  demo: { budgetScale: 1 },
+  demo: { budgetScale: 1, test: { visitors: 1450, rate: [0.021, 0.0232], order: [2650, 2790], returns: [0.14, 0.135] } },
 };

@@ -1,12 +1,13 @@
 // Edits: merchant-approved sets of pieces sold together. Prices and eligibility are plain code.
 import { getProduct, isAvailable, merchantOf } from "./catalogue";
 import { isKind } from "./garments";
+import type { Merchant } from "./merchants/types";
 import { OCCASIONS } from "./occasions";
 import { inSize, suitsDirection } from "./outfits";
 import type { Brief, Edit, Product } from "./types";
 
-/** The merchant's guardrail: Muse may never propose or apply more than this off a set. */
-export const discountCap = (productIds: string[]): number => merchantOf(productIds[0])?.discountCap ?? 0;
+/** The merchant's own cap from their settings file, when no Studio setting is passed in. */
+const defaultCap = (edit: Edit): number => merchantOf(edit.productIds[0])?.discountCap ?? 0;
 
 export function editItems(edit: Edit): Product[] {
   return edit.productIds.map((id) => getProduct(id)).filter((p): p is Product => !!p);
@@ -21,12 +22,12 @@ export function editPrice(edit: Edit): number {
 }
 
 /** Why an Edit can't be used. Empty means it is valid. */
-export function editProblems(edit: Edit): string[] {
+export function editProblems(edit: Edit, cap = defaultCap(edit)): string[] {
   const problems: string[] = [];
   if (!edit.name.trim()) problems.push("needs a name");
   if (!Object.hasOwn(OCCASIONS, edit.occasion)) problems.push("unknown occasion");
-  if (!Number.isInteger(edit.discountPct) || edit.discountPct < 0 || edit.discountPct > discountCap(edit.productIds))
-    problems.push(`discount must be a whole number from 0 to ${discountCap(edit.productIds)}%`);
+  if (!Number.isInteger(edit.discountPct) || edit.discountPct < 0 || edit.discountPct > cap)
+    problems.push(`discount must be a whole number from 0 to ${cap}%`);
   if (edit.productIds.length < 2) problems.push("needs at least two pieces");
   for (const id of edit.productIds) {
     const p = getProduct(id);
@@ -39,8 +40,18 @@ export function editProblems(edit: Edit): string[] {
   return problems;
 }
 
+/** Why an approved set isn't being offered right now, given the merchant's current settings. Empty means it can run. */
+export function editBlocks(edit: Edit, merchant: Merchant): string[] {
+  const out = edit.productIds.filter((id) => merchant.excluded?.includes(id)).map((id) => `${getProduct(id)?.name ?? id} is excluded in your rules`);
+  if (edit.discountPct > merchant.discountCap) out.unshift(`Its ${edit.discountPct}% discount is over your ${merchant.discountCap}% limit`);
+  return [...editProblems(edit, Math.max(merchant.discountCap, edit.discountPct)), ...out];
+}
+
+/** The sets shoppers can see and get a discount from. */
+export const runningEdits = (edits: Edit[], merchant: Merchant): Edit[] => edits.filter((e) => e.active && editBlocks(e, merchant).length === 0);
+
 /** Edits arrive from the browser, so check their shape before trusting any field. */
-export function parseEdits(value: unknown): Edit[] {
+export function parseEdits(value: unknown, cap?: number): Edit[] {
   if (!Array.isArray(value)) return [];
   return value.slice(0, 20).flatMap((e) => {
     if (!e || typeof e !== "object") return [];
@@ -53,7 +64,7 @@ export function parseEdits(value: unknown): Edit[] {
       discountPct: Number(x.discountPct),
       active: x.active === true,
     };
-    return edit.id && edit.active && editProblems(edit).length === 0 ? [edit] : [];
+    return edit.id && edit.active && editProblems(edit, cap).length === 0 ? [edit] : [];
   });
 }
 

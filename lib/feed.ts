@@ -1,5 +1,6 @@
 // The "For you" feed: looks built for one shopper across occasions, by the same rules Muse uses. No AI here.
 import { isAvailable } from "./catalogue";
+import { recommendable } from "./merchants/settings";
 import type { Merchant } from "./merchants/types";
 import { explainLook, lookTitle } from "./explain";
 import { OCCASIONS } from "./occasions";
@@ -50,7 +51,7 @@ export function buildFeed(merchant: Merchant, profile: StyleProfile, budget: num
   const palette = profile.skinTone ? PALETTES[profile.skinTone] : [];
   const columns = feedOccasions(merchant).filter((o) => !only || o.id === only).map((o) => {
     const brief = feedBrief(merchant, o.id, budget, profile, skippedIds);
-    return buildOutfits(brief, merchant.products).outfits.map<FeedItem>((outfit) => {
+    return buildOutfits(brief, recommendable(merchant)).outfits.map<FeedItem>((outfit) => {
       const ids = outfit.items.map((p) => p.id);
       const tags = ["In your size"];
       if (outfit.items.some((p) => palette.includes(p.colour))) tags.push("Suits your colouring");
@@ -78,7 +79,7 @@ export function pickForYou(merchant: Merchant, profile: StyleProfile, n = 4): Pr
   const palette = profile.skinTone ? PALETTES[profile.skinTone] : [];
   const score = (p: Product) =>
     (palette.includes(p.colour) ? 3 : 0) + p.styles.filter((s) => profile.styles.includes(s)).length * 2 + (fitMatches(p, profile.fit) ? 1 : 0);
-  const pool = merchant.products
+  const pool = recommendable(merchant)
     .filter((p) => p.slot !== "accessory" && isAvailable(p) && inSize(p, sizes[p.slot as keyof typeof sizes]) && !profile.avoidColours.includes(p.colour))
     .sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
   // One per category first, so the band isn't four shirts.

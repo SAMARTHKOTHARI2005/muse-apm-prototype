@@ -38,6 +38,9 @@ interface Template {
   notFormal?: number;
 }
 
+/** Colours demo shoppers mention, repeated by how often. */
+const COLOURS_ASKED = ["navy", "navy", "sage", "sage", "sage", "lavender", "lavender", "ivory", "ivory", "wine", "wine", "teal", "pink", "pink", "black", "green", "mustard"];
+
 const TEMPLATES: Template[] = [
   {
     occasion: "festive",
@@ -87,10 +90,11 @@ const TEMPLATES: Template[] = [
   },
 ];
 
-export function demoSessions(merchant: Merchant, count = 360, today = new Date("2026-12-25T18:00:00+05:30")): DemoSession[] {
+export function demoSessions(merchant: Merchant, count = 360, today = new Date("2026-12-25T23:59:00+05:30")): DemoSession[] {
   const r = rng(20261225);
   const templates = TEMPLATES.map((t) => ({ ...t, weight: merchant.demo.weights?.[t.occasion] ?? t.weight, budgets: t.budgets.map((b) => b * merchant.demo.budgetScale) }));
   const total = templates.reduce((n, t) => n + t.weight, 0);
+  const tint = rng(77);
   const out: DemoSession[] = [];
   for (let i = 0; i < count; i++) {
     let roll = r() * total;
@@ -100,6 +104,8 @@ export function demoSessions(merchant: Merchant, count = 360, today = new Date("
     const notFormal = !!t.notFormal && r() < t.notFormal;
     let text = t.lines[Math.floor(r() * t.lines.length)].replace("{b}", fmt(budget, r));
     if (kurta && !/kurta/.test(text)) text = text.replace(/look|outfit/, "kurta look");
+    const liked = tint() < 0.55 ? COLOURS_ASKED[Math.floor(tint() * COLOURS_ASKED.length)] : null;
+    if (liked && !/ivory|sage/.test(text)) text += `, ${liked} if you have it`;
     const brief: Brief = {
       occasion: t.occasion,
       budget,
@@ -108,6 +114,7 @@ export function demoSessions(merchant: Merchant, count = 360, today = new Date("
       formality: notFormal ? 3 : OCCASIONS[t.occasion].formality,
       ...(kurta ? { kinds: { top: "kurta" } } : {}),
       ...(notFormal ? { notFormal: true } : {}),
+      ...(liked ? { likeColours: [liked] } : {}),
     };
     const at = new Date(today.getTime() - Math.floor(r() * 7 * 24 * 60) * 60000).toISOString();
     out.push({ id: `S${String(i + 1).padStart(4, "0")}`, at, text, brief, source: "demo" });
