@@ -1,6 +1,7 @@
 // Gemini reads the shopper's words into a Move. It never picks products, prices, sizes or stock.
 // Every field it returns is checked against fixed lists before lib/turn.ts acts on it.
-import { getProduct, products } from "@/lib/catalogue";
+import { getProduct } from "@/lib/catalogue";
+import { COLOURS } from "@/lib/colours";
 import { GARMENTS, SLOT_ORDER } from "@/lib/garments";
 import { OCCASIONS } from "@/lib/occasions";
 import { readMove } from "@/lib/stylist";
@@ -14,7 +15,6 @@ const STYLE_KEYS: Style[] = ["classic", "minimal", "streetwear", "smart-casual",
 const DIRECTIONS: Direction[] = ["traditional", "contemporary", "fusion"];
 const ACTS: Move["act"][] = ["new", "update", "swap", "different", "question", "unclear"];
 const TOPICS: Topic[] = ["size", "price", "why", "stock", "other"];
-const COLOURS = [...new Set(products.map((p) => p.colour))].sort();
 const GARMENT_KEYS = GARMENTS.filter((g) => g.match).map((g) => g.key);
 
 const slots = (description: string) => ({ type: "array", items: { type: "string", enum: SLOT_ORDER }, description });
@@ -123,6 +123,7 @@ export function toMove(raw: unknown, message: string, ctx: TurnContext): Move {
     keep: /\b(?:keep|keeping|like|love|same|stay|retain|hold on)\b/i.test(message) ? pick(m.keep, SLOT_ORDER) : [],
     owned: owned && GARMENT_KEYS.includes(owned.garment ?? "") ? { garment: owned.garment!, colour: COLOURS.includes(owned.colour ?? "") ? owned.colour! : null } : null,
     aboutViewing: m.aboutViewing === true,
+    fabrics: rules.fabrics,
     goal: m.goal === "taller" ? "taller" : null,
     // Only an inspiration ("like …", "inspired by …") has a feel worth repeating back.
     vibe: /\b(?:like|inspired|vibe|aesthetic|as seen|style of|look of)\b/i.test(message) ? cleanWords(m.vibe, 60) : null,

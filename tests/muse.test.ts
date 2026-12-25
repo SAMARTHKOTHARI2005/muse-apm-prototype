@@ -6,7 +6,7 @@ import { AiUnavailable, firstToAnswer } from "@/lib/ai/gemini";
 import { describeContext } from "@/lib/ai/stylist";
 import { getProduct, totalFor } from "@/lib/catalogue";
 import { tradition } from "@/lib/garments";
-import { toneOf } from "@/lib/tones";
+import { toneOf } from "@/lib/colours";
 import type { StyleProfile } from "@/lib/profile";
 import type { AiMeta, Brief, Slot, StyleReply } from "@/lib/types";
 
@@ -20,7 +20,7 @@ function chat(withProfile = false) {
   let brief: Brief | null = null;
   let shown: string[][] = [];
   return async (message: string, extra: object = {}) => {
-    const res = await POST(new Request("http://test", { method: "POST", body: JSON.stringify({ message, previous: brief, shown, edits: [], ...(withProfile ? { profile } : {}), ...extra }) }));
+    const res = await POST(new Request("http://test", { method: "POST", body: JSON.stringify({ merchant: "urban-theory", message, previous: brief, shown, edits: [], ...(withProfile ? { profile } : {}), ...extra }) }));
     const r = (await res.json()) as Reply;
     if ("brief" in r) brief = r.brief;
     if (r.kind === "looks" && r.looks.length) shown = r.looks.map((l) => l.ids);

@@ -2,6 +2,7 @@
 // It sees only those products. Its text may not contain numbers or prices: the UI shows those from code.
 import { explainLook, lookTitle } from "@/lib/explain";
 import { OCCASIONS } from "@/lib/occasions";
+import type { Merchant } from "@/lib/merchants/types";
 import type { Brief, Product } from "@/lib/types";
 import { generateJson } from "./gemini";
 
@@ -29,8 +30,8 @@ const SCHEMA = {
   required: ["opener", "looks"],
 };
 
-const SYSTEM = `You are Muse, the in-store stylist for Urban Theory, a contemporary Indian menswear label.
-Voice: warm, confident, concise, specific. Like a good stylist, not a salesperson. No emojis, no exclamation marks.
+const system = (m: Merchant) => `You are Muse, the in-store stylist for ${m.name}, ${m.describes}.
+Voice: ${m.voice}. No emojis, no exclamation marks.
 Hard rules:
 - Talk only about the pieces listed for each look. Never mention other products, brands or celebrities.
 - Never write numbers, prices, discounts, sizes, stock or delivery promises. The page shows those.
@@ -77,6 +78,7 @@ export function fallbackWords(looks: Product[][], brief: Brief): LookWords[] {
 export async function writeLookWords(
   looks: Product[][],
   brief: Brief,
+  merchant: Merchant,
   message: string,
   did = "",
 ): Promise<{ opener: string | null; looks: LookWords[]; usedAi: boolean[] }> {
@@ -89,7 +91,7 @@ export async function writeLookWords(
   ].join("\n\n");
 
   const { data: out } = await generateJson<{ opener?: unknown; looks?: { title?: unknown; note?: unknown }[] }>({
-    system: SYSTEM,
+    system: system(merchant),
     user,
     schema: SCHEMA,
     temperature: 0.6,
@@ -107,9 +109,9 @@ export async function writeLookWords(
 }
 
 /** A short answer to a styling question about one look, from its catalogue facts only. Null if the answer fails a check. */
-export async function answerQuestion(question: string, look: Product[], brief: Brief): Promise<string | null> {
+export async function answerQuestion(question: string, look: Product[], brief: Brief, merchant: Merchant): Promise<string | null> {
   const { data } = await generateJson<{ answer?: unknown }>({
-    system: `${SYSTEM}\n- Answer the shopper's question about this look in one or two sentences. If the facts given don't answer it, say you don't have that detail.`,
+    system: `${system(merchant)}\n- Answer the shopper's question about this look in one or two sentences. If the facts given don't answer it, say you don't have that detail.`,
     user: `Brief: ${briefSummary(brief) || "no details"}\nThe look:\n${look.map((p) => `- ${describe(p)}`).join("\n")}\nQuestion: """${question.slice(0, 300)}"""`,
     schema: { type: "object", properties: { answer: { type: "string", description: "Max 45 words, no numbers" } }, required: ["answer"] },
     temperature: 0.4,

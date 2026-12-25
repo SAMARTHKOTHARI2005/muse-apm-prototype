@@ -1,7 +1,7 @@
 // Words about a look, built only from catalogue fields. An LLM can replace these in Milestone 3.
 import { noun, tradition } from "./garments";
 import { OCCASIONS, wantsRelaxed } from "./occasions";
-import { toneOf } from "./tones";
+import { toneOf } from "./colours";
 import type { Brief, OutfitResult, Product } from "./types";
 
 export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -62,7 +62,7 @@ export function explainLook(items: Product[], brief: Brief): string[] {
 const COUNT = ["No", "One", "Two", "Three"];
 
 /** Muse's one-paragraph reply above the looks. */
-export function replyFor(brief: Brief, result: OutfitResult, shownCount?: number): string {
+export function replyFor(brief: Brief, result: OutfitResult, storeName: string, shownCount?: number): string {
   const n = shownCount ?? result.outfits.length;
   const target = brief.owned
     ? ` to go with your ${brief.owned.colour ? `${brief.owned.colour} ` : ""}${brief.owned.garment}`
@@ -84,6 +84,6 @@ export function replyFor(brief: Brief, result: OutfitResult, shownCount?: number
   }
   if (n === 0 && brief.exclude) return "You've now seen everything in stock that matches. Try changing the colour, the budget or the occasion.";
   return n === 0
-    ? `Urban Theory has nothing in stock that matches${target}${without}. Try changing the colour or the piece you asked for.`
+    ? `${storeName} has nothing in stock${target}${without} that matches. Try changing the colour or the piece you asked for.`
     : `${COUNT[n]} ${n === 1 ? "option" : "options"}${target}${limit}${without}. That's everything in stock that matches${brief.exclude ? ", apart from what you've already seen" : ""}.`;
 }

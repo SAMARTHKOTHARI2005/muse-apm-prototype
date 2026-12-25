@@ -75,7 +75,8 @@ export interface MuseEvent {
   data?: Record<string, unknown>;
 }
 
-export function logEvent(type: MuseEvent["type"], data?: MuseEvent["data"]) {
-  const events = readLocal<MuseEvent[]>(KEYS.events, []);
-  writeLocal(KEYS.events, [...events.slice(-499), { t: Date.now(), type, data }]);
+/** `key` is the merchant's own event log: see StoreProvider. */
+export function logEvent(key: string, type: MuseEvent["type"], data?: MuseEvent["data"]) {
+  const events = readLocal<MuseEvent[]>(key, []);
+  writeLocal(key, [...events.slice(-499), { t: Date.now(), type, data }]);
 }

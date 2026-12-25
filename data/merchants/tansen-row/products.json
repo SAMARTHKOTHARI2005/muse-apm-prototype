@@ -1,0 +1,1471 @@
+[
+  {
+    "id": "TN-KU-01",
+    "name": "Ivory Mulmul Kurta",
+    "slot": "top",
+    "category": "Kurtas",
+    "price": 4900,
+    "colour": "ivory",
+    "neutral": true,
+    "formality": 3,
+    "occasions": [
+      "festive",
+      "engagement"
+    ],
+    "styles": [
+      "festive",
+      "minimal"
+    ],
+    "variants": [
+      {
+        "sku": "TN-KU-01-36",
+        "size": "36",
+        "stock": 6
+      },
+      {
+        "sku": "TN-KU-01-38",
+        "size": "38",
+        "stock": 2
+      },
+      {
+        "sku": "TN-KU-01-40",
+        "size": "40",
+        "stock": 2
+      },
+      {
+        "sku": "TN-KU-01-42",
+        "size": "42",
+        "stock": 4
+      },
+      {
+        "sku": "TN-KU-01-44",
+        "size": "44",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-01-46",
+        "size": "46",
+        "stock": 3
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-ku-01-de9608fd.jpg",
+    "description": "Soft, unlined mulmul for a daytime ceremony. The quietest kurta we make.",
+    "fit": "Regular fit",
+    "fabric": "Cotton mulmul"
+  },
+  {
+    "id": "TN-KU-02",
+    "name": "Olive Handloom Kurta",
+    "slot": "top",
+    "category": "Kurtas",
+    "price": 5200,
+    "colour": "olive",
+    "neutral": false,
+    "formality": 3,
+    "occasions": [
+      "festive"
+    ],
+    "styles": [
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "TN-KU-02-36",
+        "size": "36",
+        "stock": 6
+      },
+      {
+        "sku": "TN-KU-02-38",
+        "size": "38",
+        "stock": 4
+      },
+      {
+        "sku": "TN-KU-02-40",
+        "size": "40",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-02-42",
+        "size": "42",
+        "stock": 3
+      },
+      {
+        "sku": "TN-KU-02-44",
+        "size": "44",
+        "stock": 1
+      },
+      {
+        "sku": "TN-KU-02-46",
+        "size": "46",
+        "stock": 6
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-ku-02-ab31ea97.jpg",
+    "description": "Handloom cotton in deep olive, with a plain placket.",
+    "fit": "Regular fit",
+    "fabric": "Handloom cotton"
+  },
+  {
+    "id": "TN-KU-03",
+    "name": "Indigo Vine Kurta",
+    "slot": "top",
+    "category": "Kurtas",
+    "price": 5900,
+    "colour": "ivory",
+    "neutral": false,
+    "formality": 3,
+    "occasions": [
+      "festive"
+    ],
+    "styles": [
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "TN-KU-03-36",
+        "size": "36",
+        "stock": 3
+      },
+      {
+        "sku": "TN-KU-03-38",
+        "size": "38",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-03-40",
+        "size": "40",
+        "stock": 6
+      },
+      {
+        "sku": "TN-KU-03-42",
+        "size": "42",
+        "stock": 6
+      },
+      {
+        "sku": "TN-KU-03-44",
+        "size": "44",
+        "stock": 4
+      },
+      {
+        "sku": "TN-KU-03-46",
+        "size": "46",
+        "stock": 2
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-ku-03-566a4dda.jpg",
+    "description": "Indigo vines trailing over ivory. Made for a mehendi lawn.",
+    "fit": "Regular fit",
+    "fabric": "Printed cotton silk"
+  },
+  {
+    "id": "TN-KU-04",
+    "name": "Ikat Stroke Kurta",
+    "slot": "top",
+    "category": "Kurtas",
+    "price": 5600,
+    "colour": "beige",
+    "neutral": false,
+    "formality": 3,
+    "occasions": [
+      "festive"
+    ],
+    "styles": [
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "TN-KU-04-36",
+        "size": "36",
+        "stock": 2
+      },
+      {
+        "sku": "TN-KU-04-38",
+        "size": "38",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-04-40",
+        "size": "40",
+        "stock": 6
+      },
+      {
+        "sku": "TN-KU-04-42",
+        "size": "42",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-04-44",
+        "size": "44",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-04-46",
+        "size": "46",
+        "stock": 0
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-ku-04-4f78ddcd.jpg",
+    "description": "Slanting ikat strokes on natural cloth.",
+    "fit": "Relaxed fit",
+    "fabric": "Ikat cotton"
+  },
+  {
+    "id": "TN-KU-05",
+    "name": "Plum Silk Kurta",
+    "slot": "top",
+    "category": "Kurtas",
+    "price": 7900,
+    "colour": "plum",
+    "neutral": false,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive",
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "TN-KU-05-36",
+        "size": "36",
+        "stock": 3
+      },
+      {
+        "sku": "TN-KU-05-38",
+        "size": "38",
+        "stock": 4
+      },
+      {
+        "sku": "TN-KU-05-40",
+        "size": "40",
+        "stock": 4
+      },
+      {
+        "sku": "TN-KU-05-42",
+        "size": "42",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-05-44",
+        "size": "44",
+        "stock": 4
+      },
+      {
+        "sku": "TN-KU-05-46",
+        "size": "46",
+        "stock": 2
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-ku-05-6b169f2d.jpg",
+    "description": "Plum that turns to wine under evening light.",
+    "fit": "Regular fit",
+    "fabric": "Silk blend"
+  },
+  {
+    "id": "TN-KU-06",
+    "name": "Gulmohar Embroidered Kurta",
+    "slot": "top",
+    "category": "Kurtas",
+    "price": 12500,
+    "colour": "ivory",
+    "neutral": false,
+    "formality": 5,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive",
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "TN-KU-06-36",
+        "size": "36",
+        "stock": 2
+      },
+      {
+        "sku": "TN-KU-06-38",
+        "size": "38",
+        "stock": 4
+      },
+      {
+        "sku": "TN-KU-06-40",
+        "size": "40",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-06-42",
+        "size": "42",
+        "stock": 6
+      },
+      {
+        "sku": "TN-KU-06-44",
+        "size": "44",
+        "stock": 2
+      },
+      {
+        "sku": "TN-KU-06-46",
+        "size": "46",
+        "stock": 6
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-ku-06-40d13f54.jpg",
+    "description": "Gulmohar branches embroidered from shoulder to cuff. For close family.",
+    "fit": "Regular fit",
+    "fabric": "Embroidered silk"
+  },
+  {
+    "id": "TN-KU-07",
+    "name": "Night Buti Kurta",
+    "slot": "top",
+    "category": "Kurtas",
+    "price": 6400,
+    "colour": "navy",
+    "neutral": false,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "TN-KU-07-36",
+        "size": "36",
+        "stock": 2
+      },
+      {
+        "sku": "TN-KU-07-38",
+        "size": "38",
+        "stock": 4
+      },
+      {
+        "sku": "TN-KU-07-40",
+        "size": "40",
+        "stock": 3
+      },
+      {
+        "sku": "TN-KU-07-42",
+        "size": "42",
+        "stock": 0
+      },
+      {
+        "sku": "TN-KU-07-44",
+        "size": "44",
+        "stock": 0
+      },
+      {
+        "sku": "TN-KU-07-46",
+        "size": "46",
+        "stock": 3
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-ku-07-bd19486f.jpg",
+    "description": "Small silver butis scattered over midnight blue.",
+    "fit": "Regular fit",
+    "fabric": "Cotton silk"
+  },
+  {
+    "id": "TN-KU-08",
+    "name": "Charcoal Pinstripe Kurta",
+    "slot": "top",
+    "category": "Kurtas",
+    "price": 6900,
+    "colour": "charcoal",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "classic",
+      "minimal"
+    ],
+    "variants": [
+      {
+        "sku": "TN-KU-08-36",
+        "size": "36",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-08-38",
+        "size": "38",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-08-40",
+        "size": "40",
+        "stock": 4
+      },
+      {
+        "sku": "TN-KU-08-42",
+        "size": "42",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-08-44",
+        "size": "44",
+        "stock": 4
+      },
+      {
+        "sku": "TN-KU-08-46",
+        "size": "46",
+        "stock": 3
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-ku-08-b48a86d8.jpg",
+    "description": "A tailored stripe in kurta length. Sits well under a jacket.",
+    "fit": "Tailored fit",
+    "fabric": "Fine wool blend"
+  },
+  {
+    "id": "TN-KU-09",
+    "name": "Zardozi Placket Kurta",
+    "slot": "top",
+    "category": "Kurtas",
+    "price": 11900,
+    "colour": "beige",
+    "neutral": true,
+    "formality": 5,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive",
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "TN-KU-09-36",
+        "size": "36",
+        "stock": 2
+      },
+      {
+        "sku": "TN-KU-09-38",
+        "size": "38",
+        "stock": 3
+      },
+      {
+        "sku": "TN-KU-09-40",
+        "size": "40",
+        "stock": 1
+      },
+      {
+        "sku": "TN-KU-09-42",
+        "size": "42",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-09-44",
+        "size": "44",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-09-46",
+        "size": "46",
+        "stock": 3
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-ku-09-5ac7af43.jpg",
+    "description": "Raw silk with a hand-worked placket.",
+    "fit": "Regular fit",
+    "fabric": "Raw silk"
+  },
+  {
+    "id": "TN-KU-10",
+    "name": "Chevron Panel Kurta",
+    "slot": "top",
+    "category": "Kurtas",
+    "price": 8900,
+    "colour": "navy",
+    "neutral": false,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "TN-KU-10-36",
+        "size": "36",
+        "stock": 6
+      },
+      {
+        "sku": "TN-KU-10-38",
+        "size": "38",
+        "stock": 2
+      },
+      {
+        "sku": "TN-KU-10-40",
+        "size": "40",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-10-42",
+        "size": "42",
+        "stock": 3
+      },
+      {
+        "sku": "TN-KU-10-44",
+        "size": "44",
+        "stock": 4
+      },
+      {
+        "sku": "TN-KU-10-46",
+        "size": "46",
+        "stock": 1
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-ku-10-864ef4d1.jpg",
+    "description": "Half plain, half woven chevron. It does the talking.",
+    "fit": "Regular fit",
+    "fabric": "Cotton silk"
+  },
+  {
+    "id": "TN-KU-11",
+    "name": "Neel Jacquard Kurta",
+    "slot": "top",
+    "category": "Kurtas",
+    "price": 8400,
+    "colour": "powder blue",
+    "neutral": false,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "TN-KU-11-36",
+        "size": "36",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-11-38",
+        "size": "38",
+        "stock": 3
+      },
+      {
+        "sku": "TN-KU-11-40",
+        "size": "40",
+        "stock": 4
+      },
+      {
+        "sku": "TN-KU-11-42",
+        "size": "42",
+        "stock": 2
+      },
+      {
+        "sku": "TN-KU-11-44",
+        "size": "44",
+        "stock": 5
+      },
+      {
+        "sku": "TN-KU-11-46",
+        "size": "46",
+        "stock": 4
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-ku-11-14bd9695.jpg",
+    "description": "Pale blue jacquard with a pattern you notice up close.",
+    "fit": "Regular fit",
+    "fabric": "Silk jacquard"
+  },
+  {
+    "id": "TN-JK-01",
+    "name": "Midnight Velvet Jacket",
+    "slot": "layer",
+    "category": "Evening jackets",
+    "price": 24900,
+    "colour": "navy",
+    "neutral": true,
+    "formality": 5,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "TN-JK-01-36",
+        "size": "36",
+        "stock": 5
+      },
+      {
+        "sku": "TN-JK-01-38",
+        "size": "38",
+        "stock": 3
+      },
+      {
+        "sku": "TN-JK-01-40",
+        "size": "40",
+        "stock": 2
+      },
+      {
+        "sku": "TN-JK-01-42",
+        "size": "42",
+        "stock": 5
+      },
+      {
+        "sku": "TN-JK-01-44",
+        "size": "44",
+        "stock": 3
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-jk-01-0fe4e48b.jpg",
+    "description": "Deep velvet with a silk pocket square. For the reception.",
+    "fit": "Tailored fit",
+    "fabric": "Cotton velvet"
+  },
+  {
+    "id": "TN-JK-02",
+    "name": "Brocade Evening Jacket",
+    "slot": "layer",
+    "category": "Evening jackets",
+    "price": 26900,
+    "colour": "navy",
+    "neutral": false,
+    "formality": 5,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive",
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "TN-JK-02-36",
+        "size": "36",
+        "stock": 3
+      },
+      {
+        "sku": "TN-JK-02-38",
+        "size": "38",
+        "stock": 6
+      },
+      {
+        "sku": "TN-JK-02-40",
+        "size": "40",
+        "stock": 5
+      },
+      {
+        "sku": "TN-JK-02-42",
+        "size": "42",
+        "stock": 2
+      },
+      {
+        "sku": "TN-JK-02-44",
+        "size": "44",
+        "stock": 0
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-jk-02-cf5dcd91.jpg",
+    "description": "Tone-on-tone brocade that catches candlelight.",
+    "fit": "Tailored fit",
+    "fabric": "Silk brocade"
+  },
+  {
+    "id": "TN-JK-04",
+    "name": "Rose Linen Jacket",
+    "slot": "layer",
+    "category": "Evening jackets",
+    "price": 17900,
+    "colour": "pink",
+    "neutral": false,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "TN-JK-04-36",
+        "size": "36",
+        "stock": 0
+      },
+      {
+        "sku": "TN-JK-04-38",
+        "size": "38",
+        "stock": 5
+      },
+      {
+        "sku": "TN-JK-04-40",
+        "size": "40",
+        "stock": 2
+      },
+      {
+        "sku": "TN-JK-04-42",
+        "size": "42",
+        "stock": 4
+      },
+      {
+        "sku": "TN-JK-04-44",
+        "size": "44",
+        "stock": 2
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-jk-04-e90c35ce.jpg",
+    "description": "Dusty rose linen for a daytime wedding.",
+    "fit": "Regular fit",
+    "fabric": "Linen"
+  },
+  {
+    "id": "TN-JK-05",
+    "name": "Ivory Stripe Jacket",
+    "slot": "layer",
+    "category": "Evening jackets",
+    "price": 18500,
+    "colour": "ivory",
+    "neutral": false,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "TN-JK-05-36",
+        "size": "36",
+        "stock": 4
+      },
+      {
+        "sku": "TN-JK-05-38",
+        "size": "38",
+        "stock": 1
+      },
+      {
+        "sku": "TN-JK-05-40",
+        "size": "40",
+        "stock": 4
+      },
+      {
+        "sku": "TN-JK-05-42",
+        "size": "42",
+        "stock": 5
+      },
+      {
+        "sku": "TN-JK-05-44",
+        "size": "44",
+        "stock": 2
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-jk-05-0c03b5d4.jpg",
+    "description": "Broad cream stripes, softly built.",
+    "fit": "Regular fit",
+    "fabric": "Linen blend"
+  },
+  {
+    "id": "TN-JK-06",
+    "name": "Pista Linen Jacket",
+    "slot": "layer",
+    "category": "Evening jackets",
+    "price": 17500,
+    "colour": "sage",
+    "neutral": false,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "classic",
+      "minimal"
+    ],
+    "variants": [
+      {
+        "sku": "TN-JK-06-36",
+        "size": "36",
+        "stock": 2
+      },
+      {
+        "sku": "TN-JK-06-38",
+        "size": "38",
+        "stock": 6
+      },
+      {
+        "sku": "TN-JK-06-40",
+        "size": "40",
+        "stock": 6
+      },
+      {
+        "sku": "TN-JK-06-42",
+        "size": "42",
+        "stock": 0
+      },
+      {
+        "sku": "TN-JK-06-44",
+        "size": "44",
+        "stock": 5
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-jk-06-30a15263.jpg",
+    "description": "Pistachio linen. Lovely over ivory.",
+    "fit": "Regular fit",
+    "fabric": "Linen"
+  },
+  {
+    "id": "TN-JK-07",
+    "name": "Black Double-Breasted Jacket",
+    "slot": "layer",
+    "category": "Evening jackets",
+    "price": 22900,
+    "colour": "black",
+    "neutral": true,
+    "formality": 5,
+    "occasions": [
+      "engagement"
+    ],
+    "styles": [
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "TN-JK-07-36",
+        "size": "36",
+        "stock": 4
+      },
+      {
+        "sku": "TN-JK-07-38",
+        "size": "38",
+        "stock": 0
+      },
+      {
+        "sku": "TN-JK-07-40",
+        "size": "40",
+        "stock": 2
+      },
+      {
+        "sku": "TN-JK-07-42",
+        "size": "42",
+        "stock": 5
+      },
+      {
+        "sku": "TN-JK-07-44",
+        "size": "44",
+        "stock": 3
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-jk-07-170e6d0b.jpg",
+    "description": "Double-breasted, for the most formal evenings.",
+    "fit": "Tailored fit",
+    "fabric": "Barathea wool"
+  },
+  {
+    "id": "TN-JK-08",
+    "name": "Moss Wool Jacket",
+    "slot": "layer",
+    "category": "Evening jackets",
+    "price": 16900,
+    "colour": "olive",
+    "neutral": false,
+    "formality": 4,
+    "occasions": [
+      "engagement"
+    ],
+    "styles": [
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "TN-JK-08-36",
+        "size": "36",
+        "stock": 2
+      },
+      {
+        "sku": "TN-JK-08-38",
+        "size": "38",
+        "stock": 5
+      },
+      {
+        "sku": "TN-JK-08-40",
+        "size": "40",
+        "stock": 2
+      },
+      {
+        "sku": "TN-JK-08-42",
+        "size": "42",
+        "stock": 0
+      },
+      {
+        "sku": "TN-JK-08-44",
+        "size": "44",
+        "stock": 4
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-jk-08-91618d2d.jpg",
+    "description": "Moss green wool with horn buttons.",
+    "fit": "Regular fit",
+    "fabric": "Wool"
+  },
+  {
+    "id": "TN-PY-01",
+    "name": "Ivory Drawstring Pyjama",
+    "slot": "bottom",
+    "category": "Pyjamas & trousers",
+    "price": 2900,
+    "colour": "ivory",
+    "neutral": true,
+    "formality": 3,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive",
+      "minimal"
+    ],
+    "variants": [
+      {
+        "sku": "TN-PY-01-S",
+        "size": "S",
+        "stock": 4
+      },
+      {
+        "sku": "TN-PY-01-M",
+        "size": "M",
+        "stock": 3
+      },
+      {
+        "sku": "TN-PY-01-L",
+        "size": "L",
+        "stock": 6
+      },
+      {
+        "sku": "TN-PY-01-XL",
+        "size": "XL",
+        "stock": 5
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-py-01-3ed41818.jpg",
+    "description": "The pyjama every kurta wants.",
+    "fit": "Relaxed fit",
+    "fabric": "Cotton silk"
+  },
+  {
+    "id": "TN-PY-02",
+    "name": "Black Drawstring Pyjama",
+    "slot": "bottom",
+    "category": "Pyjamas & trousers",
+    "price": 2900,
+    "colour": "black",
+    "neutral": true,
+    "formality": 3,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive",
+      "minimal"
+    ],
+    "variants": [
+      {
+        "sku": "TN-PY-02-S",
+        "size": "S",
+        "stock": 6
+      },
+      {
+        "sku": "TN-PY-02-M",
+        "size": "M",
+        "stock": 2
+      },
+      {
+        "sku": "TN-PY-02-L",
+        "size": "L",
+        "stock": 2
+      },
+      {
+        "sku": "TN-PY-02-XL",
+        "size": "XL",
+        "stock": 0
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-py-02-67b23fad.jpg",
+    "description": "For darker kurtas and later evenings.",
+    "fit": "Relaxed fit",
+    "fabric": "Cotton silk"
+  },
+  {
+    "id": "TN-PY-03",
+    "name": "Wine Drawstring Pyjama",
+    "slot": "bottom",
+    "category": "Pyjamas & trousers",
+    "price": 3200,
+    "colour": "wine",
+    "neutral": false,
+    "formality": 3,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "TN-PY-03-S",
+        "size": "S",
+        "stock": 2
+      },
+      {
+        "sku": "TN-PY-03-M",
+        "size": "M",
+        "stock": 2
+      },
+      {
+        "sku": "TN-PY-03-L",
+        "size": "L",
+        "stock": 6
+      },
+      {
+        "sku": "TN-PY-03-XL",
+        "size": "XL",
+        "stock": 6
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-py-03-ce305db8.jpg",
+    "description": "A deep wine that lifts a plain ivory kurta.",
+    "fit": "Relaxed fit",
+    "fabric": "Cotton silk"
+  },
+  {
+    "id": "TN-PY-04",
+    "name": "Sand Drawstring Pyjama",
+    "slot": "bottom",
+    "category": "Pyjamas & trousers",
+    "price": 2900,
+    "colour": "beige",
+    "neutral": true,
+    "formality": 3,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "TN-PY-04-S",
+        "size": "S",
+        "stock": 2
+      },
+      {
+        "sku": "TN-PY-04-M",
+        "size": "M",
+        "stock": 1
+      },
+      {
+        "sku": "TN-PY-04-L",
+        "size": "L",
+        "stock": 2
+      },
+      {
+        "sku": "TN-PY-04-XL",
+        "size": "XL",
+        "stock": 4
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-py-04-8c8d5375.jpg",
+    "description": "Warm sand, for daytime functions.",
+    "fit": "Relaxed fit",
+    "fabric": "Cotton silk"
+  },
+  {
+    "id": "TN-TR-01",
+    "name": "Navy Pleated Trousers",
+    "slot": "bottom",
+    "category": "Pyjamas & trousers",
+    "price": 4500,
+    "colour": "navy",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "TN-TR-01-S",
+        "size": "S",
+        "stock": 0
+      },
+      {
+        "sku": "TN-TR-01-M",
+        "size": "M",
+        "stock": 4
+      },
+      {
+        "sku": "TN-TR-01-L",
+        "size": "L",
+        "stock": 4
+      },
+      {
+        "sku": "TN-TR-01-XL",
+        "size": "XL",
+        "stock": 0
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-tr-01-b92a0610.jpg",
+    "description": "Pressed pleats, to wear with a jacket.",
+    "fit": "Tailored fit",
+    "fabric": "Wool blend"
+  },
+  {
+    "id": "TN-TR-02",
+    "name": "Charcoal Pleated Trousers",
+    "slot": "bottom",
+    "category": "Pyjamas & trousers",
+    "price": 4500,
+    "colour": "charcoal",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "TN-TR-02-S",
+        "size": "S",
+        "stock": 3
+      },
+      {
+        "sku": "TN-TR-02-M",
+        "size": "M",
+        "stock": 5
+      },
+      {
+        "sku": "TN-TR-02-L",
+        "size": "L",
+        "stock": 3
+      },
+      {
+        "sku": "TN-TR-02-XL",
+        "size": "XL",
+        "stock": 5
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-tr-02-ee552a7c.jpg",
+    "description": "The modern half of a kurta and trouser pairing.",
+    "fit": "Tailored fit",
+    "fabric": "Wool blend"
+  },
+  {
+    "id": "TN-FW-01",
+    "name": "Gold Zari Juttis",
+    "slot": "footwear",
+    "category": "Juttis & shoes",
+    "price": 4200,
+    "colour": "gold",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "TN-FW-01-6",
+        "size": "6",
+        "stock": 0
+      },
+      {
+        "sku": "TN-FW-01-7",
+        "size": "7",
+        "stock": 2
+      },
+      {
+        "sku": "TN-FW-01-8",
+        "size": "8",
+        "stock": 3
+      },
+      {
+        "sku": "TN-FW-01-9",
+        "size": "9",
+        "stock": 3
+      },
+      {
+        "sku": "TN-FW-01-10",
+        "size": "10",
+        "stock": 6
+      },
+      {
+        "sku": "TN-FW-01-11",
+        "size": "11",
+        "stock": 3
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-fw-01-3001d035.jpg",
+    "description": "Gold zari over leather, finished by hand.",
+    "fabric": "Zari and leather"
+  },
+  {
+    "id": "TN-FW-02",
+    "name": "Wine Embroidered Juttis",
+    "slot": "footwear",
+    "category": "Juttis & shoes",
+    "price": 3900,
+    "colour": "wine",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "TN-FW-02-6",
+        "size": "6",
+        "stock": 2
+      },
+      {
+        "sku": "TN-FW-02-7",
+        "size": "7",
+        "stock": 2
+      },
+      {
+        "sku": "TN-FW-02-8",
+        "size": "8",
+        "stock": 1
+      },
+      {
+        "sku": "TN-FW-02-9",
+        "size": "9",
+        "stock": 2
+      },
+      {
+        "sku": "TN-FW-02-10",
+        "size": "10",
+        "stock": 5
+      },
+      {
+        "sku": "TN-FW-02-11",
+        "size": "11",
+        "stock": 3
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-fw-02-7c091c05.jpg",
+    "description": "Wine silk with tonal embroidery.",
+    "fabric": "Embroidered silk and leather"
+  },
+  {
+    "id": "TN-FW-03",
+    "name": "Black Embroidered Juttis",
+    "slot": "footwear",
+    "category": "Juttis & shoes",
+    "price": 3900,
+    "colour": "black",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "TN-FW-03-6",
+        "size": "6",
+        "stock": 4
+      },
+      {
+        "sku": "TN-FW-03-7",
+        "size": "7",
+        "stock": 3
+      },
+      {
+        "sku": "TN-FW-03-8",
+        "size": "8",
+        "stock": 3
+      },
+      {
+        "sku": "TN-FW-03-9",
+        "size": "9",
+        "stock": 2
+      },
+      {
+        "sku": "TN-FW-03-10",
+        "size": "10",
+        "stock": 4
+      },
+      {
+        "sku": "TN-FW-03-11",
+        "size": "11",
+        "stock": 3
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-fw-03-c6fe3579.jpg",
+    "description": "Black on black, for evening.",
+    "fabric": "Embroidered silk and leather"
+  },
+  {
+    "id": "TN-FW-04",
+    "name": "Navy Embroidered Juttis",
+    "slot": "footwear",
+    "category": "Juttis & shoes",
+    "price": 3900,
+    "colour": "navy",
+    "neutral": true,
+    "formality": 4,
+    "occasions": [
+      "engagement",
+      "festive"
+    ],
+    "styles": [
+      "festive"
+    ],
+    "variants": [
+      {
+        "sku": "TN-FW-04-6",
+        "size": "6",
+        "stock": 3
+      },
+      {
+        "sku": "TN-FW-04-7",
+        "size": "7",
+        "stock": 2
+      },
+      {
+        "sku": "TN-FW-04-8",
+        "size": "8",
+        "stock": 2
+      },
+      {
+        "sku": "TN-FW-04-9",
+        "size": "9",
+        "stock": 4
+      },
+      {
+        "sku": "TN-FW-04-10",
+        "size": "10",
+        "stock": 5
+      },
+      {
+        "sku": "TN-FW-04-11",
+        "size": "11",
+        "stock": 3
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-fw-04-f7efcd41.jpg",
+    "description": "Navy silk, softly shaped.",
+    "fabric": "Embroidered silk and leather"
+  },
+  {
+    "id": "TN-FW-05",
+    "name": "Black Cap-Toe Oxfords",
+    "slot": "footwear",
+    "category": "Juttis & shoes",
+    "price": 7900,
+    "colour": "black",
+    "neutral": true,
+    "formality": 5,
+    "occasions": [
+      "engagement"
+    ],
+    "styles": [
+      "classic"
+    ],
+    "variants": [
+      {
+        "sku": "TN-FW-05-6",
+        "size": "6",
+        "stock": 6
+      },
+      {
+        "sku": "TN-FW-05-7",
+        "size": "7",
+        "stock": 3
+      },
+      {
+        "sku": "TN-FW-05-8",
+        "size": "8",
+        "stock": 3
+      },
+      {
+        "sku": "TN-FW-05-9",
+        "size": "9",
+        "stock": 2
+      },
+      {
+        "sku": "TN-FW-05-10",
+        "size": "10",
+        "stock": 0
+      },
+      {
+        "sku": "TN-FW-05-11",
+        "size": "11",
+        "stock": 6
+      }
+    ],
+    "active": true,
+    "image": "/images/tansen-row/tn-fw-05-17ae2f73.jpg",
+    "description": "For the jacket and trouser evenings.",
+    "fabric": "Polished leather"
+  }
+]

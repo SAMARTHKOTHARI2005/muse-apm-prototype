@@ -4,20 +4,17 @@ import Link from "next/link";
 import { useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
 import { useShop } from "@/components/shop/shop-provider";
-import { logEvent } from "@/lib/client/local-store";
+import { useStore } from "@/components/shop/store-context";
+import { merchantOf } from "@/lib/catalogue";
+import { SWATCH } from "@/lib/colours";
 import { inr } from "@/lib/explain";
 import { sizeFor } from "@/lib/profile";
 import type { Product } from "@/lib/types";
 import { CloseIcon, HeartIcon, PlusIcon } from "@/components/ui/icons";
 
-export const productHref = (p: Product) => `/product/${p.id.toLowerCase()}`;
+export const productHref = (p: Product) => `${merchantOf(p.id)?.base ?? ""}/product/${p.id.toLowerCase()}`;
 export const stockLeft = (p: Product) => p.variants.reduce((n, v) => n + v.stock, 0);
 
-const SWATCH: Record<string, string> = {
-  white: "#ffffff", ivory: "#f1ead8", beige: "#d9c7a6", tan: "#b9875a", brown: "#5b3a26", black: "#1d1c19", grey: "#9a9a96",
-  charcoal: "#45464a", navy: "#1f2a44", "powder blue": "#a9c2df", indigo: "#2b3a67", sage: "#a4b59a", olive: "#5d6438", green: "#25432f",
-  teal: "#1f4f55", wine: "#6a2234", maroon: "#7a2a2a", rust: "#b0532b", mustard: "#c99a2e", pink: "#d6a1a0", lavender: "#c2b2dc",
-};
 
 export function Swatch({ colour, className = "h-2.5 w-2.5" }: { colour: string; className?: string }) {
   return <span aria-hidden className={`inline-block shrink-0 rounded-full ring-1 ring-ink/15 ${className}`} style={{ background: SWATCH[colour] ?? "#ccc" }} />;
@@ -25,6 +22,7 @@ export function Swatch({ colour, className = "h-2.5 w-2.5" }: { colour: string; 
 
 /** Adds one SKU and says so. Shared by quick add, the product page and "complete the look". */
 export function useAddToBag() {
+  const { log } = useStore();
   const shop = useShop();
   return (p: Product, sku: string) => {
     const size = p.variants.find((v) => v.sku === sku)?.size;
@@ -33,7 +31,7 @@ export function useAddToBag() {
       shop.notify(`Sorry, ${p.name} in ${size} just sold out.`);
       return false;
     }
-    logEvent("add_item", { id: p.id, sku });
+    log("add_item", { id: p.id, sku });
     shop.notify(`Added ${p.name}, size ${size}.`);
     return true;
   };

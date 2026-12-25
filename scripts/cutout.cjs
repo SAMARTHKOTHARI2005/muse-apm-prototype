@@ -119,6 +119,8 @@ async function alphaFor(mask,W,box,w,h,cut,fade){
 }
 
 async function compose({file,mask,W,bg,cut,box},out,opt){
+  const house=opt.house??HOUSE;
+  // The garment keeps the standard white balance; only the backdrop behind it differs per merchant.
   const gain=HOUSE.map((h,k)=>h/bg[k]);
   const {buf,w,h}=await hiresRegion(file,opt.hires,box,gain);
   // No fades: a garment the source photo cut off at the hem is placed flush on the frame's bottom edge instead.
@@ -140,7 +142,7 @@ async function compose({file,mask,W,bg,cut,box},out,opt){
     const svg2=`<svg width="${cw2}" height="${ch2}"><defs><radialGradient id="c"><stop offset="0" stop-color="#000" stop-opacity="0.55"/><stop offset="0.6" stop-color="#000" stop-opacity="0.18"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs><ellipse cx="${cw2/2}" cy="${ch2/2}" rx="${cw2/2}" ry="${ch2/2}" fill="url(#c)"/></svg>`;
     layers.push({input:Buffer.from(svg2),left:left+Math.round((tw-cw2)/2),top:top+th-Math.round(ch2*0.5),blend:"multiply"});
   }
-  await sharp({create:{width:CW,height:CH,channels:3,background:{r:HOUSE[0],g:HOUSE[1],b:HOUSE[2]}}}).composite(layers).jpeg({quality:90,mozjpeg:true,chromaSubsampling:"4:4:4"}).toFile(out);
+  await sharp({create:{width:CW,height:CH,channels:3,background:{r:house[0],g:house[1],b:house[2]}}}).composite(layers).jpeg({quality:90,mozjpeg:true,chromaSubsampling:"4:4:4"}).toFile(out);
   return {bg,cut,box};
 }
 module.exports=cutout;

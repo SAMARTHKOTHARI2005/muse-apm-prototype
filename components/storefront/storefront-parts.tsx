@@ -4,17 +4,18 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ProductCard, productHref } from "@/components/product/product-card";
 import { ProductImage } from "@/components/product/product-image";
+import { useStore } from "@/components/shop/store-context";
 import { useShop } from "@/components/shop/shop-provider";
-import { products } from "@/lib/catalogue";
+import { getProduct } from "@/lib/catalogue";
 import { pickForYou } from "@/lib/feed";
+import { onShelf } from "@/lib/merchants";
 import { inSize } from "@/lib/outfits";
 import { profileLine, recommendSizes } from "@/lib/profile";
 import { inr } from "@/lib/explain";
-import type { Product } from "@/lib/types";
 
-const HERO_PROMPTS = ["A friend's engagement, under ₹5,000", "Cousin's sangeet, kurta under ₹4,000", "Client presentation, not stiff"];
 
-export function HeroPrompt() {
+export function HeroPrompt({ dark }: { dark?: boolean }) {
+  const { merchant } = useStore();
   const shop = useShop();
   const [text, setText] = useState("");
   return (
@@ -25,7 +26,7 @@ export function HeroPrompt() {
           shop.openMuse(text.trim() || undefined);
           setText("");
         }}
-        className="flex items-center gap-2 border border-ink/25 bg-white/80 p-1.5 pl-5 backdrop-blur transition focus-within:border-ink"
+        className="flex items-center gap-2 border border-ink/25 bg-white/90 p-1.5 pl-5 text-ink transition focus-within:border-ink"
       >
         <input
           value={text}
@@ -39,8 +40,8 @@ export function HeroPrompt() {
         </button>
       </form>
       <div className="mt-3 flex flex-wrap gap-2">
-        {HERO_PROMPTS.map((p) => (
-          <button key={p} type="button" onClick={() => shop.openMuse(p)} className="text-[13px] text-graphite underline decoration-line underline-offset-4 hover:decoration-ink">
+        {merchant.store.prompts.map((p) => (
+          <button key={p} type="button" onClick={() => shop.openMuse(p)} className={`text-[13px] underline underline-offset-4 ${dark ? "text-paper/80 decoration-paper/40 hover:decoration-paper" : "text-graphite decoration-line hover:decoration-ink"}`}>
             {p}
           </button>
         ))}
@@ -49,16 +50,6 @@ export function HeroPrompt() {
   );
 }
 
-export const FILTERS: { label: string; match: (p: Product) => boolean }[] = [
-  { label: "All", match: () => true },
-  { label: "Shirts", match: (p) => p.category === "Shirts" },
-  { label: "Polos", match: (p) => p.category === "Polos" },
-  { label: "Kurtas", match: (p) => p.category === "Kurtas" },
-  { label: "Trousers & jeans", match: (p) => p.slot === "bottom" },
-  { label: "Blazers & jackets", match: (p) => p.slot === "layer" },
-  { label: "Shoes", match: (p) => p.slot === "footwear" },
-  { label: "Festive", match: (p) => p.styles.includes("festive") },
-];
 
 const FILTER_EVENT = "ut:filter";
 
@@ -72,12 +63,13 @@ export const FILTER_KEY = "ut.filter";
 
 /** Opens the collection on a filter from any page. */
 export function useGoToCollection() {
+  const { at } = useStore();
   const pathname = usePathname();
   const router = useRouter();
   return (label: string) => {
-    if (pathname === "/") return showCollection(label);
+    if (pathname === at("/")) return showCollection(label);
     window.sessionStorage.setItem(FILTER_KEY, label);
-    router.push("/", { scroll: false }); // the collection scrolls itself into view on arrival
+    router.push(at("/"), { scroll: false }); // the collection scrolls itself into view on arrival
   };
 }
 
@@ -88,25 +80,28 @@ const SORTS = [
 ] as const;
 
 export function CollectionGrid() {
+  const { merchant } = useStore();
+  const { products, sizing } = merchant;
+  const { shelves } = merchant.store;
   const shop = useShop();
   const [filter, setFilter] = useState(0);
   const [limit, setLimit] = useState(16);
   const [sort, setSort] = useState<(typeof SORTS)[number]["id"]>("featured");
   const [mySize, setMySize] = useState(false);
-  const sizes = shop.profile ? recommendSizes(shop.profile) : null;
+  const sizes = shop.profile ? recommendSizes(shop.profile, sizing) : null;
   const onlyMine = mySize && !!sizes;
   const shown = useMemo(() => {
     const list = products.filter(
-      (p) => p.active && FILTERS[filter].match(p) && (!onlyMine || p.slot === "accessory" || inSize(p, sizes![p.slot as keyof typeof sizes])),
+      (p) => p.active && onShelf(p, shelves[filter]) && (!onlyMine || p.slot === "accessory" || inSize(p, sizes![p.slot as keyof typeof sizes])),
     );
     if (sort === "low") return [...list].sort((a, b) => a.price - b.price);
     if (sort === "high") return [...list].sort((a, b) => b.price - a.price);
     return list;
-  }, [filter, sort, onlyMine, sizes]);
+  }, [products, shelves, filter, sort, onlyMine, sizes]);
 
   useEffect(() => {
     const onFilter = (e: Event) => {
-      const i = FILTERS.findIndex((f) => f.label === (e as CustomEvent<string>).detail);
+      const i = shelves.findIndex((f) => f.label === (e as CustomEvent<string>).detail);
       if (i >= 0) {
         setFilter(i);
         setLimit(16);
@@ -128,13 +123,13 @@ export function CollectionGrid() {
       };
     }
     return () => window.removeEventListener(FILTER_EVENT, onFilter);
-  }, []);
+  }, [shelves]);
 
   return (
     <>
       <div className="mb-8 space-y-4">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
-          {FILTERS.map((f, i) => (
+          {shelves.map((f, i) => (
             <button
               key={f.label}
               type="button"
@@ -204,28 +199,23 @@ export function CollectionGrid() {
   );
 }
 
-const CATEGORY_TILES = [
-  { label: "Shirts", id: "UT-SH-13" },
-  { label: "Kurtas", id: "UT-KU-05" },
-  { label: "Polos", id: "UT-PO-02" },
-  { label: "Trousers & jeans", id: "UT-TR-04" },
-  { label: "Blazers & jackets", id: "UT-BZ-06" },
-  { label: "Shoes", id: "UT-FW-06" },
-];
 
 export function CategoryRail() {
+  const { merchant } = useStore();
+  const { tiles, shelves } = merchant.store;
   return (
-    <div className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-cols-6">
-      {CATEGORY_TILES.map((c) => {
-        const p = products.find((x) => x.id === c.id)!;
-        const count = products.filter((x) => x.active && FILTERS.find((f) => f.label === c.label)!.match(x)).length;
+    <div className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none">
+      {tiles.map((t) => {
+        const p = getProduct(t.pic)!;
+        const shelf = shelves.find((s) => s.label === t.shelf)!;
+        const count = merchant.products.filter((x) => x.active && onShelf(x, shelf)).length;
         return (
-          <button key={c.label} type="button" onClick={() => showCollection(c.label)} className="group w-[42vw] shrink-0 snap-start self-start text-left sm:w-auto">
+          <button key={t.shelf} type="button" onClick={() => showCollection(t.shelf)} className="group w-[42vw] shrink-0 snap-start self-start text-left sm:w-auto">
             <div className="relative aspect-square overflow-hidden bg-studio">
               <ProductImage product={p} sizes="(max-width: 639px) 42vw, (max-width: 1023px) 31vw, 15vw" className="transition-transform duration-700 group-hover:scale-[1.05]" />
             </div>
             <p className="mt-3 flex items-baseline justify-between gap-2 text-[12px] tracking-[0.14em] uppercase">
-              <span>{c.label}</span>
+              <span>{t.shelf}</span>
               <span className="tracking-normal text-stone tabular-nums">{count}</span>
             </p>
           </button>
@@ -235,12 +225,12 @@ export function CategoryRail() {
   );
 }
 
-const HERO_LOOK = ["UT-KU-05", "UT-TR-10", "UT-FW-12"];
 
 /** A real look from the catalogue, priced by code, as the hero image. */
-export function HeroLook() {
+export function HeroLook({ dark }: { dark?: boolean }) {
   const shop = useShop();
-  const [lead, bottom, shoes] = HERO_LOOK.map((id) => products.find((p) => p.id === id)!);
+  const { hero } = useStore().merchant.store;
+  const [lead, bottom, shoes] = hero.look.map((id) => getProduct(id)!);
   const total = lead.price + bottom.price + shoes.price;
   return (
     <figure className="relative">
@@ -257,16 +247,16 @@ export function HeroLook() {
           </div>
         </div>
       </div>
-      <figcaption className="mt-4 flex flex-wrap items-end justify-between gap-4 border-t border-line pt-4">
+      <figcaption className={`mt-4 flex flex-wrap items-end justify-between gap-4 border-t pt-4 ${dark ? "border-paper/25" : "border-line"}`}>
         <div>
-          <p className="eyebrow text-stone">Styled by Muse · the sangeet look</p>
-          <p className="mt-1.5 text-[14px] text-graphite">
-            {lead.name}, {bottom.name.toLowerCase()}, {shoes.name.toLowerCase()} · <span className="tabular-nums text-ink">{inr(total)}</span>
+          <p className={`eyebrow ${dark ? "text-gilt" : "text-stone"}`}>Styled by Muse · {hero.caption}</p>
+          <p className={`mt-1.5 text-[14px] ${dark ? "text-paper/80" : "text-graphite"}`}>
+            {lead.name}, {bottom.name.toLowerCase()}, {shoes.name.toLowerCase()} · <span className={`tabular-nums ${dark ? "text-paper" : "text-ink"}`}>{inr(total)}</span>
           </p>
         </div>
         <button
           type="button"
-          onClick={() => shop.openMuse("A sangeet look like the bottle green embroidered kurta, under ₹6,000")}
+          onClick={() => shop.openMuse(hero.prompt)}
           className="text-[12px] tracking-[0.12em] uppercase underline underline-offset-4 hover:opacity-60"
         >
           Style me like this →
@@ -276,27 +266,27 @@ export function HeroLook() {
   );
 }
 
-const FESTIVE_IDS = ["UT-KU-11", "UT-KU-09", "UT-BZ-08", "UT-KU-13"];
 
-export function FestiveEdit() {
+export function FeatureBand() {
   const shop = useShop();
-  const items = FESTIVE_IDS.map((id) => products.find((p) => p.id === id)!);
+  const { feature } = useStore().merchant.store;
+  const items = feature.look.map((id) => getProduct(id)!);
   return (
     <div className="grid gap-10 lg:grid-cols-[0.8fr_2fr] lg:items-end">
       <div>
-        <p className="eyebrow text-[#c8b79c]">The festive edit</p>
+        <p className="eyebrow text-gilt">{feature.eyebrow}</p>
         <h2 className="mt-4 font-display text-[44px] leading-[0.98] sm:text-[60px]">
-          Sangeet to
+          {feature.title[0]}
           <br />
-          <em>Diwali dinner.</em>
+          <em>{feature.title[1]}</em>
         </h2>
-        <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-paper/70">Embroidered kurtas, a bandhgala and hand-finished juttis. Tell Muse the function and the budget; it does the pairing.</p>
+        <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-paper/70">{feature.text}</p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <button type="button" onClick={() => shop.openMuse("Something festive for a sangeet, kurta please, under ₹5,000")} className="bg-paper px-6 py-3.5 text-[12px] tracking-[0.12em] text-ink uppercase transition hover:bg-sand">
-            Build a festive look
+          <button type="button" onClick={() => shop.openMuse(feature.prompt)} className="bg-paper px-6 py-3.5 text-[12px] tracking-[0.12em] text-ink uppercase transition hover:bg-sand">
+            {feature.button}
           </button>
-          <button type="button" onClick={() => showCollection("Festive")} className="border border-paper/40 px-6 py-3.5 text-[12px] tracking-[0.12em] uppercase transition hover:border-paper">
-            Shop festive
+          <button type="button" onClick={() => showCollection(feature.shelf)} className="border border-paper/40 px-6 py-3.5 text-[12px] tracking-[0.12em] uppercase transition hover:border-paper">
+            Shop {feature.shelf.toLowerCase()}
           </button>
         </div>
       </div>
@@ -317,8 +307,9 @@ export function FestiveEdit() {
 
 /** Home page band: personal picks once there is a profile, an invitation before. */
 export function ForYouBand() {
+  const { merchant, at } = useStore();
   const shop = useShop();
-  const picks = useMemo(() => (shop.profile ? pickForYou(shop.profile, 4) : []), [shop.profile]);
+  const picks = useMemo(() => (shop.profile ? pickForYou(merchant, shop.profile, 4) : []), [merchant, shop.profile]);
   return (
     <section className="border-t border-line px-4 py-14 sm:px-8 sm:py-20">
       <div className="mx-auto max-w-[1392px]">
@@ -328,9 +319,9 @@ export function ForYouBand() {
               <div>
                 <p className="eyebrow text-clay">For you{shop.profile.name ? `, ${shop.profile.name}` : ""}</p>
                 <h2 className="mt-3 font-display text-[40px] leading-none sm:text-[52px]">In your size, in your colours.</h2>
-                <p className="mt-3 text-[13px] text-stone">{profileLine(shop.profile)}</p>
+                <p className="mt-3 text-[13px] text-stone">{profileLine(shop.profile, merchant.sizing)}</p>
               </div>
-              <Link href="/for-you" className="border border-ink px-6 py-3.5 text-[12px] tracking-[0.12em] uppercase transition hover:bg-ink hover:text-paper">
+              <Link href={at("/for-you")} className="border border-ink px-6 py-3.5 text-[12px] tracking-[0.12em] uppercase transition hover:bg-ink hover:text-paper">
                 See your looks feed →
               </Link>
             </div>
@@ -353,7 +344,7 @@ export function ForYouBand() {
               <button type="button" onClick={shop.editProfile} className="bg-ink px-7 py-4 text-[12px] tracking-[0.12em] text-paper uppercase transition hover:bg-graphite">
                 Build my style profile
               </button>
-              <Link href="/for-you" className="border border-ink px-7 py-4 text-[12px] tracking-[0.12em] uppercase transition hover:bg-ink hover:text-paper">
+              <Link href={at("/for-you")} className="border border-ink px-7 py-4 text-[12px] tracking-[0.12em] uppercase transition hover:bg-ink hover:text-paper">
                 How it works
               </Link>
             </div>
@@ -365,19 +356,20 @@ export function ForYouBand() {
 }
 
 export function NavLinks() {
+  const { merchant, at } = useStore();
   const pathname = usePathname();
   const go = useGoToCollection();
   return (
     <>
-      {["Shirts", "Kurtas", "Shoes", "Festive"].map((l) => (
+      {merchant.store.nav.map((l) => (
         <button key={l} type="button" onClick={() => go(l)} className="py-2 tracking-[0.12em] uppercase hover:opacity-60">
           {l}
         </button>
       ))}
-      <Link href="/for-you" aria-current={pathname === "/for-you" ? "page" : undefined} className={`py-2 tracking-[0.12em] uppercase hover:opacity-60 ${pathname === "/for-you" ? "underline underline-offset-8" : ""}`}>
+      <Link href={at("/for-you")} aria-current={pathname === at("/for-you") ? "page" : undefined} className={`py-2 tracking-[0.12em] uppercase hover:opacity-60 ${pathname === at("/for-you") ? "underline underline-offset-8" : ""}`}>
         For you
       </Link>
-      <Link href="/dressing-room" aria-current={pathname === "/dressing-room" ? "page" : undefined} className={`py-2 tracking-[0.12em] uppercase hover:opacity-60 ${pathname === "/dressing-room" ? "underline underline-offset-8" : ""}`}>
+      <Link href={at("/dressing-room")} aria-current={pathname === at("/dressing-room") ? "page" : undefined} className={`py-2 tracking-[0.12em] uppercase hover:opacity-60 ${pathname === at("/dressing-room") ? "underline underline-offset-8" : ""}`}>
         Dressing room
       </Link>
     </>
@@ -394,10 +386,11 @@ export function MuseCta({ label, className }: { label: string; className: string
 }
 
 export function FloatingMuse() {
+  const { at } = useStore();
   const shop = useShop();
   const pathname = usePathname();
-  if (shop.view !== "closed" || shop.paused || pathname === "/dressing-room") return null;
-  const onProduct = pathname.startsWith("/product/"); // has its own bar at the bottom of a phone
+  if (shop.view !== "closed" || shop.paused || pathname === at("/dressing-room")) return null;
+  const onProduct = pathname.includes("/product/"); // has its own bar at the bottom of a phone
   return (
     <button
       type="button"

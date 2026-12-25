@@ -1,5 +1,5 @@
 // Basket rules. The basket stores only SKUs and quantities; names, prices and stock come from the catalogue.
-import { products } from "./catalogue";
+import { merchants } from "./merchants";
 import type { Product, Variant } from "./types";
 
 export interface CartLine {
@@ -13,7 +13,7 @@ export interface CartRow extends CartLine {
   lineTotal: number;
 }
 
-const bySku = new Map(products.flatMap((product) => product.variants.map((variant) => [variant.sku, { product, variant }] as const)));
+const bySku = new Map(merchants.flatMap((m) => m.products).flatMap((product) => product.variants.map((variant) => [variant.sku, { product, variant }] as const)));
 
 /** Adds one of each SKU. Anything unknown, inactive or beyond stock is refused and reported. */
 export function addSkus(lines: CartLine[], skus: string[]): { lines: CartLine[]; refused: string[] } {

@@ -22,7 +22,7 @@ it.skipIf(!process.env.MUSE_LIVE)("live conversations", async () => {
     let brief: Brief | null = null;
     let shown: string[][] = [];
     for (const message of lines) {
-      const res = await POST(new Request("http://test", { method: "POST", body: JSON.stringify({ message, previous: brief, shown, edits: [], profile }) }));
+      const res = await POST(new Request("http://test", { method: "POST", body: JSON.stringify({ merchant: process.env.MUSE_STORE ?? "urban-theory", message, previous: brief, shown, edits: [], profile }) }));
       const r = (await res.json()) as Reply;
       if ("brief" in r) brief = r.brief;
       out.push(`\n${n}> ${message}\n   [${r.kind} · read ${r.ai.provider} · words ${r.ai.notes} · ${r.ai.model ?? "-"} · ${r.ai.ms}ms${r.ai.fallbackReason ? ` · ${r.ai.fallbackReason.slice(0, 120)}` : ""}]`);

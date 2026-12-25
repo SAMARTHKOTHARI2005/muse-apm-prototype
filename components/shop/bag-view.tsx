@@ -2,6 +2,7 @@
 import { ProductImage } from "@/components/product/product-image";
 import { inr } from "@/lib/explain";
 import { useShop } from "./shop-provider";
+import { useStore } from "./store-context";
 
 export function BagView() {
   const shop = useShop();
@@ -93,10 +94,9 @@ export function BagView() {
   );
 }
 
-const FREE_DELIVERY = 2999;
-
 function FreeDelivery({ total }: { total: number }) {
-  const left = FREE_DELIVERY - total;
+  const freeOver = useStore().merchant.delivery.freeOver;
+  const left = freeOver - total;
   return (
     <div className="pb-2">
       <p className="text-[13px] text-graphite">
@@ -108,8 +108,8 @@ function FreeDelivery({ total }: { total: number }) {
           "Free delivery unlocked."
         )}
       </p>
-      <div className="mt-2 h-1 bg-sand" role="progressbar" aria-label="Towards free delivery" aria-valuemin={0} aria-valuemax={FREE_DELIVERY} aria-valuenow={Math.min(total, FREE_DELIVERY)}>
-        <div className="h-full bg-moss transition-[width] duration-500" style={{ width: `${Math.min(100, (total / FREE_DELIVERY) * 100)}%` }} />
+      <div className="mt-2 h-1 bg-sand" role="progressbar" aria-label="Towards free delivery" aria-valuemin={0} aria-valuemax={freeOver} aria-valuenow={Math.min(total, freeOver)}>
+        <div className="h-full bg-moss transition-[width] duration-500" style={{ width: `${Math.min(100, (total / freeOver) * 100)}%` }} />
       </div>
     </div>
   );

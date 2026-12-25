@@ -35,6 +35,7 @@ export interface Move {
   owned: { garment: string; colour: string | null } | null;
   /** "this shirt" while looking at a product page. */
   aboutViewing: boolean;
+  fabrics: string[];
   goal: "taller" | null;
   vibe: string | null;
   topic: Topic | null;
@@ -43,7 +44,7 @@ export interface Move {
 export const NO_MOVE: Move = {
   act: "update", look: null, occasion: null, budget: null, direction: null, styles: [], formality: null, notFormal: false, mood: null, price: null,
   likeColours: [], avoidColours: [], avoidThisColour: false, garments: [], onlySlots: [], addSlots: [], removeSlots: [], change: [], keep: [],
-  owned: null, aboutViewing: false, goal: null, vibe: null, topic: null,
+  owned: null, aboutViewing: false, fabrics: [], goal: null, vibe: null, topic: null,
 };
 
 export interface TurnContext {
@@ -148,6 +149,7 @@ export function planTurn(move: Move, ctx: TurnContext): Plan {
   } else if (fresh) b.formality = move.styles.includes("streetwear") ? 1 : 2;
   if (move.styles.length) b.styles = move.styles;
   if (move.formality !== null && (fresh || !b.occasion)) b.formality = move.formality;
+  if (move.fabrics.length) b.fabrics = move.fabrics;
   if (move.goal) b.goal = move.goal;
   if (move.vibe) b.vibe = move.vibe;
 
@@ -254,7 +256,7 @@ export function planTurn(move: Move, ctx: TurnContext): Plan {
 
   // Nothing to go on, or a big occasion with no steer: ask once, then get on with it.
   const askedBefore = !!prev && !ctx.looks.length;
-  const steer = !!(b.kinds || b.slots || b.owned || b.pinned || b.likeColours || b.direction || b.styles.length || b.goal || b.vibe);
+  const steer = !!(b.kinds || b.slots || b.owned || b.pinned || b.likeColours || b.direction || b.styles.length || b.fabrics || b.goal || b.vibe);
   if (!b.occasion && !steer) return { do: "ask", brief: b, about: "occasion" };
   if ((b.occasion === "engagement" || b.occasion === "festive") && !steer && b.budget === null && !askedBefore && !has && !move.notFormal) return { do: "ask", brief: b, about: "direction" };
 
@@ -287,5 +289,5 @@ export function planTurn(move: Move, ctx: TurnContext): Plan {
   if (prev && has && !fresh && !swapping && move.act !== "different" && !move.price && JSON.stringify({ ...b, exclude: undefined }) === JSON.stringify({ ...prev, exclude: undefined }))
     return move.mood || move.direction || move.notFormal || move.avoidColours.length || move.likeColours.length || move.styles.length || move.occasion ? { do: "same", brief: b } : { do: "unclear" };
 
-  return { do: "looks", brief: b, options, note: { kept: kept.map((p) => p.id), changed: change, price: move.price, droppedColour: offender?.colour ?? null } };
+  return { do: "looks", brief: b, options, note: { kept: kept.map((p) => p.id), changed: change, price: has ? move.price : null, droppedColour: offender?.colour ?? null } };
 }

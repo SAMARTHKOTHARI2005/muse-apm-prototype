@@ -2,10 +2,11 @@
 // Shopper session state shared by the storefront, Muse and the bag.
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { addSkus as addToLines, priceCart, setQty as setLineQty, type CartLine } from "@/lib/cart";
-import { KEYS, logEvent, useLocal } from "@/lib/client/local-store";
+import { useLocal } from "@/lib/client/local-store";
 import { basketEditSavings } from "@/lib/edits";
 import type { StyleProfile } from "@/lib/profile";
 import type { Edit, LookView } from "@/lib/types";
+import { useStore } from "./store-context";
 
 const NO_LINES: CartLine[] = [];
 const NO_EDITS: Edit[] = [];
@@ -55,20 +56,21 @@ interface Shop {
 const ShopContext = createContext<Shop | null>(null);
 
 export function ShopProvider({ children }: { children: ReactNode }) {
+  const { keys, log } = useStore();
   const [view, setView] = useState<View>("closed");
   const [pendingPrompt, setPending] = useState<{ text: string; anchor?: string } | null>(null);
-  const [lines, setLines] = useLocal<CartLine[]>(KEYS.bag, NO_LINES);
-  const [allEdits] = useLocal<Edit[]>(KEYS.edits, NO_EDITS);
+  const [lines, setLines] = useLocal<CartLine[]>(keys.bag, NO_LINES);
+  const [allEdits] = useLocal<Edit[]>(keys.edits, NO_EDITS);
   const edits = useMemo(() => allEdits.filter((e) => e.active), [allEdits]);
-  const [guards] = useLocal(KEYS.guardrails, NO_GUARDS);
+  const [guards] = useLocal(keys.guardrails, NO_GUARDS);
   const paused = !!guards.paused;
-  const [profile, setProfile] = useLocal<StyleProfile | null>(KEYS.profile, NO_PROFILE);
+  const [profile, setProfile] = useLocal<StyleProfile | null>(keys.profile, NO_PROFILE);
   const [editingProfile, setEditingProfile] = useState(false);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const [tryOn, openTryOn] = useState<LookView | null>(null);
   const [wearing, setWearing] = useState<string[]>(NO_IDS);
   const notify = useCallback((text: string) => setToast({ id: Date.now(), text }), []);
-  const [wishlist, setWishlist] = useLocal<string[]>(KEYS.wishlist, NO_IDS);
+  const [wishlist, setWishlist] = useLocal<string[]>(keys.wishlist, NO_IDS);
 
   const add = useCallback(
     (skus: string[]) => {
@@ -98,7 +100,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       openMuse,
       openBag,
       openCheckout: () => {
-        logEvent("checkout_started", { total: priced.payable });
+        log("checkout_started", { total: priced.payable });
         setView("checkout");
       },
       close,
@@ -118,7 +120,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       profile,
       saveProfile: (p) => {
         setProfile(p);
-        if (p) logEvent("profile_saved", { fit: p.fit, styles: p.styles });
+        if (p) log("profile_saved", { fit: p.fit, styles: p.styles });
       },
       editingProfile,
       editProfile: () => {
@@ -135,7 +137,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       wishlist,
       toggleWish: (id) => setWishlist(wishlist.includes(id) ? wishlist.filter((x) => x !== id) : [id, ...wishlist].slice(0, 100)),
     }),
-    [view, pendingPrompt, lines, add, setLines, edits, paused, priced, openMuse, openBag, close, profile, setProfile, editingProfile, toast, notify, tryOn, wearing, wishlist, setWishlist],
+    [view, pendingPrompt, lines, add, setLines, edits, paused, priced, openMuse, openBag, close, profile, setProfile, editingProfile, toast, notify, tryOn, wearing, wishlist, setWishlist, log],
   );
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;

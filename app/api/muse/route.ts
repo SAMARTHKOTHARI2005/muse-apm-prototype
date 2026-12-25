@@ -3,13 +3,14 @@ import { hasGeminiKey } from "@/lib/ai/gemini";
 import { answerQuestion, fallbackWords, writeLookWords } from "@/lib/ai/notes";
 import { interpret } from "@/lib/ai/stylist";
 import { isBrief } from "@/lib/brief-guard";
-import { getProduct } from "@/lib/catalogue";
+import { getProduct, sells } from "@/lib/catalogue";
 import { editForBrief, editItems, editPrice, parseEdits } from "@/lib/edits";
 import { explainLook, inr } from "@/lib/explain";
 import { tradition } from "@/lib/garments";
+import { merchantById } from "@/lib/merchants";
 import { buildOutfits, validateOutfit } from "@/lib/outfits";
-import { applyProfile, parseProfile, recommendSizes } from "@/lib/profile";
-import { ASK, factAnswer, lookReply, stretchReply, whatChanged } from "@/lib/replies";
+import { applyProfile, parseProfile, recommendSizes, sizeLine } from "@/lib/profile";
+import { askReply, factAnswer, lookReply, stretchReply, whatChanged } from "@/lib/replies";
 import { readMove } from "@/lib/stylist";
 import { briefAround, planTurn, type Move, type Plan, type TurnContext } from "@/lib/turn";
 import type { AiMeta, Brief, LookView, Product, StyleReply } from "@/lib/types";
@@ -31,27 +32,31 @@ export async function POST(request: Request): Promise<Response> {
   const body = await request.json().catch(() => null);
   const message = typeof body?.message === "string" ? body.message.trim().slice(0, 500) : "";
   if (!message) return Response.json({ error: "Send a message" }, { status: 400 });
+  // Every turn belongs to one merchant. Products from anyone else's catalogue are dropped before anything reads them.
+  const merchant = merchantById(body.merchant);
+  if (!merchant) return Response.json({ error: "Unknown merchant" }, { status: 400 });
+  const ours = (id: unknown): id is string => sells(merchant, id);
 
   const looks: string[][] = Array.isArray(body.shown)
     ? body.shown
         .slice(0, 3)
-        .filter((ids: unknown) => Array.isArray(ids) && ids.length > 0 && ids.length <= 5 && ids.every((id) => typeof id === "string" && getProduct(id)))
+        .filter((ids: unknown) => Array.isArray(ids) && ids.length > 0 && ids.length <= 5 && ids.every(ours))
     : [];
   const ctx: TurnContext = {
-    previous: isBrief(body.previous) ? body.previous : null,
+    previous: isBrief(body.previous) && (body.previous.pinned ?? []).every(ours) ? body.previous : null,
     looks,
     focus: Number.isInteger(body.focus) && body.focus >= 0 && body.focus < looks.length ? body.focus : 0,
-    viewing: typeof body.viewing === "string" ? (getProduct(body.viewing) ?? null) : null,
+    viewing: ours(body.viewing) ? getProduct(body.viewing)! : null,
   };
-  const edits = parseEdits(body.edits);
+  const edits = parseEdits(body.edits).filter((e) => e.productIds.every(ours));
   const profile = parseProfile(body.profile);
   const meta: AiMeta = { provider: "rules", notes: "rules", ms: 0 };
   const send = (reply: StyleReply) => Response.json({ ...reply, ai: { ...meta, ms: Date.now() - started } });
   const failed = (e: unknown) => { meta.fallbackReason = e instanceof Error ? e.message : "AI error"; };
 
   // 1. What do they want? A tapped chip or "Style it" button is already exact; words are read by Gemini, or by rules if it's busy.
-  const anchor = typeof body.anchor === "string" ? getProduct(body.anchor) : undefined;
-  const exact = body.rebuild === true && isBrief(body.brief) ? (body.brief as Brief) : anchor ? { ...briefAround(anchor), budget: ctx.previous?.budget ?? null, avoidColours: ctx.previous?.avoidColours.filter((c) => c !== anchor.colour) ?? [] } : null;
+  const anchor = ours(body.anchor) ? getProduct(body.anchor) : undefined;
+  const exact = body.rebuild === true && isBrief(body.brief) && (body.brief.pinned ?? []).every(ours) ? (body.brief as Brief) : anchor ? { ...briefAround(anchor), budget: ctx.previous?.budget ?? null, avoidColours: ctx.previous?.avoidColours.filter((c) => c !== anchor.colour) ?? [] } : null;
   let plan: Plan;
   if (exact) plan = { do: "looks", brief: exact, options: {}, note: NO_NOTE };
   else {
@@ -77,14 +82,14 @@ export async function POST(request: Request): Promise<Response> {
   const already = (brief: Brief) =>
     send({ kind: "answer", brief, reply: "These looks already fit that, so I've left them as they are. I can change a piece, or show you different ones.", options: ["Different looks", "Change the trousers", "Something more premium"] });
   if (plan.do === "same") return already(plan.brief);
-  if (plan.do === "ask") return send({ kind: "ask", brief: plan.brief, reply: ASK[plan.about].reply, options: [...ASK[plan.about].options] });
+  if (plan.do === "ask") return send({ kind: "ask", brief: plan.brief, ...askReply(plan.about, merchant) });
   if (plan.do === "stretch") return send({ kind: "ask", brief: plan.brief, ...stretchReply(plan.brief, plan.top) });
   if (plan.do === "answer") {
     let reply = factAnswer(plan.topic, plan.look, plan.brief, profile);
     const items = plan.look.map((id) => getProduct(id)!);
     if (!reply && hasGeminiKey()) {
       try {
-        reply = await answerQuestion(message, items, plan.brief);
+        reply = await answerQuestion(message, items, plan.brief, merchant);
         if (reply) meta.notes = "gemini";
       } catch (e) {
         failed(e);
@@ -94,8 +99,8 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   // 3. Code builds and checks the looks. The profile adds sizes that must be in stock, a colour nudge, fit and taste.
-  const brief = applyProfile(plan.brief, profile);
-  const result = buildOutfits(brief, undefined, plan.options);
+  const brief = applyProfile(plan.brief, profile, merchant.sizing);
+  const result = buildOutfits(brief, merchant.products, plan.options);
   let built: Product[][] = result.outfits.filter((o) => validateOutfit(o, brief).length === 0).map((o) => o.items);
 
   // 4. A merchant-approved set that fits this brief leads, unless they are adjusting a look they already have.
@@ -116,7 +121,7 @@ export async function POST(request: Request): Promise<Response> {
   let opener: string | undefined;
   if (hasGeminiKey() && built.length && (meta.provider === "gemini" || exact)) {
     try {
-      const out = await writeLookWords(built, brief, message, whatChanged(plan.note));
+      const out = await writeLookWords(built, brief, merchant, message, whatChanged(plan.note));
       words = out.looks;
       opener = out.opener ?? undefined;
       if (out.usedAi.some(Boolean)) meta.notes = "gemini";
@@ -130,14 +135,14 @@ export async function POST(request: Request): Promise<Response> {
     ...words[i],
     ...(edit && i === 0 ? { title: edit.name, edit: { id: edit.id, name: edit.name, discountPct: edit.discountPct, price: editPrice(edit) } } : {}),
   }));
-  if (edit) opener = `Urban Theory has a set made for exactly this: ${edit.name}.`;
+  if (edit) opener = `${merchant.name} has a set made for exactly this: ${edit.name}.`;
 
-  let reply = lookReply(brief, result, views.length, plan.note);
+  let reply = lookReply(brief, result, views.length, plan.note, merchant.name);
   if (brief.vibe && views.length && !plan.note.changed.length) reply += ` I read that as ${brief.vibe.replace(/[.\s]+$/, "").toLowerCase()}: the general feel, not a copy of anyone's look.`;
   if (profile && views.length) {
-    const s = recommendSizes(profile);
+    const s = recommendSizes(profile, merchant.sizing);
     const all = built.flat().every((p) => p.slot === "accessory" || p.variants.some((v) => v.size === s[p.slot as keyof typeof s] && v.stock > 0));
-    reply += all ? ` Every piece is in stock in your sizes (${s.top}, waist ${s.bottom}, UK ${s.footwear}).` : " One piece you're keeping is sold out in your size, so check it before you add it.";
+    reply += all ? ` Every piece is in stock in your sizes (${sizeLine(s, merchant.sizing).replaceAll(" · ", ", ")}).` : " One piece you're keeping is sold out in your size, so check it before you add it.";
   }
   // Nothing fits: offer the smallest budget that would, or let go of a rule.
   const floor = result.status === "limited" && result.limit === "budget" ? result.cheapestTotal : null;

@@ -4,16 +4,19 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { roomHref } from "@/components/avatar/figure-sheet";
 import { LookCard } from "@/components/muse/look-card";
+import { useStore } from "@/components/shop/store-context";
 import { useShop } from "@/components/shop/shop-provider";
-import { getProduct, products } from "@/lib/catalogue";
-import { KEYS, logEvent, readLocal, useLocal, writeLocal } from "@/lib/client/local-store";
+import { getProduct } from "@/lib/catalogue";
+import { readLocal, useLocal, writeLocal } from "@/lib/client/local-store";
 import { explainLook, inr } from "@/lib/explain";
 import { OCCASIONS } from "@/lib/occasions";
 import { buildOutfits } from "@/lib/outfits";
-import { applyProfile, recommendSizes, SIZE_GUIDE, sizeFor } from "@/lib/profile";
+import { applyProfile, recommendSizes, sizeFor, sizeGuide } from "@/lib/profile";
 import type { Brief, LookView, Occasion, Product } from "@/lib/types";
 import { ProductCard, stockLeft, Swatch, useAddToBag, WishButton } from "./product-card";
 import { CheckIcon, PlusIcon, RulerIcon, SparkleIcon, TruckIcon } from "@/components/ui/icons";
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 const GOOD_FOR: Record<Occasion, string> = { engagement: "engagements and weddings", festive: "festive days", office: "the office", date: "dinners and dates", casual: "weekends" };
 
@@ -30,16 +33,18 @@ function Fold({ title, children, open = false }: { title: string; children: Reac
 }
 
 function SizeGuide({ product }: { product: Product }) {
+  const { merchant } = useStore();
+  const [small, large] = merchant.sizing.shoes;
   if (product.slot === "footwear")
-    return <p>UK sizes 7 to 11. Our shoes run true to size; between sizes, go half a size up.</p>;
-  const rows = product.slot === "bottom" ? SIZE_GUIDE.bottoms : SIZE_GUIDE.tops;
+    return <p>UK sizes {small} to {large}. Our shoes run true to size; between sizes, go half a size up.</p>;
+  const rows = sizeGuide(merchant.sizing, product.slot);
   return (
     <table className="w-full text-left text-[13px]">
       <thead className="text-stone">
         <tr>
-          <th className="py-1 font-normal">{product.slot === "bottom" ? "Waist" : "Size"}</th>
+          <th className="py-1 font-normal">{cap(merchant.sizing.words[product.slot === "bottom" ? "bottom" : "top"])}</th>
           <th className="py-1 font-normal">Body weight</th>
-          {product.slot !== "bottom" && <th className="py-1 font-normal">Chest</th>}
+          {rows[0]?.length > 2 && <th className="py-1 font-normal">Chest</th>}
         </tr>
       </thead>
       <tbody className="tabular-nums">
@@ -58,6 +63,7 @@ function SizeGuide({ product }: { product: Product }) {
 }
 
 export function ProductBuyBox({ id }: { id: string }) {
+  const { merchant, keys } = useStore();
   const p = getProduct(id)!;
   const shop = useShop();
   const add = useAddToBag();
@@ -82,9 +88,9 @@ export function ProductBuyBox({ id }: { id: string }) {
 
   // Remember what they looked at, for "Recently viewed".
   useEffect(() => {
-    const seen = readLocal<string[]>(KEYS.recent, []);
-    writeLocal(KEYS.recent, [p.id, ...seen.filter((x) => x !== p.id)].slice(0, 12));
-  }, [p.id]);
+    const seen = readLocal<string[]>(keys.recent, []);
+    writeLocal(keys.recent, [p.id, ...seen.filter((x) => x !== p.id)].slice(0, 12));
+  }, [p.id, keys]);
 
   const addNow = () => {
     if (sku) return void add(p, sku);
@@ -107,7 +113,7 @@ export function ProductBuyBox({ id }: { id: string }) {
 
       <div ref={sizesRef} className="mt-7 scroll-mt-28">
         <div className="mb-2 flex items-baseline justify-between">
-          <p className="text-[13px] tracking-[0.1em] uppercase">{p.slot === "footwear" ? "UK size" : p.slot === "bottom" ? "Waist" : "Size"}</p>
+          <p className="text-[13px] tracking-[0.1em] uppercase">{p.slot === "footwear" ? "UK size" : merchant.sizing.words[p.slot === "bottom" ? "bottom" : "top"]}</p>
           {mine ? (
             <p className="text-[12px] text-moss">
               Your size: {mine}
@@ -171,7 +177,7 @@ export function ProductBuyBox({ id }: { id: string }) {
 
       <ul className="mt-5 grid gap-2.5 text-[14px] text-graphite sm:grid-cols-3 sm:gap-3">
         <li className="flex items-center gap-2">
-          <TruckIcon size={18} className="shrink-0 text-stone" /> Free delivery over ₹2,999
+          <TruckIcon size={18} className="shrink-0 text-stone" /> Free delivery over {inr(merchant.delivery.freeOver)}
         </li>
         <li className="flex items-center gap-2">
           <RulerIcon size={18} className="shrink-0 text-stone" /> Free size exchange
@@ -216,7 +222,7 @@ export function ProductBuyBox({ id }: { id: string }) {
           <SizeGuide product={p} />
           {shop.profile ? (
             <p className="mt-3 text-[13px]">
-              From your profile ({shop.profile.heightCm} cm, {shop.profile.weightKg} kg) we suggest {recommendSizes(shop.profile)[p.slot === "accessory" ? "top" : p.slot]}.{" "}
+              From your profile ({shop.profile.heightCm} cm, {shop.profile.weightKg} kg) we suggest {recommendSizes(shop.profile, merchant.sizing)[p.slot === "accessory" ? "top" : p.slot]}.{" "}
               <button type="button" onClick={shop.editProfile} className="text-clay underline underline-offset-4">
                 Edit
               </button>
@@ -224,7 +230,7 @@ export function ProductBuyBox({ id }: { id: string }) {
           ) : null}
         </Fold>
         <Fold title="Delivery & returns">
-          <p>Free delivery above ₹2,999. Ships in 2 working days. Easy 15-day returns and size exchanges.</p>
+          <p>Free delivery above {inr(merchant.delivery.freeOver)}. Ships in 2 working days. Easy {merchant.delivery.returnsDays}-day returns and size exchanges.</p>
         </Fold>
         <Fold title="Secure payment">
           <p>UPI, cards, netbanking and EMI, processed by Razorpay.</p>
@@ -236,6 +242,7 @@ export function ProductBuyBox({ id }: { id: string }) {
 
 /** One complete look built around this piece by the same rules Muse uses, in the shopper's sizes. */
 export function CompleteTheLook({ id }: { id: string }) {
+  const { merchant, log } = useStore();
   const p = getProduct(id)!;
   const shop = useShop();
   const brief = useMemo<Brief>(() => {
@@ -250,19 +257,19 @@ export function CompleteTheLook({ id }: { id: string }) {
       formality: p.formality,
       slots: p.slot === "layer" ? ["top", "bottom", "footwear", "layer"] : undefined,
     };
-    const withProfile = applyProfile(base, shop.profile);
+    const withProfile = applyProfile(base, shop.profile, merchant.sizing);
     // This piece is chosen already; only the other pieces have to come in their size.
     const sizes = { ...withProfile.sizes };
     delete sizes[p.slot];
     return { ...withProfile, sizes };
-  }, [p, shop.profile]);
+  }, [p, shop.profile, merchant]);
 
   const initial = useMemo<LookView | null>(() => {
-    const pool = products.filter((x) => x.slot !== p.slot || x.id === p.id);
+    const pool = merchant.products.filter((x) => x.slot !== p.slot || x.id === p.id);
     const outfit = buildOutfits(brief, pool).outfits[0];
     if (!outfit) return null;
     return { ids: outfit.items.map((i) => i.id), title: "Complete the look", note: explainLook(outfit.items, brief).join(" ") };
-  }, [p, brief]);
+  }, [p, brief, merchant]);
   const [changed, setChanged] = useState<LookView | null>(null);
   const look = changed && changed.ids.includes(p.id) ? changed : initial;
   if (!look) return null;
@@ -290,11 +297,11 @@ export function CompleteTheLook({ id }: { id: string }) {
           onChange={(next) => setChanged(next)}
           onAdd={(skus) => {
             const refused = shop.add(skus);
-            logEvent("add_look", { ids: look.ids, skus, from: "product" });
+            log("add_look", { ids: look.ids, skus, from: "product" });
             shop.notify(refused.length ? "Some sizes just sold out and weren't added." : `Added ${skus.length} pieces to your bag.`);
           }}
           onTryOn={(l) => {
-            logEvent("try_on", { ids: l.ids });
+            log("try_on", { ids: l.ids });
             shop.openTryOn(l);
           }}
         />
@@ -307,7 +314,8 @@ const NO_RECENT: string[] = [];
 
 /** The last few products they opened, newest first, not counting this one. */
 export function RecentlyViewed({ id }: { id: string }) {
-  const [recent] = useLocal<string[]>(KEYS.recent, NO_RECENT);
+  const { keys } = useStore();
+  const [recent] = useLocal<string[]>(keys.recent, NO_RECENT);
   const items = recent
     .filter((x) => x !== id)
     .map((x) => getProduct(x))

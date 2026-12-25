@@ -1,5 +1,6 @@
 // The shopper's style profile: who Muse is dressing. Sizes and colours come from plain rules here, never from AI.
-import { getProduct } from "./catalogue";
+import { getProduct, merchantOf } from "./catalogue";
+import type { Band, Sizing } from "./merchants/types";
 import type { Brief, Product, Slot, Style } from "./types";
 
 export type SkinTone = "fair" | "wheatish" | "dusky" | "deep";
@@ -43,12 +44,12 @@ export const SKIN_TONES: { id: SkinTone; label: string; swatch: string }[] = [
   { id: "deep", label: "Deep", swatch: "#6b4329" },
 ];
 
-/** Colours from this catalogue that tend to sit well with each skin tone. A nudge in ranking, never a filter. */
+/** Colours that tend to sit well with each skin tone. A nudge in ranking, never a filter. */
 export const PALETTES: Record<SkinTone, string[]> = {
-  fair: ["navy", "wine", "maroon", "powder blue", "charcoal", "green", "teal", "lavender", "grey"],
-  wheatish: ["olive", "rust", "teal", "navy", "beige", "white", "sage", "mustard", "maroon"],
-  dusky: ["ivory", "white", "mustard", "rust", "teal", "green", "wine", "beige", "powder blue"],
-  deep: ["white", "ivory", "powder blue", "lavender", "mustard", "rust", "pink", "sage", "tan"],
+  fair: ["navy", "wine", "maroon", "powder blue", "charcoal", "green", "teal", "plum", "lavender", "grey"],
+  wheatish: ["olive", "rust", "teal", "navy", "beige", "white", "sage", "mustard", "gold", "maroon"],
+  dusky: ["ivory", "white", "mustard", "rust", "teal", "green", "wine", "beige", "gold", "powder blue"],
+  deep: ["white", "ivory", "powder blue", "lavender", "mustard", "rust", "pink", "sage", "gold", "tan"],
 };
 
 export const FITS: { id: FitPref; label: string; note: string }[] = [
@@ -65,22 +66,38 @@ export const STYLE_CHOICES: { id: Style; label: string; note: string }[] = [
   { id: "festive", label: "Festive", note: "Kurtas, colour, craft" },
 ];
 
-const TOPS = ["S", "M", "L", "XL", "XXL"];
-const WAISTS = ["30", "32", "34", "36", "38"];
+const TALL_CM = 188; // tall frames need the length
+const bandAt = (bands: Band[], kg: number) => Math.max(0, bands.findIndex((b) => kg < b.upTo));
 
-/** Sizes from height and weight. Simple bands, stated openly; the size guide shows the same table. */
-export function recommendSizes(p: Pick<StyleProfile, "heightCm" | "weightKg" | "shoeUk">): Record<Exclude<Slot, "accessory">, string> {
-  const w = p.weightKg;
-  let top = w < 58 ? 0 : w < 70 ? 1 : w < 82 ? 2 : w < 95 ? 3 : 4;
-  if (p.heightCm >= 188 && top < 3) top += 1; // tall frames need the length
-  const waist = w < 58 ? 0 : w < 68 ? 1 : w < 80 ? 2 : w < 92 ? 3 : 4;
-  const shoe = Math.min(11, Math.max(7, Math.round(p.shoeUk)));
-  return { top: TOPS[top], layer: TOPS[Math.min(top, 3)], bottom: WAISTS[waist], footwear: String(shoe) };
+export type Sizes = Record<Exclude<Slot, "accessory">, string>;
+
+/** Sizes from height and weight, using this merchant's own size chart. Simple bands, stated openly; the size guide shows the same table. */
+export function recommendSizes(p: Pick<StyleProfile, "heightCm" | "weightKg" | "shoeUk">, chart: Sizing): Sizes {
+  const pick = (bands: Band[], lengthMatters: boolean) => {
+    const i = bandAt(bands, p.weightKg);
+    return bands[lengthMatters && p.heightCm >= TALL_CM && i < Math.min(3, bands.length - 1) ? i + 1 : i].size;
+  };
+  const [small, large] = chart.shoes;
+  return { top: pick(chart.top, true), layer: pick(chart.layer, true), bottom: pick(chart.bottom, false), footwear: String(Math.min(large, Math.max(small, Math.round(p.shoeUk)))) };
 }
 
 export function sizeFor(product: Product, profile: StyleProfile | null): string | null {
-  if (!profile || product.slot === "accessory") return null;
-  return recommendSizes(profile)[product.slot];
+  const merchant = merchantOf(product.id);
+  if (!profile || !merchant || product.slot === "accessory") return null;
+  return recommendSizes(profile, merchant.sizing)[product.slot];
+}
+
+/** In this merchant's own words, e.g. "size M · waist 32 · UK 9" or "chest 40 · trousers M · UK 9". */
+export const sizeLine = (s: Sizes, chart: Sizing) => `${chart.words.top} ${s.top} · ${chart.words.bottom} ${s.bottom} · UK ${s.footwear}`;
+
+/** The size chart as rows for a table. */
+export function sizeGuide(chart: Sizing, slot: Slot): string[][] {
+  const bands = slot === "bottom" ? chart.bottom : slot === "layer" ? chart.layer : chart.top;
+  return bands.map((b, i) => {
+    const from = i ? bands[i - 1].upTo : 0;
+    const range = !i ? `under ${b.upTo} kg` : b.upTo === Infinity ? `${from} kg and up` : `${from}–${b.upTo - 1} kg`;
+    return b.note ? [b.size, range, b.note] : [b.size, range];
+  });
 }
 
 const FIT_MATCH: Record<FitPref, RegExp> = {
@@ -94,11 +111,11 @@ export function fitMatches(product: Product, fit: FitPref | undefined): boolean 
 }
 
 /** Folds the profile into a brief: sizes that must be in stock, a colour nudge, fit and taste. */
-export function applyProfile(brief: Brief, profile: StyleProfile | null): Brief {
+export function applyProfile(brief: Brief, profile: StyleProfile | null, chart: Sizing): Brief {
   if (!profile) return brief;
   return {
     ...brief,
-    sizes: recommendSizes(profile),
+    sizes: recommendSizes(profile, chart),
     palette: profile.skinTone ? PALETTES[profile.skinTone] : undefined,
     fit: profile.fit,
     styles: brief.styles.length ? brief.styles : profile.styles.filter((s) => s !== "festive" || brief.occasion === "festive"),
@@ -141,24 +158,7 @@ export function parseProfile(v: unknown): StyleProfile | null {
 }
 
 /** One line for the UI, e.g. "Size M · waist 32 · UK 9 · regular fit". */
-export function profileLine(p: StyleProfile): string {
-  const s = recommendSizes(p);
-  return `Size ${s.top} · waist ${s.bottom} · UK ${s.footwear} · ${p.fit} fit`;
+export function profileLine(p: StyleProfile, chart: Sizing): string {
+  const line = sizeLine(recommendSizes(p, chart), chart);
+  return `${line[0].toUpperCase()}${line.slice(1)} · ${p.fit} fit`;
 }
-
-export const SIZE_GUIDE = {
-  tops: [
-    ["S", "under 58 kg", "36–38 in"],
-    ["M", "58–69 kg", "38–40 in"],
-    ["L", "70–81 kg", "40–42 in"],
-    ["XL", "82–94 kg", "42–44 in"],
-    ["XXL", "95 kg and up", "44–46 in"],
-  ],
-  bottoms: [
-    ["30", "under 58 kg"],
-    ["32", "58–67 kg"],
-    ["34", "68–79 kg"],
-    ["36", "80–91 kg"],
-    ["38", "92 kg and up"],
-  ],
-} as const;

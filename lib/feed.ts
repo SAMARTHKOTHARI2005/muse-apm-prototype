@@ -1,18 +1,22 @@
 // The "For you" feed: looks built for one shopper across occasions, by the same rules Muse uses. No AI here.
-import { isAvailable, products } from "./catalogue";
+import { isAvailable } from "./catalogue";
+import type { Merchant } from "./merchants/types";
 import { explainLook, lookTitle } from "./explain";
 import { OCCASIONS } from "./occasions";
 import { buildOutfits, inSize } from "./outfits";
 import { applyProfile, fitMatches, PALETTES, recommendSizes, type StyleProfile } from "./profile";
 import type { Brief, LookView, Occasion, Product } from "./types";
 
-export const FEED_OCCASIONS: { id: Occasion; label: string; heading: string }[] = [
+const FEED_OCCASIONS: { id: Occasion; label: string; heading: string }[] = [
   { id: "festive", label: "Festive", heading: "For the sangeet" },
   { id: "engagement", label: "Weddings", heading: "For the engagement" },
   { id: "office", label: "Office", heading: "For the client meeting" },
   { id: "date", label: "Date night", heading: "For dinner" },
   { id: "casual", label: "Weekend", heading: "For the weekend" },
 ];
+
+/** Only the occasions this merchant dresses people for. */
+export const feedOccasions = (m: Merchant) => FEED_OCCASIONS.filter((o) => m.muse.occasions.some((x) => x.id === o.id));
 
 export interface FeedItem {
   key: string;
@@ -26,7 +30,7 @@ export interface FeedItem {
 
 export const lookKey = (ids: string[]) => [...ids].sort().join("+");
 
-export function feedBrief(occasion: Occasion, budget: number | null, profile: StyleProfile, exclude: string[]): Brief {
+export function feedBrief(merchant: Merchant, occasion: Occasion, budget: number | null, profile: StyleProfile, exclude: string[]): Brief {
   return applyProfile(
     {
       occasion,
@@ -37,15 +41,16 @@ export function feedBrief(occasion: Occasion, budget: number | null, profile: St
       exclude: exclude.length ? exclude : undefined,
     },
     profile,
+    merchant.sizing,
   );
 }
 
 /** Up to three looks per occasion, interleaved so the feed keeps changing. Skipped lead pieces stay out. */
-export function buildFeed(profile: StyleProfile, budget: number | null, skippedIds: string[], only?: Occasion): FeedItem[] {
+export function buildFeed(merchant: Merchant, profile: StyleProfile, budget: number | null, skippedIds: string[], only?: Occasion): FeedItem[] {
   const palette = profile.skinTone ? PALETTES[profile.skinTone] : [];
-  const columns = FEED_OCCASIONS.filter((o) => !only || o.id === only).map((o) => {
-    const brief = feedBrief(o.id, budget, profile, skippedIds);
-    return buildOutfits(brief).outfits.map<FeedItem>((outfit) => {
+  const columns = feedOccasions(merchant).filter((o) => !only || o.id === only).map((o) => {
+    const brief = feedBrief(merchant, o.id, budget, profile, skippedIds);
+    return buildOutfits(brief, merchant.products).outfits.map<FeedItem>((outfit) => {
       const ids = outfit.items.map((p) => p.id);
       const tags = ["In your size"];
       if (outfit.items.some((p) => palette.includes(p.colour))) tags.push("Suits your colouring");
@@ -68,12 +73,12 @@ export function buildFeed(profile: StyleProfile, budget: number | null, skippedI
 }
 
 /** Single pieces for the home page band: in stock in their size, leaning to their colours, fit and style. */
-export function pickForYou(profile: StyleProfile, n = 4): Product[] {
-  const sizes = recommendSizes(profile);
+export function pickForYou(merchant: Merchant, profile: StyleProfile, n = 4): Product[] {
+  const sizes = recommendSizes(profile, merchant.sizing);
   const palette = profile.skinTone ? PALETTES[profile.skinTone] : [];
   const score = (p: Product) =>
     (palette.includes(p.colour) ? 3 : 0) + p.styles.filter((s) => profile.styles.includes(s)).length * 2 + (fitMatches(p, profile.fit) ? 1 : 0);
-  const pool = products
+  const pool = merchant.products
     .filter((p) => p.slot !== "accessory" && isAvailable(p) && inSize(p, sizes[p.slot as keyof typeof sizes]) && !profile.avoidColours.includes(p.colour))
     .sort((a, b) => score(b) - score(a) || a.id.localeCompare(b.id));
   // One per category first, so the band isn't four shirts.

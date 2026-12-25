@@ -1,16 +1,17 @@
+import { urbanTheory } from "@/lib/merchants/urban-theory";
 import { describe, expect, it } from "vitest";
 import { totalFor } from "@/lib/catalogue";
-import { DISCOUNT_CAP, editForBrief, editPrice, editProblems } from "@/lib/edits";
+import { editForBrief, editPrice, editProblems } from "@/lib/edits";
 import { demoSessions } from "@/lib/studio/demo-sessions";
 import { findOpportunities, replay } from "@/lib/studio/opportunities";
 import type { Edit } from "@/lib/types";
 
-const replayed = replay(demoSessions());
-const opps = findOpportunities(replayed);
+const replayed = replay(demoSessions(urbanTheory), urbanTheory);
+const opps = findOpportunities(replayed, urbanTheory);
 
 describe("Lost looks", () => {
   it("is reproducible: the same data gives the same opportunities", () => {
-    expect(findOpportunities(replay(demoSessions()))).toEqual(opps);
+    expect(findOpportunities(replay(demoSessions(urbanTheory), urbanTheory), urbanTheory)).toEqual(opps);
   });
 
   it("only counts sessions the engine really could not serve", () => {
@@ -25,7 +26,7 @@ describe("Lost looks", () => {
       if (o.proposal.kind !== "edit") continue;
       const edit: Edit = { id: o.id, name: "Test", occasion: o.occasion, productIds: o.proposal.productIds, discountPct: o.proposal.discountPct, active: true };
       expect(editProblems(edit)).toEqual([]);
-      expect(o.proposal.discountPct).toBeLessThanOrEqual(DISCOUNT_CAP);
+      expect(o.proposal.discountPct).toBeLessThanOrEqual(urbanTheory.discountCap);
       expect(o.proposal.listTotal).toBe(totalFor(o.proposal.productIds));
       expect(o.proposal.price).toBe(editPrice(edit));
       const price = o.proposal.price;

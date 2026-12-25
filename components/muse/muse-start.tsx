@@ -2,45 +2,28 @@
 // After the profile: the occasion, what to wear and the budget, in taps. It becomes one plain-language brief.
 import { useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
+import { useStore } from "@/components/shop/store-context";
 import { useShop } from "@/components/shop/shop-provider";
 import { getProduct } from "@/lib/catalogue";
 import { inr } from "@/lib/explain";
 import { profileLine } from "@/lib/profile";
 
-const OCCASION_TILES = [
-  { id: "engagement", label: "Engagement or wedding", phrase: "A friend's engagement or wedding", pic: "UT-BZ-06" },
-  { id: "festive", label: "Sangeet or festive", phrase: "A sangeet or festive function", pic: "UT-KU-05" },
-  { id: "office", label: "Office or client meeting", phrase: "An office day with a client meeting", pic: "UT-SH-01" },
-  { id: "date", label: "Dinner date", phrase: "A dinner date", pic: "UT-SH-11" },
-  { id: "casual", label: "Weekend", phrase: "A relaxed weekend", pic: "UT-PO-03" },
-] as const;
-
-const WEAR = [
-  { label: "Anything", phrase: "A full look" },
-  { label: "Traditional", phrase: "A traditional look" },
-  { label: "Contemporary", phrase: "A contemporary look" },
-  { label: "Fusion", phrase: "A fusion look" },
-  { label: "Kurta", phrase: "A kurta look" },
-  { label: "Shirt", phrase: "A shirt look" },
-  { label: "Polo", phrase: "A polo look" },
-  { label: "With a blazer", phrase: "A full look with a blazer" },
-];
-
-const BUDGETS = [3000, 5000, 8000, 12000];
 
 export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
+  const { merchant } = useStore();
+  const { occasions, wear: choices, budgets } = merchant.muse;
   const shop = useShop();
   const profile = shop.profile!;
   const [occasion, setOccasion] = useState<string | null>(null);
   const [wear, setWear] = useState(0);
-  const [budget, setBudget] = useState<number | null>(5000);
+  const [budget, setBudget] = useState<number | null>(budgets[1]);
   const [extra, setExtra] = useState("");
-  const tile = OCCASION_TILES.find((o) => o.id === occasion);
+  const tile = occasions.find((o) => o.id === occasion);
   const them = profile.forWhom === "someone";
 
   const go = () => {
     if (!tile) return;
-    const parts = [tile.phrase, WEAR[wear].phrase, budget ? `Under ${inr(budget)}` : "No fixed budget", extra.trim()].filter(Boolean);
+    const parts = [tile.phrase, choices[wear].phrase, budget ? `Under ${inr(budget)}` : "No fixed budget", extra.trim()].filter(Boolean);
     onSend(parts.join(". ") + (extra.trim() ? "" : "."));
   };
 
@@ -49,7 +32,7 @@ export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
       <div className="flex items-center justify-between gap-3 border border-line bg-white/70 px-4 py-3">
         <div className="min-w-0">
           <p className="text-[12px] text-stone">{them ? `Styling ${profile.name || "them"}` : `Styling ${profile.name || "you"}`}</p>
-          <p className="truncate text-[13px]">{profileLine(profile)}</p>
+          <p className="truncate text-[13px]">{profileLine(profile, merchant.sizing)}</p>
         </div>
         <button type="button" onClick={shop.editProfile} className="shrink-0 text-[12px] text-clay underline underline-offset-4">
           Edit profile
@@ -61,7 +44,7 @@ export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
       </h3>
 
       <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {OCCASION_TILES.map((o) => {
+        {occasions.map((o) => {
           const pic = getProduct(o.pic);
           const on = occasion === o.id;
           return (
@@ -81,7 +64,7 @@ export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
 
       <p className="mb-2.5 mt-7 text-[13px] tracking-[0.08em] uppercase">What to wear</p>
       <div className="flex flex-wrap gap-1.5">
-        {WEAR.map((w, i) => (
+        {choices.map((w, i) => (
           <button
             key={w.label}
             type="button"
@@ -96,7 +79,7 @@ export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
 
       <p className="mb-2.5 mt-7 text-[13px] tracking-[0.08em] uppercase">Budget for the whole look</p>
       <div className="flex flex-wrap gap-1.5">
-        {BUDGETS.map((b) => (
+        {budgets.map((b) => (
           <button
             key={b}
             type="button"

@@ -9,7 +9,7 @@ import type { Edit, LookView, StyleReply } from "@/lib/types";
 const DEMO = "I have a friend's engagement next week. I want something classy, but not too formal. My budget is ₹5,000.";
 type Reply = StyleReply & { ai: { provider: string } };
 const ask = async (body: unknown) =>
-  (await (await POST(new Request("http://test", { method: "POST", body: JSON.stringify(body) }))).json()) as Reply;
+  (await (await POST(new Request("http://test", { method: "POST", body: JSON.stringify({ merchant: "urban-theory", ...(body as object) }) }))).json()) as Reply;
 
 const EDIT: Edit = { id: "e1", name: "The Engagement Edit", occasion: "engagement", productIds: ["UT-SH-01", "UT-TR-01", "UT-FW-02"], discountPct: 8, active: true };
 

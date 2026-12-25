@@ -1,7 +1,8 @@
 // What Muse says around the looks. Built from what the code actually did, so it can't claim a change that didn't happen.
-import { getProduct, totalFor } from "./catalogue";
+import { getProduct, merchantOf, totalFor } from "./catalogue";
 import { explainLook, inr, replyFor } from "./explain";
-import { noun } from "./garments";
+import { noun, tradition } from "./garments";
+import type { Merchant } from "./merchants/types";
 import { inSize } from "./outfits";
 import { recommendSizes, type StyleProfile } from "./profile";
 import type { LookNote, Topic } from "./turn";
@@ -12,13 +13,21 @@ const COUNT = ["no", "one", "two", "three"];
 const SLOT_WORD: Record<Slot, string> = { top: "top", bottom: "trousers", footwear: "shoes", layer: "jacket", accessory: "accessory" };
 const load = (ids: string[]) => ids.map((id) => getProduct(id)).filter((p): p is Product => !!p);
 
-export const ASK = {
-  occasion: { reply: "Happy to help. Where are you going to wear it?", options: ["A friend's engagement", "A sangeet", "The office", "A dinner date", "A relaxed weekend"] },
-  direction: {
-    reply: "Lovely. Do you see yourself in something traditional, contemporary, or a mix of both? If there's a budget to stay within, tell me that too.",
-    options: ["Traditional, under ₹5,000", "Traditional", "Contemporary", "A mix of both", "Surprise me"],
-  },
-} as const;
+/** One question, with answers this merchant can actually serve. */
+export function askReply(about: "occasion" | "direction", m: Merchant): { reply: string; options: string[] } {
+  if (about === "occasion") return { reply: "Happy to help. Where are you going to wear it?", options: m.muse.occasions.map((o) => o.phrase) };
+  const tops = m.products.filter((p) => p.slot === "top").map(tradition);
+  const [indian, western] = [tops.some((t) => t === 2), tops.some((t) => t < 2)];
+  const budget = `under ${inr(m.muse.budgets[1])}`;
+  if (indian && western)
+    return {
+      reply: "Lovely. Do you see yourself in something traditional, contemporary, or a mix of both? If there's a budget to stay within, tell me that too.",
+      options: [`Traditional, ${budget}`, "Traditional", "Contemporary", "A mix of both", "Surprise me"],
+    };
+  return indian
+    ? { reply: "Lovely. Shall we keep it fully traditional, or finish it with something modern? If there's a budget to stay within, tell me that too.", options: [`Traditional, ${budget}`, "Traditional", "A mix of both", "Surprise me"] }
+    : { reply: "Lovely. How dressed up should it feel, and is there a budget to stay within?", options: [`Dressed up, ${budget}`, "Relaxed", "Surprise me"] };
+}
 
 /** One plain phrase for what this turn changed, for the AI's opener. */
 export function whatChanged(note: LookNote): string {
@@ -28,7 +37,7 @@ export function whatChanged(note: LookNote): string {
   return "";
 }
 
-export function lookReply(brief: Brief, result: OutfitResult, shown: number, note: LookNote): string {
+export function lookReply(brief: Brief, result: OutfitResult, shown: number, note: LookNote, storeName: string): string {
   const kept = load(note.kept);
   if (note.changed.length && kept.length) {
     const what = list(note.changed.map((s) => brief.kinds?.[s] ?? SLOT_WORD[s]));
@@ -36,13 +45,13 @@ export function lookReply(brief: Brief, result: OutfitResult, shown: number, not
     const same = `the same ${list(kept.map(noun))}`;
     if (!shown) {
       const over = result.status === "limited" && result.limit === "budget" && result.cheapestTotal !== null ? ` within ${inr(brief.budget!)}. The nearest total is ${inr(result.cheapestTotal)}` : "";
-      return `I couldn't find other ${what}${colour} in stock that work with ${same}${over}. Try letting go of one more piece.`;
+      return `I couldn't find different ${what}${colour} in stock to go with ${same}${over}. Try letting go of one more piece.`;
     }
     const n = shown === 1 ? `one new choice of ${what}` : `${COUNT[shown]} new choices of ${what}`;
     return `${same[0].toUpperCase()}${same.slice(1)}, with ${n}${colour}.`;
   }
   const pins = load(brief.pinned ?? []);
-  const base = replyFor(brief, result, shown);
+  const base = replyFor(brief, result, storeName, shown);
   if (note.price === "premium" && shown) return `Richer pieces this time. ${base}`;
   return pins.length && shown ? `Built around the ${list(pins.map((p) => p.name))}. ${base}` : base;
 }
@@ -60,7 +69,7 @@ export function factAnswer(topic: Topic, ids: string[], brief: Brief, profile: S
   const items = load(ids);
   if (topic === "price") return `${items.map((p) => `${p.name} ${inr(p.price)}`).join(", ")}. Together that's ${inr(totalFor(ids))}${brief.budget ? `, against your ${inr(brief.budget)}` : ""}.`;
   if (topic === "size" || topic === "stock") {
-    const mine = profile ? recommendSizes(profile) : null;
+    const mine = profile ? recommendSizes(profile, merchantOf(ids[0])!.sizing) : null;
     if (!mine) return "Tell me your height and weight in your style profile and I'll pick your sizes. Every size and what's left is on each product page.";
     const gone = items.filter((p) => p.slot !== "accessory" && !inSize(p, mine[p.slot]));
     const sizes = `From your profile I'd take ${list(items.filter((p) => p.slot !== "accessory").map((p) => `${mine[p.slot as keyof typeof mine]} in the ${noun(p)}`))}.`;

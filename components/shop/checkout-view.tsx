@@ -1,7 +1,8 @@
 "use client";
 // Simulated checkout. No payment is taken and nothing leaves the browser.
+import { useStore } from "@/components/shop/store-context";
 import { useState } from "react";
-import { logEvent } from "@/lib/client/local-store";
+
 import { inr } from "@/lib/explain";
 import { useShop } from "./shop-provider";
 
@@ -12,6 +13,7 @@ const METHODS = [
 ];
 
 export function CheckoutView() {
+  const { merchant, log } = useStore();
   const shop = useShop();
   const { rows, payable, savings } = shop.priced;
   const [method, setMethod] = useState("upi");
@@ -21,8 +23,8 @@ export function CheckoutView() {
   const pay = () => {
     setState("paying");
     window.setTimeout(() => {
-      const id = `UT-${Date.now().toString(36).toUpperCase().slice(-6)}`;
-      logEvent("purchase", {
+      const id = `${merchant.orderPrefix}-${Date.now().toString(36).toUpperCase().slice(-6)}`;
+      log("purchase", {
         orderId: id,
         total: payable,
         items: rows.map((r) => ({ id: r.product.id, qty: r.qty, price: r.product.price })),

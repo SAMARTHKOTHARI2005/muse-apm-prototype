@@ -194,6 +194,6 @@ for (const p of products) if (p.slot === "footwear") delete p.fit;
     p.image = `/images/products/${file}`;
   }
   const clean = products.map(({ _src, _opts, ...p }) => p); // eslint-disable-line @typescript-eslint/no-unused-vars
-  fs.writeFileSync("data/products.json", JSON.stringify(clean, null, 2) + "\n");
+  fs.writeFileSync("data/merchants/urban-theory/products.json", JSON.stringify(clean, null, 2) + "\n");
   console.log(`${clean.length} products written`);
 })();

@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { products } from "@/lib/catalogue";
+import { merchants } from "@/lib/merchants";
+import { urbanTheory } from "@/lib/merchants/urban-theory";
 import { buildOutfits, validateOutfit } from "@/lib/outfits";
 import { parseBudget, ruleBasedStylist } from "@/lib/stylist";
 
 const DEMO = "I have a friend's engagement next week. I want something classy, but not too formal. My budget is ₹5,000.";
 const read = (m: string) => ruleBasedStylist.readBrief(m);
+
+const products = merchants.flatMap((m) => m.products);
 
 describe("catalogue integrity", () => {
   it("has unique product IDs and SKUs, and whole-rupee prices", () => {
@@ -29,7 +32,7 @@ describe("reading the brief", () => {
 describe("building outfits", () => {
   it("gives three valid, distinct looks for the demo brief", async () => {
     const brief = await read(DEMO);
-    const result = buildOutfits(brief);
+    const result = buildOutfits(brief, urbanTheory.products);
     expect(result.status).toBe("ok");
     expect(result.outfits).toHaveLength(3);
     for (const o of result.outfits) expect(validateOutfit(o, brief)).toEqual([]);
@@ -41,7 +44,7 @@ describe("building outfits", () => {
     for (const occasion of ["engagement", "festive", "office", "date", "casual"] as const)
       for (let budget = 1000; budget <= 9000; budget += 250) {
         const brief = { occasion, budget, styles: [], avoidColours: ["black"], formality: 3 };
-        for (const o of buildOutfits(brief).outfits) {
+        for (const o of buildOutfits(brief, urbanTheory.products).outfits) {
           expect(validateOutfit(o, brief)).toEqual([]);
           expect(o.items.some((i) => i.colour === "black")).toBe(false);
         }
@@ -49,14 +52,14 @@ describe("building outfits", () => {
   });
 
   it("admits it when the budget is impossible, and never goes over", async () => {
-    const result = buildOutfits(await read("engagement outfit under ₹2,000"));
+    const result = buildOutfits(await read("engagement outfit under ₹2,000"), urbanTheory.products);
     expect(result.status).toBe("limited");
     expect(result.outfits).toHaveLength(0);
     if (result.status === "limited") expect(result.cheapestTotal).toBeGreaterThan(2000);
   });
 
   it("never recommends the sold-out kurta", async () => {
-    const result = buildOutfits(await read("traditional kurta for an engagement, budget 9000"));
+    const result = buildOutfits(await read("traditional kurta for an engagement, budget 9000"), urbanTheory.products);
     expect(result.outfits.flatMap((o) => o.items.map((i) => i.id))).not.toContain("UT-KU-02");
   });
 });
@@ -64,7 +67,7 @@ describe("building outfits", () => {
 describe("the validator catches bad AI output", () => {
   it("rejects invented products, wrong prices and wrong totals", async () => {
     const brief = await read(DEMO);
-    const good = buildOutfits(brief).outfits[0];
+    const good = buildOutfits(brief, urbanTheory.products).outfits[0];
     const [first, ...rest] = good.items;
     expect(validateOutfit({ ...good, items: [{ ...first, id: "UT-FAKE-99" }, ...rest] }, brief)[0]).toContain("not in the catalogue");
     expect(validateOutfit({ ...good, items: [{ ...first, price: 1 }, ...rest] }, brief)[0]).toContain("price");

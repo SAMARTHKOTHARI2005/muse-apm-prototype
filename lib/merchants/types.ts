@@ -1,0 +1,80 @@
+// Everything Muse needs to know about a merchant. A new store is one of these plus its products; Muse's own code never names one.
+import type { Occasion, Product, Slot, Style } from "@/lib/types";
+
+/** A size and the body weight it covers, up to but not including `upTo` kg. */
+export interface Band {
+  size: string;
+  upTo: number;
+  note?: string;
+}
+
+export interface Sizing {
+  top: Band[];
+  layer: Band[];
+  bottom: Band[];
+  /** Smallest and largest UK size stocked. */
+  shoes: [number, number];
+  /** How this merchant names its sizes, e.g. "Size M · waist 32" or "Chest 40 · trousers M". */
+  words: { top: string; bottom: string };
+}
+
+/** A shelf in the store: products that match every condition given. */
+export interface Shelf {
+  label: string;
+  categories?: string[];
+  slot?: Slot;
+  style?: Style;
+}
+
+export interface Merchant {
+  id: string;
+  /** Where the store lives: "" for the site root, or a path. */
+  base: string;
+  name: string;
+  tagline: string;
+  /** Completes "You are the stylist for <name>, …". */
+  describes: string;
+  /** How Muse should sound here. */
+  voice: string;
+  sells: "menswear" | "womenswear" | "everyone";
+  orderPrefix: string;
+  sizing: Sizing;
+  delivery: { freeOver: number; returnsDays: number };
+  /** The most Muse may ever take off a set, in percent. */
+  discountCap: number;
+  /** Overrides for the design tokens in globals.css. Empty means the defaults. */
+  theme: Record<string, string>;
+  products: Product[];
+
+  /** What Muse shows before the first message. */
+  muse: {
+    occasions: { id: Occasion; label: string; phrase: string; pic: string }[];
+    wear: { label: string; phrase: string }[];
+    stylePics: Partial<Record<Style, string>>;
+    /** The outfit on the figure while a profile is being made, and in an empty dressing room. */
+    starter: string[];
+    budgets: number[];
+  };
+
+  store: {
+    season: string;
+    headline: [string, string];
+    intro: string;
+    hero: { mood: "light" | "dark"; look: string[]; caption: string; prompt: string };
+    prompts: string[];
+    facts: string[];
+    nav: string[];
+    shelves: Shelf[];
+    tiles: { shelf: string; pic: string }[];
+    collectionTitle: string;
+    feature: { eyebrow: string; title: [string, string]; text: string; look: string[]; prompt: string; shelf: string; button: string };
+    searches: string[];
+    searchHint: string;
+  };
+
+  /** Shapes the synthetic sessions in Muse Studio. */
+  demo: { budgetScale: number; weights?: Partial<Record<Occasion, number>> };
+}
+
+export const onShelf = (p: Product, s: Shelf): boolean =>
+  (!s.categories || s.categories.includes(p.category)) && (!s.slot || p.slot === s.slot) && (!s.style || p.styles.includes(s.style));

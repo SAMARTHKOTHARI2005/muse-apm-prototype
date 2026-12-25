@@ -1,11 +1,12 @@
 "use client";
 // A personal feed of complete looks, Glance-style: save what you love, skip what you don't, shop or try on any look.
+import { useStore } from "@/components/shop/store-context";
 import { useMemo, useState } from "react";
 import { LookCard } from "@/components/muse/look-card";
 import { useShop } from "@/components/shop/shop-provider";
-import { KEYS, logEvent, useLocal } from "@/lib/client/local-store";
+import { useLocal } from "@/lib/client/local-store";
 import { inr } from "@/lib/explain";
-import { buildFeed, FEED_OCCASIONS, feedBrief, type FeedItem } from "@/lib/feed";
+import { buildFeed, feedBrief, feedOccasions, type FeedItem } from "@/lib/feed";
 import { profileLine } from "@/lib/profile";
 import type { LookView, Occasion } from "@/lib/types";
 import { CloseIcon, HeartIcon } from "@/components/ui/icons";
@@ -19,21 +20,22 @@ interface Saved {
 
 const NO_SAVED: Saved[] = [];
 const NO_SKIPS: string[] = [];
-const BUDGETS = [4000, 6000, 10000];
 
 export function ForYouFeed() {
+  const { merchant, keys, log } = useStore();
+  const budgets = merchant.muse.budgets.slice(0, 3).map((b) => b + merchant.muse.budgets[0] / 3);
   const shop = useShop();
   const profile = shop.profile;
-  const [saved, setSaved] = useLocal<Saved[]>(KEYS.saved, NO_SAVED);
-  const [skipped, setSkipped] = useLocal<string[]>(KEYS.skipped, NO_SKIPS);
-  const [budget, setBudget] = useState<number | null>(6000);
+  const [saved, setSaved] = useLocal<Saved[]>(keys.saved, NO_SAVED);
+  const [skipped, setSkipped] = useLocal<string[]>(keys.skipped, NO_SKIPS);
+  const [budget, setBudget] = useState<number | null>(budgets[1]);
   const [only, setOnly] = useState<Occasion | "saved" | null>(null);
   const [hidden, setHidden] = useState<string[]>([]);
   const [changed, setChanged] = useState<Record<string, LookView>>({});
 
   const feed = useMemo(
-    () => (profile ? buildFeed(profile, budget, skipped, only && only !== "saved" ? only : undefined) : []),
-    [profile, budget, skipped, only],
+    () => (profile ? buildFeed(merchant, profile, budget, skipped, only && only !== "saved" ? only : undefined) : []),
+    [merchant, profile, budget, skipped, only],
   );
 
   if (!profile)
@@ -60,27 +62,27 @@ export function ForYouFeed() {
     if (isSaved(item.key)) setSaved(saved.filter((s) => s.key !== item.key));
     else {
       setSaved([{ key: item.key, occasion: item.occasion, heading: item.heading, look }, ...saved].slice(0, 40));
-      logEvent("look_saved", { ids: look.ids, occasion: item.occasion });
+      log("look_saved", { ids: look.ids, occasion: item.occasion });
     }
   };
   const skip = (item: FeedItem) => {
     setHidden((h) => [...h, item.key]);
     setSkipped([...new Set([...skipped, item.look.ids[0]])].slice(-30));
-    logEvent("look_skipped", { ids: item.look.ids, occasion: item.occasion });
+    log("look_skipped", { ids: item.look.ids, occasion: item.occasion });
   };
   const addLook = (skus: string[], look: LookView) => {
     const refused = shop.add(skus);
-    logEvent("add_look", { ids: look.ids, skus, from: "feed" });
+    log("add_look", { ids: look.ids, skus, from: "feed" });
     shop.notify(refused.length ? "Some sizes just sold out and weren't added." : `Added ${skus.length} pieces to your bag.`);
   };
   const tryOn = (look: LookView) => {
-    logEvent("try_on", { ids: look.ids });
+    log("try_on", { ids: look.ids });
     shop.openTryOn(look);
   };
 
   const items: FeedItem[] =
     only === "saved"
-      ? saved.map((s) => ({ ...s, brief: feedBrief(s.occasion, null, profile, []), tags: ["Saved"] }))
+      ? saved.map((s) => ({ ...s, brief: feedBrief(merchant, s.occasion, null, profile, []), tags: ["Saved"] }))
       : feed.filter((f) => !hidden.includes(f.key));
 
   const chip = (on: boolean) => `shrink-0 rounded-full border px-4 py-2 text-[13px] transition ${on ? "border-ink bg-ink text-paper" : "border-line bg-paper hover:border-ink"}`;
@@ -96,7 +98,7 @@ export function ForYouFeed() {
                 {profile.forWhom === "someone" ? `Looks for ${profile.name || "them"}.` : profile.name ? `Picked for ${profile.name}.` : "Picked for you."}
               </h1>
               <p className="mt-3 text-[14px] text-graphite">
-                {profileLine(profile)} ·{" "}
+                {profileLine(profile, merchant.sizing)} ·{" "}
                 <button type="button" onClick={shop.editProfile} className="text-clay underline underline-offset-4">
                   Edit profile
                 </button>
@@ -111,7 +113,7 @@ export function ForYouFeed() {
             <button type="button" onClick={() => setOnly(null)} className={chip(only === null)}>
               Everything
             </button>
-            {FEED_OCCASIONS.map((o) => (
+            {feedOccasions(merchant).map((o) => (
               <button key={o.id} type="button" onClick={() => setOnly(o.id)} className={chip(only === o.id)}>
                 {o.label}
               </button>
@@ -123,7 +125,7 @@ export function ForYouFeed() {
           {only !== "saved" && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[13px]">
               <span className="mr-1 text-stone">Budget per look</span>
-              {BUDGETS.map((b) => (
+              {budgets.map((b) => (
                 <button key={b} type="button" onClick={() => setBudget(b)} className={`rounded-full px-3 py-1 tabular-nums ${budget === b ? "bg-sand text-ink" : "text-graphite hover:bg-sand/60"}`}>
                   Under {inr(b)}
                 </button>

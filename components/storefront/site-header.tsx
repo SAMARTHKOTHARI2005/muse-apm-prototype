@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
 import { productHref } from "@/components/product/product-card";
+import { useStore } from "@/components/shop/store-context";
 import { useShop } from "@/components/shop/shop-provider";
 import {
   ArrowRightIcon,
@@ -18,7 +19,7 @@ import {
 } from "@/components/ui/icons";
 import { afterPanelCloses, useDialog } from "@/lib/client/use-dialog";
 import { inr } from "@/lib/explain";
-import { POPULAR_SEARCHES, searchProducts } from "@/lib/search";
+import { searchProducts } from "@/lib/search";
 import { NavLinks, useGoToCollection } from "./storefront-parts";
 
 const iconButton =
@@ -37,6 +38,7 @@ function Count({ n }: { n: number }) {
 }
 
 export function SiteHeader() {
+  const { merchant, at } = useStore();
   const shop = useShop();
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
@@ -89,18 +91,18 @@ export function SiteHeader() {
           </div>
 
           <Link
-            href="/"
+            href={at("/")}
             className="col-start-2 px-2 text-center"
-            aria-label="Urban Theory home"
+            aria-label={`${merchant.name} home`}
           >
             <span className="block whitespace-nowrap text-[15px] font-medium tracking-[0.2em] sm:text-[22px] sm:tracking-[0.28em]">
-              URBAN THEORY
+              {merchant.name.toUpperCase()}
             </span>
             <span
               aria-hidden
-              className="block text-[9px] tracking-[0.42em] text-stone"
+              className="block text-[9px] tracking-[0.28em] whitespace-nowrap text-stone sm:tracking-[0.42em]"
             >
-              DRESS WITH INTENT
+              {merchant.tagline.toUpperCase()}
             </span>
           </Link>
 
@@ -139,7 +141,7 @@ export function SiteHeader() {
               )}
             </button>
             <Link
-              href="/saved"
+              href={at("/saved")}
               aria-label={`Saved items, ${shop.wishlist.length}`}
               className={iconButton}
             >
@@ -165,18 +167,9 @@ export function SiteHeader() {
   );
 }
 
-const MENU_CATEGORIES = [
-  "All",
-  "Shirts",
-  "Polos",
-  "Kurtas",
-  "Trousers & jeans",
-  "Blazers & jackets",
-  "Shoes",
-  "Festive",
-];
 
 function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { merchant, at } = useStore();
   const shop = useShop();
   const go = useGoToCollection();
   const panel = useRef<HTMLDivElement>(null);
@@ -225,7 +218,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
       >
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <span className="text-[13px] font-medium tracking-[0.24em]">
-            URBAN THEORY
+            {merchant.name.toUpperCase()}
           </span>
           <button
             type="button"
@@ -253,19 +246,19 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             <ArrowRightIcon size={18} />
           </button>
           <Link
-            href="/for-you"
+            href={at("/for-you")}
             onClick={onClose}
             className="mt-2 flex items-center justify-between border border-edge px-4 py-3.5 text-[15px]"
-            aria-current={pathname === "/for-you" ? "page" : undefined}
+            aria-current={pathname === at("/for-you") ? "page" : undefined}
           >
             For you
             <ArrowRightIcon size={18} />
           </Link>
           <Link
-            href="/dressing-room"
+            href={at("/dressing-room")}
             onClick={onClose}
             className="mt-2 flex items-center justify-between border border-edge px-4 py-3.5 text-[15px]"
-            aria-current={pathname === "/dressing-room" ? "page" : undefined}
+            aria-current={pathname === at("/dressing-room") ? "page" : undefined}
           >
             Dressing room
             <ArrowRightIcon size={18} />
@@ -273,7 +266,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
 
           <p className="eyebrow mb-1 mt-7 text-stone">Shop</p>
           <ul className="divide-y divide-line border-y border-line">
-            {MENU_CATEGORIES.map((c) => (
+            {merchant.store.shelves.map(({ label: c }) => (
               <li key={c}>
                 <button
                   type="button"
@@ -303,7 +296,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             </li>
             <li>
               <Link
-                href="/saved"
+                href={at("/saved")}
                 onClick={onClose}
                 className="flex min-h-12 items-center gap-3 py-3"
               >
@@ -321,7 +314,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             </li>
           </ul>
           <Link
-            href="/studio"
+            href={merchant.base ? `/studio/${merchant.id}` : "/studio"}
             onClick={onClose}
             className="mt-8 block text-[13px] text-stone underline underline-offset-4"
           >
@@ -340,11 +333,12 @@ function SearchOverlay({
   open: boolean;
   onClose: () => void;
 }) {
+  const { merchant } = useStore();
   const shop = useShop();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
-  const results = searchProducts(q);
+  const results = searchProducts(merchant, q);
   const close = () => {
     onClose();
     setQ("");
@@ -391,7 +385,7 @@ function SearchOverlay({
               autoComplete="off"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Search kurtas, white sneakers, linen…"
+              placeholder={merchant.store.searchHint}
               className="min-w-0 flex-1 bg-transparent py-2 text-[20px] outline-none placeholder:text-stone sm:text-[24px]"
             />
             <button
@@ -408,7 +402,7 @@ function SearchOverlay({
             <div className="mt-6">
               <p className="eyebrow text-stone">Popular</p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {POPULAR_SEARCHES.map((s) => (
+                {merchant.store.searches.map((s) => (
                   <button
                     key={s}
                     type="button"
@@ -460,7 +454,7 @@ function SearchOverlay({
                 </ul>
               ) : (
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {POPULAR_SEARCHES.slice(0, 4).map((s) => (
+                  {merchant.store.searches.slice(0, 4).map((s) => (
                     <button
                       key={s}
                       type="button"

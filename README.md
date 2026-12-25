@@ -29,6 +29,21 @@ GEMINI_IMAGE_MODEL=gemini-2.5-flash-image
 Without a key everything still works in **basic mode**: keyword rules read the brief and write the notes,
 and try-on shows a friendly fallback. The UI says which mode answered.
 
+## One Muse, many merchants
+
+Muse is the platform; stores are data. Two fictional merchants run on the same code:
+
+| | Urban Theory | Tansen Row |
+|---|---|---|
+| Address | `/` | `/store/tansen-row` |
+| Sells | Everyday menswear, 83 pieces | Occasion wear, 29 pieces, no shirts |
+| Sizes | S to XXL, waist 30 to 38 | Chest 36 to 46, trousers S to XL |
+| Muse Studio | `/studio` | `/studio/tansen-row` |
+
+**To add a merchant:** write a settings file in `lib/merchants/` (name, voice, look, size chart, delivery, discount cap, starter content), add its products in `data/merchants/<id>/`, and list it in `lib/merchants/index.ts`. Its store, Muse, dressing room and Studio then exist. `tests/merchants.test.ts` checks the setup is complete and that Muse's code names no merchant.
+
+**Kept apart:** every request names its merchant and the server drops anyone else's products. Bags, profiles, saved looks and events are stored per merchant. In this prototype both catalogues ship in the same browser bundle; a production build would load only the merchant's own.
+
 ## The shopper journey
 
 - **Store:** every product opens its own page (`/product/ut-sh-01`) with sizes and stock, add to bag, a size guide, "Complete the look" and similar pieces. Grid cards have quick add in a size.
@@ -56,7 +71,7 @@ Models: `gemini-3.5-flash-lite` first, `gemini-3.1-flash-lite` as backup. The ba
 
 ## Catalogue and photos
 
-83 products in `data/products.json`, generated with their images by:
+83 products in `data/merchants/urban-theory/products.json`, generated with their images by:
 
 ```bash
 node scripts/build-catalogue.cjs   # --data-only to skip image processing

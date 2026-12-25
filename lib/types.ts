@@ -77,6 +77,8 @@ export interface Brief {
   palette?: string[];
   fit?: "slim" | "regular" | "relaxed";
   direction?: Direction;
+  /** Cloth they asked for, e.g. "velvet". Ranks strongly; not every store has it in every piece. */
+  fabrics?: string[];
   /** Product IDs the shopper asked to keep. Every look must contain them. */
   pinned?: string[];
   /** A visual effect they asked for. "taller" favours tonal looks and vertical lines. */

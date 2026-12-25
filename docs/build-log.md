@@ -93,3 +93,11 @@ Human decisions are marked **Decision (you)**. Fill in the _Your note_ lines in 
 - **Dressing room:** mix pieces, compare two looks, let Muse finish a look, save, choose sizes, add to bag. In Muse, "change the kurta" changes it on the figure too.
 - **Kept honest:** labelled a style preview, not a fit prediction. Body-type labels (ectomorph and so on) left out on purpose. Profile can now be deleted.
 - _Your note:_
+
+## 25 Dec — Muse works for any merchant (step 3)
+- **Goal:** Muse is Razorpay's product, so nothing in it may assume Urban Theory.
+- **Built:** one settings file per merchant (voice, look, size chart, delivery, discount cap, content). About 60 places that assumed one store now ask the merchant. Addresses, saved data, Studio insights and AI voice all follow it.
+- **Proof:** Tansen Row, a second fictional store made from unused photos: occasion wear, sized by chest, no shirts, its own look. The same request gives each store's own answer, and Tansen Row says plainly that it has nothing for the office.
+- **Kept apart:** the server drops another merchant's products however they arrive, and tests cover each route in. A test fails if any store's name or product ID appears in Muse's code.
+- **Improved for both along the way:** a named jacket and its cloth ("add a velvet jacket") are honoured even over a traditional look.
+- _Your note:_

@@ -2,8 +2,9 @@
 // Muse Studio: where the merchant reviews what shoppers asked for, and approves, edits, pauses or dismisses Muse's suggestions.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { KEYS, useLocal, type MuseEvent } from "@/lib/client/local-store";
-import { DISCOUNT_CAP } from "@/lib/edits";
+import { useLocal, type MuseEvent } from "@/lib/client/local-store";
+import { storeFor } from "@/components/shop/store-context";
+import { defaultMerchant, merchantById } from "@/lib/merchants";
 import { inr } from "@/lib/explain";
 import type { StudioStats } from "@/lib/studio/opportunities";
 import type { Edit } from "@/lib/types";
@@ -24,11 +25,12 @@ interface StudioData {
 
 const NAV = ["Home", "Payments", "Checkout", "Customers", "Reports"];
 
-export function StudioApp() {
-  const [edits, setEdits] = useLocal<Edit[]>(KEYS.edits, NO_EDITS);
-  const [events] = useLocal<MuseEvent[]>(KEYS.events, NO_EVENTS);
-  const [status, setStatus] = useLocal<Record<string, "dismissed" | "sent">>(KEYS.studio, NO_STATUS);
-  const [guards, setGuards] = useLocal(KEYS.guardrails, NO_GUARDS);
+export function StudioApp({ merchantId }: { merchantId: string }) {
+  const { merchant, keys } = useMemo(() => storeFor(merchantById(merchantId) ?? defaultMerchant), [merchantId]);
+  const [edits, setEdits] = useLocal<Edit[]>(keys.edits, NO_EDITS);
+  const [events] = useLocal<MuseEvent[]>(keys.events, NO_EVENTS);
+  const [status, setStatus] = useLocal<Record<string, "dismissed" | "sent">>(keys.studio, NO_STATUS);
+  const [guards, setGuards] = useLocal(keys.guardrails, NO_GUARDS);
   const [data, setData] = useState<StudioData | null>(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -45,7 +47,7 @@ export function StudioApp() {
     setLoading(true);
     setFailed(false);
     try {
-      const res = await fetch("/api/studio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ live: liveBriefs }) });
+      const res = await fetch("/api/studio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ merchant: merchant.id, live: liveBriefs }) });
       if (!res.ok) throw new Error();
       setData((await res.json()) as StudioData);
     } catch {
@@ -53,7 +55,7 @@ export function StudioApp() {
     } finally {
       setLoading(false);
     }
-  }, [liveBriefs]);
+  }, [liveBriefs, merchant]);
 
   useEffect(() => {
     const t = window.setTimeout(() => void load(), 0);
@@ -101,7 +103,7 @@ export function StudioApp() {
             ))}
           </nav>
           <div className="mt-auto rounded-lg bg-[#f6f7f9] p-3 text-[12px] text-[#4b5563]">
-            <p className="font-medium text-[#111827]">Urban Theory</p>
+            <p className="font-medium text-[#111827]">{merchant.name}</p>
             <p>Menswear · D2C · demo merchant</p>
           </div>
         </aside>
@@ -117,7 +119,7 @@ export function StudioApp() {
                 <button type="button" onClick={() => void load()} disabled={loading} className="rounded-lg border border-[#e3e6ec] bg-white px-3 py-2 text-[13px] hover:bg-[#f6f7f9] disabled:opacity-50">
                   {loading ? "Analysing…" : "Refresh"}
                 </button>
-                <Link href="/" className="rounded-lg bg-[#0f172a] px-3 py-2 text-[13px] text-white">
+                <Link href={merchant.base || "/"} className="rounded-lg bg-[#0f172a] px-3 py-2 text-[13px] text-white">
                   Open storefront →
                 </Link>
               </div>
@@ -230,7 +232,7 @@ export function StudioApp() {
                 <p className="text-[13px] text-[#6b7280]">Rules Muse cannot break, enforced in code rather than by the AI.</p>
                 <ul className="mt-4 space-y-3 text-[14px]">
                   {[
-                    [`Set discounts never exceed ${DISCOUNT_CAP}%`, "Suggestions and approvals are both capped"],
+                    [`Set discounts never exceed ${merchant.discountCap}%`, "Suggestions and approvals are both capped"],
                     ["Only in-stock catalogue products", "Every piece, price and size is checked before a shopper sees it"],
                     ["Shopper budgets are hard limits", "Muse shows fewer looks rather than going over"],
                     ["Nothing goes live without your approval", "Muse drafts; you publish, pause or remove"],
@@ -276,7 +278,7 @@ export function StudioApp() {
             </section>
 
             <p className="pb-8 text-center text-[12px] text-[#9ca3af]">
-              Razorpay Muse · concept prototype for an APM assignment. Not a Razorpay product. Urban Theory is fictional.
+              Razorpay Muse · concept prototype for an APM assignment. Not a Razorpay product. {merchant.name} is fictional.
             </p>
           </div>
         </main>

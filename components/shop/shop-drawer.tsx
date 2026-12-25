@@ -10,9 +10,11 @@ import { BLANK_PROFILE } from "@/lib/profile";
 import { BagView } from "./bag-view";
 import { CheckoutView } from "./checkout-view";
 import { useShop } from "./shop-provider";
+import { useStore } from "./store-context";
 import { CloseIcon } from "@/components/ui/icons";
 
 export function ShopDrawer() {
+  const { merchant } = useStore();
   const shop = useShop();
   const { close } = shop;
   const tryOn = shop.tryOn;
@@ -69,7 +71,7 @@ export function ShopDrawer() {
             <p className="font-display text-[30px] leading-none">
               Muse<span className="text-clay">.</span>
             </p>
-            <p className="mt-1 text-[12px] text-stone">Urban Theory&apos;s personal stylist</p>
+            <p className="mt-1 text-[12px] text-stone">{merchant.name}&apos;s personal stylist</p>
           </div>
           <button type="button" onClick={shop.close} aria-label="Close" className="flex h-10 w-10 items-center justify-center border border-edge transition hover:border-ink hover:bg-white">
             <CloseIcon size={18} />

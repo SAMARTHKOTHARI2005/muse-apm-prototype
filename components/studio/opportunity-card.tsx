@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
 import type { OpportunityWords } from "@/lib/ai/merchant-words";
-import { getProduct } from "@/lib/catalogue";
-import { DISCOUNT_CAP } from "@/lib/edits";
+import { getProduct, merchantOf } from "@/lib/catalogue";
+import { discountCap } from "@/lib/edits";
 import { inr } from "@/lib/explain";
 import type { Opportunity } from "@/lib/studio/opportunities";
 import type { Edit, Product } from "@/lib/types";
@@ -51,6 +51,8 @@ export function OpportunityCard({
   const price = Math.round(listTotal * (1 - discount / 100));
   const covers = opp.lostBudgets.filter((b) => b >= price).length;
   const live = edit?.active;
+  const cap = p.kind === "edit" ? discountCap(p.productIds) : 0;
+  const storeHref = (p.kind === "edit" && merchantOf(p.productIds[0])?.base) || "/";
 
   if (status === "dismissed") return null;
 
@@ -137,14 +139,14 @@ export function OpportunityCard({
                 <input
                   type="range"
                   min={0}
-                  max={DISCOUNT_CAP}
+                  max={cap}
                   value={discount}
                   disabled={live}
                   onChange={(e) => setDiscount(Number(e.target.value))}
                   aria-label="Set discount"
                   className="mt-2 w-full accent-[#2563eb]"
                 />
-                <p className="mt-1 text-[12px] text-[#9ca3af]">Your guardrail caps set discounts at {DISCOUNT_CAP}%.</p>
+                <p className="mt-1 text-[12px] text-[#9ca3af]">Your guardrail caps set discounts at {cap}%.</p>
                 <div className="mt-3 flex items-end justify-between">
                   <div>
                     <p className="text-[12px] text-[#6b7280]">Set price</p>
@@ -188,7 +190,7 @@ export function OpportunityCard({
                     Counted from this demo&apos;s storefront sessions. In production, Muse would rank the set by how it converts and how often it is
                     returned, and flag it to you if it underperforms.
                   </p>
-                  <Link href="/" className="mt-3 inline-block text-[13px] font-medium text-[#2563eb]">
+                  <Link href={storeHref} className="mt-3 inline-block text-[13px] font-medium text-[#2563eb]">
                     See it on the storefront →
                   </Link>
                 </div>

@@ -1,6 +1,7 @@
 // Illustrative Muse sessions for the Studio demo. Synthetic: generated from templates with a fixed seed.
 // Each session stores the shopper's words and the brief Muse read from them. Whether a look could be built
 // is NOT stored here: Studio works that out by replaying each brief through the real outfit engine.
+import type { Merchant } from "@/lib/merchants/types";
 import { OCCASIONS } from "@/lib/occasions";
 import type { Brief, Occasion } from "@/lib/types";
 
@@ -86,13 +87,14 @@ const TEMPLATES: Template[] = [
   },
 ];
 
-export function demoSessions(count = 360, today = new Date("2026-12-25T18:00:00+05:30")): DemoSession[] {
+export function demoSessions(merchant: Merchant, count = 360, today = new Date("2026-12-25T18:00:00+05:30")): DemoSession[] {
   const r = rng(20261225);
-  const total = TEMPLATES.reduce((n, t) => n + t.weight, 0);
+  const templates = TEMPLATES.map((t) => ({ ...t, weight: merchant.demo.weights?.[t.occasion] ?? t.weight, budgets: t.budgets.map((b) => b * merchant.demo.budgetScale) }));
+  const total = templates.reduce((n, t) => n + t.weight, 0);
   const out: DemoSession[] = [];
   for (let i = 0; i < count; i++) {
     let roll = r() * total;
-    const t = TEMPLATES.find((x) => (roll -= x.weight) < 0) ?? TEMPLATES[0];
+    const t = templates.find((x) => (roll -= x.weight) < 0) ?? templates[0];
     const budget = t.budgets[Math.floor(r() * t.budgets.length)];
     const kurta = !!t.kurta && r() < t.kurta;
     const notFormal = !!t.notFormal && r() < t.notFormal;

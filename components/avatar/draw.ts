@@ -298,9 +298,9 @@ export function drawFigure(ctx: Ctx, st: Stage, b: Body, look: AvatarLook, o: Ou
 
   if (o.top) {
     if (tucked) {
-      put(wear(o.top, topFit!, st, { opening: "erase", under: { half: b.shoulder * 0.5, until: b.waistY - 3, rest: false } }));
+      put(wear(o.top, topFit!, st, { opening: "erase", under: { half: b.shoulder * 0.33, until: b.waistY - 3, rest: false } }));
       if (o.bottom) put(wear(o.bottom, legFit!, st), 0.12);
-    } else put(wear(o.top, topFit!, st, { opening: "erase", ...(o.layer ? { under: { half: b.shoulder * 0.5, until: layerFit!.bottom + 5, rest: true } } : {}) }), 0.26);
+    } else put(wear(o.top, topFit!, st, { opening: "erase", ...(o.layer ? { under: { half: b.shoulder * 0.33, until: layerFit!.bottom + 5, rest: true } } : {}) }), 0.26);
   } else if (tucked && o.bottom) put(wear(o.bottom, legFit!, st), 0.12);
   if (o.layer) put(wear(o.layer, layerFit!, st, { opening: "erase" }), 0.3);
   ctx.restore();

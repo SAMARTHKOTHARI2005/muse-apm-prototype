@@ -1,5 +1,6 @@
 "use client";
 // The dressing room: real catalogue pieces on the shopper's own figure. Mix, compare two looks, save, add to bag.
+import { useStore } from "@/components/shop/store-context";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -7,48 +8,46 @@ import { ProductImage } from "@/components/product/product-image";
 import { productHref } from "@/components/product/product-card";
 import { useShop } from "@/components/shop/shop-provider";
 import { CheckIcon, CloseIcon, HeartIcon, SparkleIcon } from "@/components/ui/icons";
-import { getProduct, isAvailable, products, totalFor } from "@/lib/catalogue";
-import { KEYS, logEvent, useLocal } from "@/lib/client/local-store";
+import { getProduct, isAvailable, sells, totalFor } from "@/lib/catalogue";
+import { useLocal } from "@/lib/client/local-store";
 import { inr, lookTitle } from "@/lib/explain";
 import { lookKey } from "@/lib/feed";
 import { SLOT_ORDER } from "@/lib/garments";
+import { onShelf, type Merchant } from "@/lib/merchants";
 import { buildOutfits, inSize } from "@/lib/outfits";
-import { applyProfile, BLANK_PROFILE, recommendSizes, type StyleProfile } from "@/lib/profile";
+import { applyProfile, BLANK_PROFILE, recommendSizes, sizeLine, type StyleProfile } from "@/lib/profile";
 import { briefAround } from "@/lib/turn";
 import type { LookView, Occasion, Product, Slot } from "@/lib/types";
 import { Figure } from "./figure";
 import { FigureEditor } from "./figure-editor";
 
-const STARTER = ["UT-SH-01", "UT-TR-04", "UT-FW-06"];
 const NO_ROOM: string[] = [];
 const NO_SAVED: { key: string; occasion: Occasion; heading: string; look: LookView }[] = [];
-const RAILS: { label: string; match: (p: Product) => boolean }[] = [
-  { label: "Shirts", match: (p) => p.category === "Shirts" },
-  { label: "Kurtas", match: (p) => p.category === "Kurtas" },
-  { label: "Polos", match: (p) => p.category === "Polos" },
-  { label: "Trousers", match: (p) => p.slot === "bottom" },
-  { label: "Jackets", match: (p) => p.slot === "layer" },
-  { label: "Shoes", match: (p) => p.slot === "footwear" },
-];
 
-const valid = (ids: string[]) => {
+/** One known, active piece of this merchant's per slot, in dressing order. */
+const wearable = (merchant: Merchant, ids: string[]) => {
   const bySlot = new Map<Slot, string>();
   for (const id of ids) {
     const p = getProduct(id);
-    if (p?.active) bySlot.set(p.slot, p.id);
+    if (p?.active && sells(merchant, id)) bySlot.set(p.slot, p.id);
   }
   return SLOT_ORDER.flatMap((s) => bySlot.get(s) ?? []);
 };
 
 export function DressingRoom() {
+  const { merchant, keys, log } = useStore();
+  const { products } = merchant;
+  // The merchant's own shelves, minus the ones that cut across kinds of piece.
+  const rails = merchant.store.shelves.filter((s) => s.categories || s.slot);
+  const valid = (ids: string[]) => wearable(merchant, ids);
   const shop = useShop();
   const asked = useSearchParams().get("wear");
-  const [stored, setStored] = useLocal<string[]>(KEYS.room, NO_ROOM);
-  const [saved, setSaved] = useLocal(KEYS.saved, NO_SAVED);
+  const [stored, setStored] = useLocal<string[]>(keys.room, NO_ROOM);
+  const [saved, setSaved] = useLocal(keys.saved, NO_SAVED);
   /** Pieces from a link ("See it on my figure") win until the first change. */
   const [touched, setTouched] = useState(false);
   const linked = asked ? valid(asked.toUpperCase().split(",").slice(0, 5)) : [];
-  const base = valid(stored).length ? valid(stored) : STARTER;
+  const base = valid(stored).length ? valid(stored) : merchant.muse.starter;
   // One linked piece is worn with whatever is already on; a full look replaces everything.
   const wearing = !touched && linked.length ? (linked.length > 1 ? linked : valid([...base, ...linked])) : base;
   const [other, setOther] = useState<string[] | null>(null);
@@ -58,7 +57,7 @@ export function DressingRoom() {
   const [sizes, setSizes] = useState<Record<string, string>>({});
 
   const person = draft ?? shop.profile ?? BLANK_PROFILE;
-  const mine = recommendSizes(person);
+  const mine = recommendSizes(person, merchant.sizing);
   const wear = (ids: string[]) => {
     setTouched(true);
     setStored(valid(ids));
@@ -79,14 +78,14 @@ export function DressingRoom() {
     if (isSaved) return setSaved(saved.filter((s) => s.key !== key));
     const occasion = (items[0]?.occasions[0] ?? "casual") as Occasion;
     setSaved([{ key, occasion, heading: "From your dressing room", look: { ids: wearing, title: lookTitle(items), note: "A look you put together yourself." } }, ...saved].slice(0, 40));
-    logEvent("look_saved", { ids: wearing, from: "room" });
+    log("look_saved", { ids: wearing, from: "room" });
     shop.notify("Look saved.");
   };
 
   const add = () => {
     const skus = items.map(skuFor).filter((s): s is string => !!s);
     const refused = shop.add(skus);
-    logEvent("add_look", { ids: wearing, skus, from: "room" });
+    log("add_look", { ids: wearing, skus, from: "room" });
     shop.notify(refused.length ? "Some sizes just sold out and weren't added." : `Added ${skus.length} ${skus.length === 1 ? "piece" : "pieces"} to your bag.`);
   };
 
@@ -94,7 +93,7 @@ export function DressingRoom() {
   const finish = () => {
     const lead = items.find((p) => p.slot === "top") ?? items[0];
     if (!lead) return shop.openMuse();
-    const looks = buildOutfits(applyProfile(briefAround(lead), person)).outfits.map((o) => o.items.map((p) => p.id));
+    const looks = buildOutfits(applyProfile(briefAround(lead), person, merchant.sizing), products).outfits.map((o) => o.items.map((p) => p.id));
     const next = looks.find((ids) => lookKey(ids) !== lookKey(wearing));
     if (next) wear(next);
     else shop.notify("Nothing else in your size suits this piece right now.");
@@ -160,7 +159,7 @@ export function DressingRoom() {
             <div className="pt-5">
               <FigureEditor person={person} onChange={setDraft} />
               <div className="mt-6 bg-linen p-4 text-[13px] leading-relaxed text-graphite">
-                These measurements suggest size {mine.top}, waist {mine.bottom}. {draft ? "Save them to use the same sizes and figure across the store." : shop.profile ? "This is your saved profile." : "This is an average figure. Adjust it to make it yours."} Your measurements stay in this browser and are never sent to Google&apos;s AI.
+                These measurements suggest {sizeLine(mine, merchant.sizing)}. {draft ? "Save them to use the same sizes and figure across the store." : shop.profile ? "This is your saved profile." : "This is an average figure. Adjust it to make it yours."} Your measurements stay in this browser and are never sent to Google&apos;s AI.
               </div>
               {draft && (
                 <div className="mt-3 flex gap-2">
@@ -176,14 +175,14 @@ export function DressingRoom() {
           ) : (
             <>
               <div className="flex flex-wrap gap-1.5 py-4" role="group" aria-label="Kind of piece">
-                {RAILS.map((r, i) => (
+                {rails.map((r, i) => (
                   <button key={r.label} type="button" aria-pressed={rail === i} onClick={() => setRail(i)} className={`min-h-10 rounded-full border px-4 text-[13px] transition ${rail === i ? "border-ink bg-ink text-paper" : "border-edge hover:border-ink"}`}>
                     {r.label}
                   </button>
                 ))}
               </div>
               <ul className="grid max-h-none grid-cols-3 gap-2 sm:grid-cols-4 lg:max-h-[40dvh] lg:grid-cols-3 lg:overflow-y-auto lg:pr-1">
-                {products.filter((p) => isAvailable(p) && RAILS[rail].match(p)).map((p) => {
+                {products.filter((p) => isAvailable(p) && onShelf(p, rails[rail])).map((p) => {
                   const on = wearing.includes(p.id);
                   const fits = inSize(p, mine[p.slot as keyof typeof mine]);
                   return (

@@ -3,12 +3,12 @@
 import { useMemo, useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
 import { CheckIcon, PlusIcon } from "@/components/ui/icons";
-import { getProduct, totalFor } from "@/lib/catalogue";
+import { getProduct, merchantOf, totalFor } from "@/lib/catalogue";
 import { inr } from "@/lib/explain";
 import { alternatives } from "@/lib/swaps";
 import type { Brief, LookView, Product } from "@/lib/types";
 
-const PREFERRED = ["M", "32", "9", "OS"];
+const PREFERRED = ["M", "32", "40", "9", "OS"];
 
 function defaultSku(p: Product, mine?: string): string | null {
   const inStock = p.variants.filter((v) => v.stock > 0);
@@ -85,7 +85,7 @@ export function LookCard({
         <LookBoard items={items} />
         {look.edit && (
           <span className="absolute left-3 top-3 bg-ink px-2.5 py-1.5 text-[12px] tracking-[0.12em] text-paper uppercase">
-            Urban Theory Edit · {look.edit.discountPct}% off as a set
+            {merchantOf(look.ids[0])?.name} Edit · {look.edit.discountPct}% off as a set
           </span>
         )}
       </div>

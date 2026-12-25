@@ -7,7 +7,8 @@ const path = require("path");
 const crypto = require("crypto");
 
 const PHOTOS = "assets/source-images-4x", MASKS = "assets/avatar-masks", OUT = "public/images/avatar";
-const rows = [...fs.readFileSync("scripts/build-catalogue.cjs", "utf8").matchAll(/\["([a-z0-9_]+)", "(UT-([A-Z]+)-\d+)"/g)].map((m) => ({ src: m[1], id: m[2], group: m[3] }));
+// Both demo merchants' product tables: source photo, product ID, kind of garment.
+const rows = ["scripts/build-catalogue.cjs", "scripts/build-tansen-row.cjs"].flatMap((f) => [...fs.readFileSync(f, "utf8").matchAll(/\["([a-z0-9_]+)", "([A-Z]{2}-([A-Z]+)-\d+)"/g)]).map((m) => ({ src: m[1], id: m[2], group: m[3] }));
 
 // Where the neck (or the shirt under a blazer) shows. x from the centre line, y from the top, both as a share of garment height.
 const cells = (c, pts) => pts.map(([x, y]) => [x * c, y * c]);
@@ -64,7 +65,7 @@ async function garment({ src, id, group }) {
   const solid = (x, y) => px[(y * w + x) * 4 + 3] > 127;
   const runs = (y) => { const out = []; let s = -1; for (let x = 0; x <= w; x++) { const on = x < w && solid(x, y); if (on && s < 0) s = x; if (!on && s >= 0) { if (x - s > 4) out.push([s, x - 1]); s = -1; } } return out; };
   const n = (v) => Math.round((v / h) * 1000) / 1000;
-  const info = { id, kind: { SH: "shirt", PO: "polo", KU: "kurta", TR: "trousers", JN: "trousers", FW: "shoe", BZ: "blazer", LY: "shirt" }[group], aspect: Math.round((w / h) * 1000) / 1000 };
+  const info = { id, kind: { SH: "shirt", PO: "polo", KU: "kurta", TR: "trousers", JN: "trousers", PY: "trousers", FW: "shoe", BZ: "blazer", JK: "blazer", LY: "shirt" }[group], aspect: Math.round((w / h) * 1000) / 1000 };
   if (id === "UT-BZ-08") info.kind = "bandhgala";
 
   if (OPENING[info.kind]) {
@@ -111,6 +112,6 @@ async function garment({ src, id, group }) {
   const all = [];
   for (let i = 0; i < rows.length; i += 8) all.push(...(await Promise.all(rows.slice(i, i + 8).map(garment))));
   const byId = Object.fromEntries(all.map(({ id, ...g }) => [id, g]));
-  fs.writeFileSync("data/avatar-garments.json", JSON.stringify(byId).replace(/("UT-)/g, "\n$1").replace(/}$/, "\n}\n"));
+  fs.writeFileSync("data/avatar-garments.json", JSON.stringify(byId).replace(/("[A-Z]{2}-[A-Z]{2}-)/g, "\n$1").replace(/}$/, "\n}\n"));
   console.log(`${all.length} garments ready for the avatar`);
 })();

@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useRef } from "react";
 import { useShop } from "@/components/shop/shop-provider";
 import { CloseIcon } from "@/components/ui/icons";
-import { getProduct, totalFor } from "@/lib/catalogue";
+import { getProduct, merchantOf, totalFor } from "@/lib/catalogue";
 import { useDialog } from "@/lib/client/use-dialog";
 import { inr } from "@/lib/explain";
 import { BLANK_PROFILE } from "@/lib/profile";
 import type { LookView } from "@/lib/types";
 import { Figure } from "./figure";
 
-export const roomHref = (ids: string[]) => `/dressing-room?wear=${ids.map((id) => id.toLowerCase()).join(",")}`;
+export const roomHref = (ids: string[]) => `${merchantOf(ids[0])?.base ?? ""}/dressing-room?wear=${ids.map((id) => id.toLowerCase()).join(",")}`;
 
 export function FigureSheet({ look, onClose, onPhoto }: { look: LookView; onClose: () => void; onPhoto: () => void }) {
   const shop = useShop();

@@ -1,8 +1,9 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { products } from "@/lib/catalogue";
+import { merchants } from "@/lib/merchants";
 import { bodyFrom, DEFAULT_AVATAR, fitTrousers, fitUpper, garmentFor, parseAvatar } from "@/lib/figure";
 
+const products = merchants.flatMap((m) => m.products);
 const person = { heightCm: 175, weightKg: 68, fit: "regular", skinTone: null } as const;
 
 describe("the avatar's body", () => {

@@ -1,10 +1,10 @@
 // Deterministic outfit builder. No AI here: candidates, budget and totals are all plain code.
-import { getProduct, isAvailable, products, totalFor } from "./catalogue";
+import { getProduct, isAvailable, merchantOf, totalFor } from "./catalogue";
 import { explainLook } from "./explain";
 import { CORE_SLOTS, isKind, tradition } from "./garments";
 import { wantsRelaxed } from "./occasions";
 import { fitMatches } from "./profile";
-import { toneOf } from "./tones";
+import { toneOf } from "./colours";
 import type { Brief, Outfit, OutfitResult, Product, Slot } from "./types";
 
 const WANTED = 3;
@@ -38,7 +38,8 @@ export function suitsDirection(p: Product, brief: Brief): boolean {
     case "traditional":
       // A named garment ("a traditional shirt") only has to lean Indian.
       if (p.slot === "top") return brief.kinds?.top ? t > 0 : t === 2;
-      if (p.slot === "layer") return t === 2;
+      // A jacket they asked for by name is their choice to make, even over a kurta.
+      if (p.slot === "layer") return t === 2 || !!brief.kinds?.layer;
       return p.slot !== "footwear" || !/sneakers|plimsolls/i.test(p.name);
     case "contemporary":
       return t < 2;
@@ -53,7 +54,8 @@ function scoreItem(p: Product, brief: Brief): number {
   const occasion = brief.occasion && suitsOccasion(p, brief) ? 4 : 0;
   const style = p.styles.filter((s) => brief.styles.includes(s)).length * 2;
   const liked = brief.likeColours?.includes(p.colour) ? 4 : brief.palette?.includes(p.colour) ? 1.5 : 0;
-  const fit = fitMatches(p, brief.fit) ? 1 : 0;
+  const cloth = brief.fabrics?.some((f) => `${p.name} ${p.fabric ?? ""}`.toLowerCase().includes(f)) ? 6 : 0;
+  const fit = (fitMatches(p, brief.fit) ? 1 : 0) + cloth;
   // Asked for traditional: a drawstring trouser or a jutti is right even though it isn't "dressy" by Western rules.
   // Open sandals only lean that way, so for a dressy occasion they are judged like any other shoe.
   const t = tradition(p);
@@ -84,7 +86,7 @@ export function scoreLook(items: Product[], brief: Brief): number {
 export const inSize = (p: Product, size: string | undefined) => !size || p.variants.some((v) => v.size === size && v.stock > 0);
 
 /** Everything in a slot this shopper could be shown. Swaps use the same rules as new looks. */
-export function candidates(slot: Slot, brief: Brief, pool: Product[] = products): Product[] {
+export function candidates(slot: Slot, brief: Brief, pool: Product[]): Product[] {
   const relaxed = wantsRelaxed(brief) || brief.formality <= 2;
   // With no occasion given, leave out pieces made only for ceremonies unless they asked for that style.
   const everyday = !brief.occasion && !brief.styles.includes("festive") && !brief.kinds?.[slot];
@@ -142,8 +144,9 @@ function addLayer(picked: Look[], brief: Brief, pool: Product[]): void {
   look.total += best.price;
 }
 
-export function buildOutfits(brief: Brief, pool: Product[] = products, opts: BuildOptions = {}): OutfitResult {
-  const kept = [...(opts.hold ?? []), ...(brief.pinned ?? [])].map((id) => getProduct(id)).filter((p): p is Product => !!p && isAvailable(p));
+/** `pool` is one merchant's catalogue: a look never mixes stores. */
+export function buildOutfits(brief: Brief, pool: Product[], opts: BuildOptions = {}): OutfitResult {
+  const kept = [...(opts.hold ?? []), ...(brief.pinned ?? [])].map((id) => getProduct(id)).filter((p): p is Product => !!p && pool.includes(p) && isAvailable(p));
   const keptIn = (slot: Slot) => kept.find((p) => p.slot === slot);
   const slots = brief.slots?.length ? brief.slots : CORE_SLOTS;
   const options = slots.map((slot) => {
@@ -187,12 +190,13 @@ export function validateOutfit(outfit: Outfit, brief: Brief): string[] {
   const errors: string[] = [];
   if (outfit.items.length === 0) errors.push("a look needs at least one piece");
   for (const item of outfit.items) {
-    const real = products.find((p) => p.id === item.id);
+    const real = getProduct(item.id);
     if (!real) { errors.push(`${item.id} is not in the catalogue`); continue; }
     if (real.price !== item.price) errors.push(`${item.id} price does not match the catalogue`);
     if (!isAvailable(real)) errors.push(`${item.id} is out of stock`);
     if (brief.avoidColours.includes(real.colour)) errors.push(`${item.id} is a colour they asked to avoid`);
   }
+  if (new Set(outfit.items.map((i) => merchantOf(i.id))).size > 1) errors.push("pieces from different merchants");
   if (errors.length) return errors;
   const total = totalFor(outfit.items.map((i) => i.id));
   if (total !== outfit.total) errors.push(`total ${outfit.total} should be ${total}`);

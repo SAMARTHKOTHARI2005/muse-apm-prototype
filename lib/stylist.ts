@@ -1,5 +1,5 @@
 // The backup reader: turns a message into a Move with keyword rules, for when Gemini is busy or there is no key.
-import { products as catalogue } from "./catalogue";
+import { COLOURS } from "./colours";
 import { CORE_SLOTS, GARMENTS, readGarments } from "./garments";
 import { NO_MOVE, planTurn, type Move, type Topic, type TurnContext } from "./turn";
 import type { Brief, Direction, Occasion, Slot, Style } from "./types";
@@ -26,9 +26,6 @@ const DIRECTIONS: [Direction, RegExp][] = [
   ["contemporary", /\b(contemporary|modern|western|not traditional)\b/],
 ];
 
-// Every colour the catalogue actually sells.
-const COLOURS = [...new Set(catalogue.map((p) => p.colour))];
-
 // Everyday colour words that cover several catalogue colours.
 const COLOUR_FAMILIES: Record<string, string[]> = {
   blue: ["powder blue", "navy", "indigo", "teal"],
@@ -36,13 +33,14 @@ const COLOUR_FAMILIES: Record<string, string[]> = {
   "sky blue": ["powder blue"],
   green: ["sage", "olive", "green", "teal"],
   red: ["wine", "maroon", "rust"],
+  golden: ["gold", "mustard"],
   burgundy: ["wine", "maroon"],
   gray: ["grey", "charcoal"],
   cream: ["ivory", "beige"],
   "off-white": ["ivory"],
   khaki: ["beige"],
   camel: ["tan"],
-  purple: ["lavender"],
+  purple: ["lavender", "plum"],
   lilac: ["lavender"],
   yellow: ["mustard"],
   orange: ["rust"],
@@ -69,6 +67,8 @@ function readColours(text: string) {
   const liked = findColours(text.replace(avoid, " ")).filter((c) => !avoided.includes(c));
   return { avoided, liked };
 }
+
+const FABRICS = /\b(velvet|linen|silk|cotton|wool|denim|brocade|jacquard|corduroy|leather|suede|handloom|mulmul)\b/g;
 
 const NOT_FORMAL = /\b(?:(?:not|nothing|isn't|without being)\s+(?:too|very|overly|so)?\s*(?:formal|stiff|stuffy)|less formal)\b/;
 
@@ -135,6 +135,7 @@ export function readMove(message: string, ctx: TurnContext): Move {
 
   move.occasion = OCCASION_WORDS.find(([, re]) => re.test(text))?.[0] ?? null;
   move.styles = STYLES.filter(([, re]) => re.test(text)).map(([s]) => s);
+  move.fabrics = [...new Set([...text.matchAll(FABRICS)].map((m) => m[1]))];
   move.notFormal = NOT_FORMAL.test(text);
   if (!move.notFormal && /\bformal\b/.test(text)) move.formality = 4;
 

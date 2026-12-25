@@ -1,12 +1,12 @@
 // Edits: merchant-approved sets of pieces sold together. Prices and eligibility are plain code.
-import { getProduct, isAvailable } from "./catalogue";
+import { getProduct, isAvailable, merchantOf } from "./catalogue";
 import { isKind } from "./garments";
 import { OCCASIONS } from "./occasions";
 import { inSize, suitsDirection } from "./outfits";
 import type { Brief, Edit, Product } from "./types";
 
 /** The merchant's guardrail: Muse may never propose or apply more than this off a set. */
-export const DISCOUNT_CAP = 15;
+export const discountCap = (productIds: string[]): number => merchantOf(productIds[0])?.discountCap ?? 0;
 
 export function editItems(edit: Edit): Product[] {
   return edit.productIds.map((id) => getProduct(id)).filter((p): p is Product => !!p);
@@ -25,14 +25,15 @@ export function editProblems(edit: Edit): string[] {
   const problems: string[] = [];
   if (!edit.name.trim()) problems.push("needs a name");
   if (!Object.hasOwn(OCCASIONS, edit.occasion)) problems.push("unknown occasion");
-  if (!Number.isInteger(edit.discountPct) || edit.discountPct < 0 || edit.discountPct > DISCOUNT_CAP)
-    problems.push(`discount must be a whole number from 0 to ${DISCOUNT_CAP}%`);
+  if (!Number.isInteger(edit.discountPct) || edit.discountPct < 0 || edit.discountPct > discountCap(edit.productIds))
+    problems.push(`discount must be a whole number from 0 to ${discountCap(edit.productIds)}%`);
   if (edit.productIds.length < 2) problems.push("needs at least two pieces");
   for (const id of edit.productIds) {
     const p = getProduct(id);
     if (!p) problems.push(`${id} is not in the catalogue`);
     else if (!isAvailable(p)) problems.push(`${p.name} is out of stock`);
   }
+  if (new Set(edit.productIds.map(merchantOf)).size > 1) problems.push("pieces from different merchants");
   const slots = editItems(edit).map((p) => p.slot);
   if (new Set(slots).size !== slots.length) problems.push("two pieces for the same slot");
   return problems;

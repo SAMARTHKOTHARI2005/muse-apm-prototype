@@ -4,20 +4,12 @@ import { useState } from "react";
 import { Figure } from "@/components/avatar/figure";
 import { ProductImage } from "@/components/product/product-image";
 import { Swatch } from "@/components/product/product-card";
+import { useStore } from "@/components/shop/store-context";
 import { useShop } from "@/components/shop/shop-provider";
-import { getProduct, products } from "@/lib/catalogue";
-import { BLANK_PROFILE, FITS, PALETTES, recommendSizes, SKIN_TONES, STYLE_CHOICES, type StyleProfile } from "@/lib/profile";
-import type { Style } from "@/lib/types";
+import { getProduct } from "@/lib/catalogue";
+import { BLANK_PROFILE, FITS, PALETTES, recommendSizes, sizeLine, SKIN_TONES, STYLE_CHOICES, type StyleProfile } from "@/lib/profile";
 
-const STYLE_PICS: Record<Style, string> = {
-  classic: "UT-BZ-01",
-  minimal: "UT-SH-09",
-  "smart-casual": "UT-PO-06",
-  streetwear: "UT-SH-14",
-  festive: "UT-KU-05",
-};
 
-const COLOURS = [...new Set(products.map((p) => p.colour))];
 
 const ftIn = (cm: number) => {
   const inches = Math.round(cm / 2.54);
@@ -25,8 +17,6 @@ const ftIn = (cm: number) => {
 };
 
 
-/** What the preview figure wears while they set it up. */
-const DEMO_LOOK = ["UT-SH-01", "UT-TR-04", "UT-FW-06"];
 
 const STEPS = ["About you", "Your measurements", "Fit and colouring", "Your style"];
 
@@ -53,13 +43,18 @@ function Label({ children, hint }: { children: React.ReactNode; hint?: string })
 }
 
 export function ProfileSetup({ onDone }: { onDone?: () => void }) {
+  const { merchant } = useStore();
   const shop = useShop();
+  const colours = [...new Set(merchant.products.map((x) => x.colour))];
+  // Only ask about styles this store can answer.
+  const styles = STYLE_CHOICES.filter((c) => merchant.muse.stylePics[c.id]);
+  const [smallest, largest] = merchant.sizing.shoes;
   const editing = !!shop.profile;
   const [p, setP] = useState<StyleProfile>(shop.profile ?? BLANK_PROFILE);
   const [step, setStep] = useState(0);
   const [confirming, setConfirming] = useState(false);
   const set = (patch: Partial<StyleProfile>) => setP((x) => ({ ...x, ...patch }));
-  const sizes = recommendSizes(p);
+  const sizes = recommendSizes(p, merchant.sizing);
   const them = p.forWhom === "someone";
 
   const finish = () => {
@@ -114,9 +109,9 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
                 </Choice>
               ))}
             </div>
-            {p.gender === "woman" && (
+            {p.gender === "woman" && merchant.sells === "menswear" && (
               <p className="mt-3 border-l-2 border-clay pl-3 text-[13px] leading-relaxed text-graphite">
-                Heads up: Urban Theory makes menswear only. Muse will style from that collection and size it from the measurements you give next.
+                Heads up: {merchant.name} makes menswear only. Muse will style from that collection and size it from the measurements you give next.
               </p>
             )}
             {editing && (
@@ -150,13 +145,13 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
                 <p className="mt-2 text-[14px] leading-relaxed text-graphite">Used to pick sizes and draw {them ? "their" : "your"} figure. A rough guess is fine.</p>
                 <p className="mt-3 text-[13px] leading-relaxed text-stone">The figure changes as you do. Refine it any time in the dressing room.</p>
               </div>
-              <Figure ids={DEMO_LOOK} profile={p} className="h-[230px] w-[128px] shrink-0 sm:h-[290px] sm:w-[170px]" />
+              <Figure ids={merchant.muse.starter} profile={p} className="h-[230px] w-[128px] shrink-0 sm:h-[290px] sm:w-[170px]" />
             </div>
             <Label hint={`${p.heightCm} cm · ${ftIn(p.heightCm)}`}>Height</Label>
             <input type="range" min={150} max={200} value={p.heightCm} onChange={(e) => set({ heightCm: Number(e.target.value) })} className="w-full accent-ink" aria-label="Height in centimetres" />
             <Label hint={`${p.weightKg} kg`}>Weight</Label>
             <input type="range" min={45} max={120} value={p.weightKg} onChange={(e) => set({ weightKg: Number(e.target.value) })} className="w-full accent-ink" aria-label="Weight in kilograms" />
-            <Label hint="We stock UK 7–11">Shoe size (UK)</Label>
+            <Label hint={`We stock UK ${smallest}–${largest}`}>Shoe size (UK)</Label>
             <div className="grid grid-cols-7 gap-1.5">
               {[6, 7, 8, 9, 10, 11, 12].map((n) => (
                 <Choice key={n} on={p.shoeUk === n} onClick={() => set({ shoeUk: n })} className="px-0 text-center">
@@ -167,7 +162,7 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
             <div className="mt-7 bg-linen px-4 py-4">
               <p className="text-[12px] tracking-[0.08em] text-stone uppercase">Muse will pick</p>
               <p className="mt-1 text-[18px]">
-                Size {sizes.top} · waist {sizes.bottom} · UK {sizes.footwear}
+                <span className="first-letter:uppercase inline-block">{sizeLine(sizes, merchant.sizing)}</span>
               </p>
               <p className="mt-1 text-[12px] text-stone">You can change the size on any piece before adding it.</p>
             </div>
@@ -176,7 +171,7 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
 
         {step === 2 && (
           <div className="mt-3">
-            <Figure ids={DEMO_LOOK} profile={p} className="mb-4 h-[250px] w-full" />
+            <Figure ids={merchant.muse.starter} profile={p} className="mb-4 h-[250px] w-full" />
             <h3 className="font-display text-[38px] leading-[1.04]">Fit and colouring.</h3>
             <Label>How {them ? "do they" : "do you"} like clothes to fit?</Label>
             <div className="grid grid-cols-3 gap-2">
@@ -223,9 +218,9 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
             <h3 className="font-display text-[38px] leading-[1.04]">{them ? "Their style." : "Your style."}</h3>
             <Label hint="Pick any">What {them ? "do they" : "do you"} usually wear?</Label>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {STYLE_CHOICES.map((s) => {
+              {styles.map((s) => {
                 const on = p.styles.includes(s.id);
-                const pic = getProduct(STYLE_PICS[s.id]);
+                const pic = getProduct(merchant.muse.stylePics[s.id]!);
                 return (
                   <button
                     key={s.id}
@@ -245,7 +240,7 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
             </div>
             <Label hint="Optional">Colours to avoid</Label>
             <div className="flex flex-wrap gap-1.5">
-              {COLOURS.map((c) => {
+              {colours.map((c) => {
                 const on = p.avoidColours.includes(c);
                 return (
                   <button

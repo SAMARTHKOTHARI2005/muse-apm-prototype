@@ -1,6 +1,7 @@
 // Lost looks: replay every recorded brief through the real outfit engine, find the demand Muse
 // could not serve, and work out an action the merchant can approve. All numbers here are code.
-import { DISCOUNT_CAP } from "@/lib/edits";
+import { inr } from "@/lib/explain";
+import type { Merchant } from "@/lib/merchants/types";
 import { OCCASIONS } from "@/lib/occasions";
 import { buildOutfits } from "@/lib/outfits";
 import type { Brief, Occasion } from "@/lib/types";
@@ -50,17 +51,15 @@ export interface StudioStats {
   liveSessions: number;
 }
 
-const BANDS: [number, string][] = [
-  [3000, "up to ₹3,000"],
-  [4000, "₹3,000–4,000"],
-  [5000, "₹4,000–5,000"],
-  [Infinity, "above ₹5,000"],
-];
-const bandOf = (b: number) => BANDS.find(([max]) => b <= max)!;
+/** Budget bands, scaled to what this merchant's looks cost. */
+function bandsFor(m: Merchant): [number, string][] {
+  const [a, b, c] = [3000, 4000, 5000].map((n) => n * m.demo.budgetScale);
+  return [[a, `up to ${inr(a)}`], [b, `${inr(a)}–${b.toLocaleString("en-IN")}`], [c, `${inr(b)}–${c.toLocaleString("en-IN")}`], [Infinity, `above ${inr(c)}`]];
+}
 
-export function replay(sessions: DemoSession[]): Replayed[] {
+export function replay(sessions: DemoSession[], merchant: Merchant): Replayed[] {
   return sessions.map((session) => {
-    const r = buildOutfits(session.brief);
+    const r = buildOutfits(session.brief, merchant.products);
     return { session, served: r.outfits.length, bestTotal: r.outfits[0]?.total ?? null };
   });
 }
@@ -74,11 +73,11 @@ const median = (xs: number[]) => {
  * The set that serves the most lost shoppers: try each stated budget from lowest up, and take the first
  * one the engine's best look can reach within the merchant's discount cap.
  */
-function proposeFor(brief: Brief, lostBudgets: number[]): Proposal | GapProposal {
+function proposeFor(brief: Brief, lostBudgets: number[], merchant: Merchant): Proposal | GapProposal {
   for (const target of [...new Set(lostBudgets)].sort((a, b) => a - b)) {
-    const look = buildOutfits({ ...brief, budget: Math.floor(target / (1 - DISCOUNT_CAP / 100)) }).outfits[0];
+    const look = buildOutfits({ ...brief, budget: Math.floor(target / (1 - merchant.discountCap / 100)) }, merchant.products).outfits[0];
     if (!look) continue;
-    const discountPct = Math.min(DISCOUNT_CAP, Math.max(0, Math.ceil(((look.total - target) / look.total) * 100)));
+    const discountPct = Math.min(merchant.discountCap, Math.max(0, Math.ceil(((look.total - target) / look.total) * 100)));
     const price = Math.round(look.total * (1 - discountPct / 100));
     return {
       kind: "edit",
@@ -89,11 +88,13 @@ function proposeFor(brief: Brief, lostBudgets: number[]): Proposal | GapProposal
       covers: lostBudgets.filter((b) => b >= price).length,
     };
   }
-  const all = buildOutfits({ ...brief, budget: null }).outfits;
+  const all = buildOutfits({ ...brief, budget: null }, merchant.products).outfits;
   return { kind: "gap", cheapest: all.length ? Math.min(...all.map((o) => o.total)) : null, medianBudget: median(lostBudgets) };
 }
 
-export function findOpportunities(replayed: Replayed[], limit = 3): Opportunity[] {
+export function findOpportunities(replayed: Replayed[], merchant: Merchant, limit = 3): Opportunity[] {
+  const bands = bandsFor(merchant);
+  const bandOf = (b: number) => bands.find(([max]) => b <= max)!;
   const groups = new Map<string, Replayed[]>();
   for (const r of replayed) {
     const b = r.session.brief;
@@ -118,7 +119,7 @@ export function findOpportunities(replayed: Replayed[], limit = 3): Opportunity[
       stake: lostBudgets.reduce((n, b) => n + b, 0),
       lostBudgets,
       samples: [...new Set(lost.map((r) => r.session.text))].slice(0, 5),
-      proposal: proposeFor(base, lostBudgets),
+      proposal: proposeFor(base, lostBudgets, merchant),
     });
   }
   // Edits the merchant can act on first, then by money at stake. The same set is proposed once.

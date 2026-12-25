@@ -1,10 +1,11 @@
 "use client";
 // The Muse conversation: a brief in the shopper's words, looks back, refine by talking or tapping.
+import { useStore } from "@/components/shop/store-context";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useShop } from "@/components/shop/shop-provider";
 import { getProduct } from "@/lib/catalogue";
-import { logEvent } from "@/lib/client/local-store";
+
 import type { AiMeta, Brief, LookView, StyleReply } from "@/lib/types";
 import { BriefChips } from "./brief-chips";
 import { LookCard } from "./look-card";
@@ -21,6 +22,7 @@ const STAGES = ["Reading your brief", "Pulling pieces from the collection", "Che
 let nextId = 1;
 
 export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
+  const { merchant, log } = useStore();
   const shop = useShop();
   const [turns, setTurns] = useState<Turn[]>([]);
   const [brief, setBrief] = useState<Brief | null>(null);
@@ -33,7 +35,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
   /** The look they last touched: "change the trousers" means the trousers in this one. */
   const [focus, setFocus] = useState(0);
   const pathname = usePathname();
-  const viewing = pathname.startsWith("/product/") ? pathname.split("/")[2].toUpperCase() : null;
+  const viewing = pathname.includes("/product/") ? pathname.split("/product/")[1].toUpperCase() : null;
   const box = useRef<HTMLTextAreaElement>(null);
   const lastMuse = [...turns].reverse().find((t) => t.role === "muse") as Extract<Turn, { role: "muse" }> | undefined;
 
@@ -76,6 +78,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
+          merchant: merchant.id,
           message,
           previous: brief,
           shown: lastLooks?.looks.map((l) => l.ids) ?? [],
@@ -94,10 +97,10 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
       const looks = reply.kind === "looks" ? reply.looks : [];
       if (looks.length) setFocus(0);
       setTurns((t) => [...t, { id: nextId++, role: "muse", reply, looks }]);
-      if (!opts.rebuild) logEvent("brief", { text: message, occasion: "brief" in reply ? reply.brief.occasion : null, budget: "brief" in reply ? reply.brief.budget : null, ai: reply.ai.provider });
-      if (looks.length) logEvent("looks_shown", { looks: looks.map((l) => l.ids), budget: "brief" in reply ? reply.brief.budget : null });
+      if (!opts.rebuild) log("brief", { text: message, occasion: "brief" in reply ? reply.brief.occasion : null, budget: "brief" in reply ? reply.brief.budget : null, ai: reply.ai.provider });
+      if (looks.length) log("looks_shown", { looks: looks.map((l) => l.ids), budget: "brief" in reply ? reply.brief.budget : null });
       const edit = looks.find((l) => l.edit)?.edit;
-      if (edit) logEvent("edit_shown", { editId: edit.id });
+      if (edit) log("edit_shown", { editId: edit.id });
     } catch {
       setError("Muse couldn't reach the stylist service. Your brief is kept, so try again.");
     } finally {
@@ -119,7 +122,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
 
   const updateLook = (turnId: number, index: number, look: LookView, swapped: { from: string; to: string }) => {
     setTurns((ts) => ts.map((t) => (t.id === turnId && t.role === "muse" ? { ...t, looks: t.looks.map((l, i) => (i === index ? look : l)) } : t)));
-    logEvent("swap", swapped);
+    log("swap", swapped);
     setFocus(index);
   };
 
@@ -135,7 +138,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
 
   const addLook = (skus: string[], look: LookView) => {
     const refused = shop.add(skus);
-    logEvent("add_look", { ids: look.ids, editId: look.edit?.id ?? null, skus });
+    log("add_look", { ids: look.ids, editId: look.edit?.id ?? null, skus });
     setToast(refused.length ? "Some sizes just sold out and weren't added." : `Added ${skus.length} pieces to your bag.`);
     window.setTimeout(() => setToast(null), 3200);
   };
@@ -144,7 +147,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">
         <p className="font-display text-[30px]">Muse is taking a break.</p>
-        <p className="mt-2 max-w-xs text-[14px] text-graphite">Urban Theory has paused personal styling for now. The full collection is still here to browse.</p>
+        <p className="mt-2 max-w-xs text-[14px] text-graphite">{merchant.name} has paused personal styling for now. The full collection is still here to browse.</p>
       </div>
     );
 
@@ -154,7 +157,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
     <div className="flex min-h-0 flex-1 flex-col">
       {turns.length > 0 && shop.profile && (
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-2 text-[12px] sm:px-7">
-          <span className="truncate text-stone">For {shop.profile.name || (shop.profile.forWhom === "me" ? "you" : "them")} · {profileLine(shop.profile)}</span>
+          <span className="truncate text-stone">For {shop.profile.name || (shop.profile.forWhom === "me" ? "you" : "them")} · {profileLine(shop.profile, merchant.sizing)}</span>
           <span className="flex shrink-0 gap-3">
             <button type="button" onClick={shop.editProfile} className="text-clay underline-offset-4 hover:underline">
               Edit
@@ -213,7 +216,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
                   onLook={(i, look, swapped) => updateLook(turn.id, i, look, swapped)}
                   onAdd={addLook}
                   onTryOn={(look) => {
-                    logEvent("try_on", { ids: look.ids });
+                    log("try_on", { ids: look.ids });
                     onTryOn(look);
                   }}
                 />

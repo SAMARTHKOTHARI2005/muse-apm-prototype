@@ -1,11 +1,13 @@
 @import "tailwindcss";
 
-/* Urban Theory tokens. Muse inherits these: it is white-label and wears the merchant's brand. */
+/* Default tokens. A merchant's theme (lib/merchants) overrides them for their store, and Muse wears whatever is set. */
 @theme {
   --color-paper: #f7f5f0;
   --color-linen: #efebe3;
   --color-sand: #e7e1d5;
   --color-studio: #eeeae4;
+  --color-night: #23211d; /* dark sections */
+  --color-gilt: #c8b79c; /* accent on dark, 8:1 */
   --color-line: #d9d2c4; /* decorative dividers only */
   --color-edge: #8c8272; /* control borders: 3.5:1 on paper */
   --color-ink: #1d1c19;

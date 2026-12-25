@@ -13,7 +13,7 @@ interface Garment {
 
 // Order matters: "t-shirt" has to be found before "shirt".
 export const GARMENTS: Garment[] = [
-  // Urban Theory's tees are knit polos, so a tee request is answered with those.
+  // A tee request is answered with knit polos where a store has no tees.
   { key: "t-shirt", slot: "top", words: "t-?shirts?|tees?", match: /polo/i },
   { key: "overshirt", slot: "layer", words: "overshirts?|shackets?", match: /overshirt/i },
   { key: "shirt", slot: "top", words: "shirts?", match: /\bshirt\b/i },
@@ -22,7 +22,7 @@ export const GARMENTS: Garment[] = [
   { key: "jeans", slot: "bottom", words: "jeans|denims?", match: /jeans/i },
   { key: "chinos", slot: "bottom", words: "chinos?", match: /chinos/i },
   { key: "cargos", slot: "bottom", words: "cargos?", match: /cargo/i },
-  { key: "trousers", slot: "bottom", words: "trousers?|pants|pyjamas?", match: /trousers|chinos/i },
+  { key: "trousers", slot: "bottom", words: "trousers?|pants|pyjamas?", match: /trousers|chinos|pyjama/i },
   { key: "loafers", slot: "footwear", words: "loafers?", match: /loafers/i },
   { key: "sneakers", slot: "footwear", words: "sneakers?|trainers", match: /sneakers/i },
   { key: "juttis", slot: "footwear", words: "juttis?|mojaris?", match: /jutti/i },
@@ -31,7 +31,7 @@ export const GARMENTS: Garment[] = [
   { key: "sandals", slot: "footwear", words: "sandals?|kolhapuris?|slip-ons?|espadrilles?", match: /sandals|espadrilles/i },
   { key: "shoes", slot: "footwear", words: "shoes?|footwear", match: null },
   { key: "bandhgala", slot: "layer", words: "bandhgalas?|nehru jackets?|jodhpuri", match: /bandhgala/i },
-  { key: "blazer", slot: "layer", words: "blazers?|sport coats?", match: /blazer/i },
+  { key: "blazer", slot: "layer", words: "blazers?|sport coats?", match: /blazer|(?<!bandhgala )jacket/i },
   { key: "jacket", slot: "layer", words: "jackets?", match: /jacket|blazer|overshirt/i },
 ];
 

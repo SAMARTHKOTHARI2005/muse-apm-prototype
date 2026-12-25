@@ -1,3 +1,4 @@
+import { urbanTheory } from "@/lib/merchants/urban-theory";
 import { describe, expect, it } from "vitest";
 import { getProduct } from "@/lib/catalogue";
 import { buildFeed, pickForYou } from "@/lib/feed";
@@ -13,14 +14,14 @@ const engagement: Brief = { occasion: "engagement", budget: 5000, styles: [], av
 
 describe("style profile", () => {
   it("picks sizes from height, weight and shoe size", () => {
-    expect(recommendSizes(arjun)).toEqual({ top: "L", layer: "L", bottom: "34", footwear: "9" });
-    expect(recommendSizes({ heightCm: 190, weightKg: 60, shoeUk: 13 })).toEqual({ top: "L", layer: "L", bottom: "32", footwear: "11" });
-    expect(recommendSizes({ heightCm: 180, weightKg: 110, shoeUk: 10 }).layer).toBe("XL"); // blazers stop at XL
+    expect(recommendSizes(arjun, urbanTheory.sizing)).toEqual({ top: "L", layer: "L", bottom: "34", footwear: "9" });
+    expect(recommendSizes({ heightCm: 190, weightKg: 60, shoeUk: 13 }, urbanTheory.sizing)).toEqual({ top: "L", layer: "L", bottom: "32", footwear: "11" });
+    expect(recommendSizes({ heightCm: 180, weightKg: 110, shoeUk: 10 }, urbanTheory.sizing).layer).toBe("XL"); // blazers stop at XL
   });
 
   it("every look Muse builds with a profile is in stock in their sizes and avoids their colours", () => {
-    const brief = applyProfile(engagement, arjun);
-    const { outfits } = buildOutfits(brief);
+    const brief = applyProfile(engagement, arjun, urbanTheory.sizing);
+    const { outfits } = buildOutfits(brief, urbanTheory.products);
     expect(outfits.length).toBeGreaterThan(0);
     for (const o of outfits)
       for (const p of o.items) {
@@ -36,16 +37,16 @@ describe("style profile", () => {
   });
 
   it("builds a feed across occasions without repeating a look, and respects skips", () => {
-    const feed = buildFeed(arjun, 6000, []);
+    const feed = buildFeed(urbanTheory, arjun, 6000, []);
     expect(new Set(feed.map((f) => f.occasion)).size).toBeGreaterThanOrEqual(4);
     expect(new Set(feed.map((f) => f.key)).size).toBe(feed.length);
     for (const f of feed) expect(f.look.ids.reduce((n, id) => n + getProduct(id)!.price, 0)).toBeLessThanOrEqual(6000);
     const skipped = feed[0].look.ids[0];
-    expect(buildFeed(arjun, 6000, [skipped]).some((f) => f.look.ids.includes(skipped))).toBe(false);
+    expect(buildFeed(urbanTheory, arjun, 6000, [skipped]).some((f) => f.look.ids.includes(skipped))).toBe(false);
   });
 
   it("home picks come from different categories, in their size", () => {
-    const picks = pickForYou(arjun, 4);
+    const picks = pickForYou(urbanTheory, arjun, 4);
     expect(picks).toHaveLength(4);
     expect(new Set(picks.map((p) => p.category)).size).toBe(4);
   });
