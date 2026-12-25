@@ -7,30 +7,10 @@ import { ProductImage } from "@/components/product/product-image";
 import { useShop } from "@/components/shop/shop-provider";
 import { products } from "@/lib/catalogue";
 import { pickForYou } from "@/lib/feed";
-import { profileLine } from "@/lib/profile";
+import { inSize } from "@/lib/outfits";
+import { profileLine, recommendSizes } from "@/lib/profile";
 import { inr } from "@/lib/explain";
 import type { Product } from "@/lib/types";
-
-export function HeaderActions() {
-  const shop = useShop();
-  return (
-    <div className="flex items-center gap-2 sm:gap-4">
-      <button
-        type="button"
-        onClick={() => shop.openMuse()}
-        className="hidden items-center gap-2 rounded-full border border-ink px-4 py-2 text-[12px] tracking-[0.08em] uppercase transition hover:bg-ink hover:text-paper sm:flex"
-      >
-        <span className="font-display text-[15px] normal-case tracking-normal">M</span> Style with Muse
-      </button>
-      <button type="button" onClick={shop.editProfile} className="hidden text-[12px] tracking-[0.12em] uppercase hover:opacity-60 md:block">
-        {shop.profile ? (shop.profile.name && shop.profile.forWhom === "me" ? shop.profile.name : "My profile") : "Sign up to style"}
-      </button>
-      <button type="button" onClick={shop.openBag} className="text-[12px] tracking-[0.12em] uppercase hover:opacity-60">
-        Bag ({shop.priced.count})
-      </button>
-    </div>
-  );
-}
 
 const HERO_PROMPTS = ["A friend's engagement, under ₹5,000", "Cousin's sangeet, kurta under ₹4,000", "Client presentation, not stiff"];
 
@@ -69,7 +49,7 @@ export function HeroPrompt() {
   );
 }
 
-const FILTERS: { label: string; match: (p: Product) => boolean }[] = [
+export const FILTERS: { label: string; match: (p: Product) => boolean }[] = [
   { label: "All", match: () => true },
   { label: "Shirts", match: (p) => p.category === "Shirts" },
   { label: "Polos", match: (p) => p.category === "Polos" },
@@ -88,12 +68,41 @@ export function showCollection(label: string) {
   document.getElementById("collection")?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-const FILTER_KEY = "ut.filter";
+export const FILTER_KEY = "ut.filter";
+
+/** Opens the collection on a filter from any page. */
+export function useGoToCollection() {
+  const pathname = usePathname();
+  const router = useRouter();
+  return (label: string) => {
+    if (pathname === "/") return showCollection(label);
+    window.sessionStorage.setItem(FILTER_KEY, label);
+    router.push("/");
+  };
+}
+
+const SORTS = [
+  { id: "featured", label: "Featured" },
+  { id: "low", label: "Price: low to high" },
+  { id: "high", label: "Price: high to low" },
+] as const;
 
 export function CollectionGrid() {
+  const shop = useShop();
   const [filter, setFilter] = useState(0);
   const [limit, setLimit] = useState(16);
-  const shown = useMemo(() => products.filter((p) => p.active && FILTERS[filter].match(p)), [filter]);
+  const [sort, setSort] = useState<(typeof SORTS)[number]["id"]>("featured");
+  const [mySize, setMySize] = useState(false);
+  const sizes = shop.profile ? recommendSizes(shop.profile) : null;
+  const onlyMine = mySize && !!sizes;
+  const shown = useMemo(() => {
+    const list = products.filter(
+      (p) => p.active && FILTERS[filter].match(p) && (!onlyMine || p.slot === "accessory" || inSize(p, sizes![p.slot as keyof typeof sizes])),
+    );
+    if (sort === "low") return [...list].sort((a, b) => a.price - b.price);
+    if (sort === "high") return [...list].sort((a, b) => b.price - a.price);
+    return list;
+  }, [filter, sort, onlyMine, sizes]);
 
   useEffect(() => {
     const onFilter = (e: Event) => {
@@ -122,26 +131,59 @@ export function CollectionGrid() {
 
   return (
     <>
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:px-0" role="tablist" aria-label="Filter the collection">
+      <div className="mb-8 space-y-4">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
           {FILTERS.map((f, i) => (
             <button
               key={f.label}
               type="button"
-              role="tab"
-              aria-selected={filter === i}
+              aria-pressed={filter === i}
               onClick={() => {
                 setFilter(i);
                 setLimit(16);
               }}
-              className={`shrink-0 rounded-full border px-4 py-2 text-[13px] transition ${filter === i ? "border-ink bg-ink text-paper" : "border-line bg-paper/60 hover:border-ink"}`}
+              className={`min-h-10 rounded-full border px-4 text-[14px] transition ${filter === i ? "border-ink bg-ink text-paper" : "border-edge bg-paper/60 hover:border-ink hover:bg-white"}`}
             >
               {f.label}
             </button>
           ))}
         </div>
-        <p className="text-[13px] text-stone tabular-nums">{shown.length} pieces</p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <p className="text-[14px] text-stone tabular-nums" role="status" aria-live="polite">
+              {shown.length} {shown.length === 1 ? "piece" : "pieces"}
+            </p>
+            {sizes ? (
+              <label className="flex min-h-10 items-center gap-2 text-[14px]">
+                <input type="checkbox" checked={mySize} onChange={(e) => setMySize(e.target.checked)} className="h-4 w-4 accent-ink" />
+                In my size only <span className="text-stone">({sizes.top} · {sizes.bottom} · UK {sizes.footwear})</span>
+              </label>
+            ) : (
+              <button type="button" onClick={shop.editProfile} className="min-h-10 text-[14px] text-clay underline underline-offset-4">
+                Show only my size
+              </button>
+            )}
+          </div>
+          <label className="flex items-center gap-2 text-[14px]">
+            <span className="text-stone">Sort</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="min-h-10 border border-edge bg-white px-3 text-[14px]">
+              {SORTS.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
+      {shown.length === 0 && (
+        <div className="py-16 text-center">
+          <p className="font-display text-[30px]">Nothing here in your size right now.</p>
+          <button type="button" onClick={() => setMySize(false)} className="mt-3 text-[14px] text-clay underline underline-offset-4">
+            Show all sizes
+          </button>
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 md:grid-cols-3 lg:grid-cols-4">
         {shown.slice(0, limit).map((p, i) => (
           <ProductCard key={p.id} product={p} priority={i < 4} />
@@ -323,20 +365,15 @@ export function ForYouBand() {
 
 export function NavLinks() {
   const pathname = usePathname();
-  const router = useRouter();
-  const go = (label: string) => {
-    if (pathname === "/") return showCollection(label);
-    window.sessionStorage.setItem(FILTER_KEY, label);
-    router.push("/");
-  };
+  const go = useGoToCollection();
   return (
     <>
       {["Shirts", "Kurtas", "Shoes", "Festive"].map((l) => (
-        <button key={l} type="button" onClick={() => go(l)} className="tracking-[0.12em] uppercase hover:opacity-60">
+        <button key={l} type="button" onClick={() => go(l)} className="py-2 tracking-[0.12em] uppercase hover:opacity-60">
           {l}
         </button>
       ))}
-      <Link href="/for-you" className={`tracking-[0.12em] uppercase hover:opacity-60 ${pathname === "/for-you" ? "underline underline-offset-8" : ""}`}>
+      <Link href="/for-you" aria-current={pathname === "/for-you" ? "page" : undefined} className={`py-2 tracking-[0.12em] uppercase hover:opacity-60 ${pathname === "/for-you" ? "underline underline-offset-8" : ""}`}>
         For you
       </Link>
     </>
@@ -354,31 +391,21 @@ export function MuseCta({ label, className }: { label: string; className: string
 
 export function FloatingMuse() {
   const shop = useShop();
+  const pathname = usePathname();
   if (shop.view !== "closed" || shop.paused) return null;
+  const onProduct = pathname.startsWith("/product/");
   return (
     <button
       type="button"
       onClick={() => shop.openMuse()}
       aria-label="Style with Muse"
-      className="fixed bottom-5 right-5 z-50 flex items-center gap-3 rounded-full bg-ink py-2.5 pl-2.5 pr-5 text-paper shadow-[0_12px_40px_-12px_rgba(0,0,0,0.5)] transition hover:-translate-y-0.5"
+      className={`fixed bottom-5 right-5 z-50 items-center gap-3 ${onProduct ? "hidden lg:flex" : "flex"} rounded-full bg-ink py-2.5 pl-2.5 pr-5 text-paper shadow-[0_12px_40px_-12px_rgba(0,0,0,0.5)] transition hover:-translate-y-0.5`}
     >
       <span className="flex h-9 w-9 items-center justify-center rounded-full bg-paper font-display text-[20px] text-ink">M</span>
       <span className="text-left">
         <span className="block text-[13px]">Style with Muse</span>
-        <span className="block text-[11px] text-paper/60">Your personal stylist</span>
+        <span className="block text-[12px] text-paper/60">Your personal stylist</span>
       </span>
     </button>
-  );
-}
-
-export function PrototypeBar() {
-  return (
-    <div className="fixed bottom-5 left-16 z-40 hidden items-center gap-1 rounded-full border border-line bg-paper/90 p-1 text-[12px] shadow-sm backdrop-blur md:flex">
-      <span className="px-3 text-stone">Razorpay Muse prototype</span>
-      <span className="rounded-full bg-ink px-3 py-1.5 text-paper">Storefront</span>
-      <Link href="/studio" className="rounded-full px-3 py-1.5 hover:bg-sand">
-        Merchant Studio →
-      </Link>
-    </div>
   );
 }

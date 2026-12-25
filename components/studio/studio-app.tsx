@@ -86,7 +86,7 @@ export function StudioApp() {
           <p className="px-2 text-[15px] font-semibold tracking-tight">
             Razorpay <span className="font-normal text-[#6b7280]">Dashboard</span>
           </p>
-          <span className="mx-2 mt-1 w-fit rounded bg-[#eef2ff] px-1.5 py-0.5 text-[10px] font-medium text-[#3730a3]">CONCEPT</span>
+          <span className="mx-2 mt-1 w-fit rounded bg-[#eef2ff] px-1.5 py-0.5 text-[12px] font-medium text-[#3730a3]">CONCEPT</span>
           <nav className="mt-6 space-y-0.5 text-[14px]">
             {NAV.map((n) => (
               <span key={n} className="block cursor-not-allowed rounded-md px-2 py-1.5 text-[#9ca3af]">
@@ -236,7 +236,7 @@ export function StudioApp() {
                     ["Nothing goes live without your approval", "Muse drafts; you publish, pause or remove"],
                   ].map(([t, d]) => (
                     <li key={t} className="flex gap-3">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#effaf4] text-[11px] text-[#14633f]">✓</span>
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#effaf4] text-[12px] text-[#14633f]">✓</span>
                       <span>
                         <span className="block">{t}</span>
                         <span className="block text-[12px] text-[#6b7280]">{d}</span>

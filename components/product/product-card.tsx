@@ -8,6 +8,7 @@ import { logEvent } from "@/lib/client/local-store";
 import { inr } from "@/lib/explain";
 import { sizeFor } from "@/lib/profile";
 import type { Product } from "@/lib/types";
+import { CloseIcon, HeartIcon, PlusIcon } from "@/components/ui/icons";
 
 export const productHref = (p: Product) => `/product/${p.id.toLowerCase()}`;
 export const stockLeft = (p: Product) => p.variants.reduce((n, v) => n + v.stock, 0);
@@ -38,6 +39,26 @@ export function useAddToBag() {
   };
 }
 
+/** Heart a product. The count shows in the header and the pieces on /saved. */
+export function WishButton({ product: p, className = "", large }: { product: Product; className?: string; large?: boolean }) {
+  const shop = useShop();
+  const on = shop.wishlist.includes(p.id);
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      aria-label={on ? `Remove ${p.name} from saved` : `Save ${p.name}`}
+      onClick={() => {
+        shop.toggleWish(p.id);
+        shop.notify(on ? `Removed ${p.name} from saved.` : `Saved ${p.name}.`);
+      }}
+      className={`flex items-center justify-center rounded-full transition active:scale-90 ${large ? "h-12 w-12 border border-edge hover:border-ink" : "h-10 w-10 bg-paper/80 backdrop-blur hover:bg-paper"} ${on ? "text-alert" : "text-ink"} ${className}`}
+    >
+      <HeartIcon size={large ? 22 : 19} filled={on} />
+    </button>
+  );
+}
+
 export function ProductCard({ product: p, priority, dark }: { product: Product; priority?: boolean; dark?: boolean }) {
   const shop = useShop();
   const add = useAddToBag();
@@ -57,9 +78,10 @@ export function ProductCard({ product: p, priority, dark }: { product: Product; 
             className={`transition-transform duration-700 group-hover:scale-[1.03] ${soldOut ? "opacity-60" : ""}`}
           />
         </Link>
+        <WishButton product={p} className="absolute right-1.5 top-1.5" />
         <div className="pointer-events-none absolute left-2 top-2 flex flex-col items-start gap-1">
-          {soldOut && <span className="bg-paper px-2 py-1 text-[10px] tracking-[0.12em] uppercase">Sold out</span>}
-          {!soldOut && left <= 8 && <span className="bg-paper px-2 py-1 text-[10px] tracking-[0.12em] text-alert uppercase">Low stock</span>}
+          {soldOut && <span className="bg-paper px-2 py-1 text-[12px] tracking-[0.12em] uppercase">Sold out</span>}
+          {!soldOut && left <= 8 && <span className="bg-paper px-2 py-1 text-[12px] tracking-[0.12em] text-alert uppercase">Low stock</span>}
         </div>
         {!soldOut && (
           <div
@@ -67,10 +89,10 @@ export function ProductCard({ product: p, priority, dark }: { product: Product; 
           >
             {picking ? (
               <div className="p-2">
-                <p className="mb-1.5 flex justify-between text-[11px] text-stone">
+                <p className="mb-1.5 flex justify-between text-[12px] text-stone">
                   <span>Pick a size</span>
-                  <button type="button" onClick={() => setPicking(false)} aria-label="Close sizes" className="hover:text-ink">
-                    ×
+                  <button type="button" onClick={() => setPicking(false)} aria-label="Close sizes" className="-m-2 flex h-8 w-8 items-center justify-center hover:text-ink">
+                    <CloseIcon size={14} />
                   </button>
                 </p>
                 <div className="flex flex-wrap gap-1">
@@ -80,8 +102,8 @@ export function ProductCard({ product: p, priority, dark }: { product: Product; 
                       type="button"
                       disabled={v.stock === 0}
                       onClick={() => add(p, v.sku) && setPicking(false)}
-                      className={`min-w-9 flex-1 border px-1.5 py-1.5 text-[12px] transition hover:border-ink hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:text-line disabled:line-through disabled:hover:border-line disabled:hover:bg-transparent ${
-                        mine === v.size ? "border-ink" : "border-line"
+                      className={`min-h-9 min-w-9 flex-1 border px-1.5 text-[13px] transition hover:border-ink hover:bg-ink hover:text-paper disabled:cursor-not-allowed disabled:text-stone/50 disabled:line-through disabled:hover:border-line disabled:hover:bg-transparent ${
+                        mine === v.size ? "border-ink" : "border-edge"
                       }`}
                     >
                       {v.size}
@@ -91,10 +113,11 @@ export function ProductCard({ product: p, priority, dark }: { product: Product; 
               </div>
             ) : (
               <div className="grid grid-cols-2 divide-x divide-line text-[12px] tracking-[0.04em]">
-                <button type="button" onClick={() => setPicking(true)} className="px-2 py-2.5 hover:bg-white">
-                  Quick add
+                <button type="button" onClick={() => setPicking(true)} className="flex min-h-11 items-center justify-center gap-1 px-2 hover:bg-white">
+                  <PlusIcon size={14} /> <span className="sm:hidden">Add</span>
+                  <span className="hidden sm:inline">Quick add</span>
                 </button>
-                <button type="button" onClick={() => shop.openMuse(`Build a complete look around the ${p.name}.`)} className="px-2 py-2.5 hover:bg-white">
+                <button type="button" onClick={() => shop.openMuse(`Build a complete look around the ${p.name}.`)} className="min-h-11 px-2 hover:bg-white">
                   Style it
                 </button>
               </div>
@@ -102,10 +125,10 @@ export function ProductCard({ product: p, priority, dark }: { product: Product; 
           </div>
         )}
       </div>
-      <Link href={productHref(p)} className="mt-3 flex items-start justify-between gap-3">
+      <Link href={productHref(p)} className="mt-3 flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
         <div className="min-w-0">
-          <h3 className="truncate text-[14px] group-hover:underline group-hover:underline-offset-4">{p.name}</h3>
-          <p className={`mt-0.5 flex items-center gap-1.5 text-[12px] ${dark ? "text-paper/60" : "text-stone"}`}>
+          <h3 className="line-clamp-2 text-[14px] leading-snug group-hover:underline group-hover:underline-offset-4 sm:line-clamp-1">{p.name}</h3>
+          <p className={`mt-0.5 hidden items-center gap-1.5 text-[12px] sm:flex ${dark ? "text-paper/70" : "text-stone"}`}>
             <Swatch colour={p.colour} />
             <span className="truncate">{p.fabric ?? p.colour}</span>
           </p>

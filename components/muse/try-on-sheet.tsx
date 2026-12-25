@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getProduct } from "@/lib/catalogue";
 import type { LookView, Product } from "@/lib/types";
 import { LookBoard } from "./look-card";
+import { CloseIcon } from "@/components/ui/icons";
 
 interface Model {
   id: string;
@@ -60,7 +61,7 @@ export function TryOnSheet({ look, onClose }: { look: LookView; onClose: () => v
           {state.status === "done" && state.url ? (
             <>
               <Image src={state.url} alt={`AI preview of ${look.title} on demo model`} fill sizes="(max-width: 640px) 100vw, 520px" className="animate-fade object-cover" unoptimized={state.url.startsWith("data:")} />
-              <span className="absolute left-3 top-3 bg-paper/90 px-2.5 py-1 text-[11px] tracking-[0.1em] uppercase">AI preview · demo model</span>
+              <span className="absolute left-3 top-3 bg-paper/90 px-2.5 py-1 text-[12px] tracking-[0.1em] uppercase">AI preview · demo model</span>
             </>
           ) : state.status === "error" ? (
             <div className="flex h-full flex-col justify-end">
@@ -86,8 +87,8 @@ export function TryOnSheet({ look, onClose }: { look: LookView; onClose: () => v
                 {look.title}
               </h3>
             </div>
-            <button type="button" onClick={onClose} aria-label="Close" className="flex h-10 w-10 shrink-0 items-center justify-center border border-line text-xl hover:border-ink">
-              ×
+            <button type="button" onClick={onClose} aria-label="Close" className="flex h-10 w-10 shrink-0 items-center justify-center border border-edge transition hover:border-ink hover:bg-white">
+              <CloseIcon size={18} />
             </button>
           </div>
 
@@ -135,7 +136,7 @@ export function TryOnSheet({ look, onClose }: { look: LookView; onClose: () => v
             </p>
           </div>
 
-          <p className="mt-auto pt-6 text-[11px] leading-relaxed text-stone">
+          <p className="mt-auto pt-6 text-[12px] leading-relaxed text-stone">
             AI-generated preview on a fictional demo model. It approximates the look; it does not show exact fit, colour or drape.
             {state.cached ? " Loaded from earlier preview." : ""}
           </p>

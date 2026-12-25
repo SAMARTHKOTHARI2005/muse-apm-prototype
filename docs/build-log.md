@@ -56,3 +56,17 @@ Human decisions are marked **Decision (you)**. Fill in the _Your note_ lines in 
   - One store layout, so the header, bag, Muse and try-on work on every page.
 - **Kept honest:** the profile only nudges colours and filters by size; prices, stock and totals still come from the catalogue. A woman shopping is told plainly that the store is menswear.
 - _Your note:_
+
+## 25 Dec — UX pass against an interface checklist
+- **Ask (you):** make the platform much better.
+- **Audit (ui-ux-pro-max checklist, most severe first):** no visible keyboard focus; 25 places with text under 12px; accent colour 4.17:1 on linen and control borders 1.5:1 (both under the minimum); size buttons about 26px tall; text characters as icons; no mobile menu or search; filter chips clipped on phones; no sort, size filter, wishlist, free-delivery progress or sticky add-to-bag; a fixed prototype pill covering product names.
+- **Fixed:**
+  - Focus ring on every control, skip link, pointer cursor and no tap delay.
+  - Text at 12px or larger; darker accent and muted text; a stronger border colour for controls.
+  - 40–48px targets; one SVG icon set replacing the text characters.
+  - Header with menu (mobile), search (press "/") with live results and an "Ask Muse" fallback, profile, saved and bag counts.
+  - Wrapping filter chips; sort by price; "In my size only"; hearts on products and a /saved page.
+  - Product page: trust row, save button, sticky add-to-bag on phones, recently viewed.
+  - Bag: free-delivery progress. The prototype switcher moved into the top strip.
+- **Kept:** the visual identity. The design-system search suggested a dark-stone and gold palette with a luxury serif pairing, which is what the store already uses; its suggested "Liquid Glass" style targets Apple app chrome, so we skipped it.
+- _Your note:_

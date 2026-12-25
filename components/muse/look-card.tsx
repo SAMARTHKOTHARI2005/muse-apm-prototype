@@ -80,7 +80,7 @@ export function LookCard({
       <div className="relative">
         <LookBoard items={items} />
         {look.edit && (
-          <span className="absolute left-3 top-3 bg-ink px-2.5 py-1.5 text-[11px] tracking-[0.12em] text-paper uppercase">
+          <span className="absolute left-3 top-3 bg-ink px-2.5 py-1.5 text-[12px] tracking-[0.12em] text-paper uppercase">
             Urban Theory Edit · {look.edit.discountPct}% off as a set
           </span>
         )}
@@ -115,8 +115,8 @@ export function LookCard({
                             aria-checked={chosen[i] === v.sku}
                             disabled={v.stock === 0}
                             onClick={() => setSizes((s) => ({ ...s, [p.id]: v.sku }))}
-                            className={`min-w-9 border px-2 py-1 text-[12px] transition disabled:cursor-not-allowed disabled:text-line disabled:line-through ${
-                              chosen[i] === v.sku ? "border-ink bg-ink text-paper" : "border-line hover:border-ink"
+                            className={`min-h-10 min-w-10 border px-2.5 text-[13px] transition disabled:cursor-not-allowed disabled:text-stone/50 disabled:line-through ${
+                              chosen[i] === v.sku ? "border-ink bg-ink text-paper" : "border-edge hover:border-ink"
                             }`}
                           >
                             {v.size}
@@ -132,7 +132,7 @@ export function LookCard({
                         type="button"
                         onClick={() => setSwapping(swapping === i ? null : i)}
                         aria-expanded={swapping === i}
-                        className="mt-0.5 text-[12px] text-clay underline-offset-4 hover:underline"
+                        className="-mr-1 mt-0.5 px-1 py-1.5 text-[13px] text-clay underline-offset-4 hover:underline"
                       >
                         {swapping === i ? "Keep this" : "Swap"}
                       </button>

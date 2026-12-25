@@ -60,7 +60,7 @@ export function OpportunityCard({
         {/* Signal */}
         <div className="border-b border-[#eef0f4] p-6 lg:border-b-0 lg:border-r">
           <div className="flex items-center gap-2">
-            <span className="rounded-full bg-[#fff4e5] px-2.5 py-1 text-[11px] font-medium text-[#a15c00]">Lost looks</span>
+            <span className="rounded-full bg-[#fff4e5] px-2.5 py-1 text-[12px] font-medium text-[#a15c00]">Lost looks</span>
             <span className="text-[12px] text-[#6b7280] capitalize">
               {opp.occasion === "date" ? "Evening out" : opp.occasion}
               {opp.kurta ? " · kurta" : ""} · {opp.band}
@@ -75,7 +75,7 @@ export function OpportunityCard({
               ["Stated budgets", lakh(opp.stake)],
             ].map(([k, v]) => (
               <div key={k} className="rounded-lg bg-[#f6f7f9] px-3 py-2.5">
-                <dt className="text-[11px] text-[#6b7280]">{k}</dt>
+                <dt className="text-[12px] text-[#6b7280]">{k}</dt>
                 <dd className="mt-0.5 text-[18px] font-semibold tabular-nums text-[#0f172a]">{v}</dd>
               </div>
             ))}
@@ -83,7 +83,7 @@ export function OpportunityCard({
 
           <p className="mt-4 text-[14px] leading-relaxed text-[#374151]">{opp.words.insight}</p>
 
-          <p className="mt-5 text-[11px] font-medium tracking-wide text-[#6b7280] uppercase">What shoppers typed</p>
+          <p className="mt-5 text-[12px] font-medium tracking-wide text-[#6b7280] uppercase">What shoppers typed</p>
           <ul className="mt-2 space-y-1.5">
             {opp.samples.slice(0, lead ? 4 : 2).map((s) => (
               <li key={s} className="border-l-2 border-[#e3e6ec] pl-3 text-[13px] italic text-[#4b5563]">
@@ -91,14 +91,14 @@ export function OpportunityCard({
               </li>
             ))}
           </ul>
-          <p className="mt-4 text-[11px] text-[#9ca3af]">Found by replaying each brief through your current catalogue and the outfit engine.</p>
+          <p className="mt-4 text-[12px] text-[#9ca3af]">Found by replaying each brief through your current catalogue and the outfit engine.</p>
         </div>
 
         {/* Action */}
         <div className="bg-[#fbfbfc] p-6">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-medium tracking-wide text-[#6b7280] uppercase">Muse suggests</p>
-            <span className="flex items-center gap-1.5 text-[11px] text-[#6b7280]">
+            <p className="text-[12px] font-medium tracking-wide text-[#6b7280] uppercase">Muse suggests</p>
+            <span className="flex items-center gap-1.5 text-[12px] text-[#6b7280]">
               <span className={`h-1.5 w-1.5 rounded-full ${ai === "gemini" ? "bg-[#2563eb]" : "bg-[#cbd5e1]"}`} />
               {ai === "gemini" ? "Drafted by Gemini" : "Drafted by rules"} · numbers by code
             </span>
@@ -144,7 +144,7 @@ export function OpportunityCard({
                   aria-label="Set discount"
                   className="mt-2 w-full accent-[#2563eb]"
                 />
-                <p className="mt-1 text-[11px] text-[#9ca3af]">Your guardrail caps set discounts at {DISCOUNT_CAP}%.</p>
+                <p className="mt-1 text-[12px] text-[#9ca3af]">Your guardrail caps set discounts at {DISCOUNT_CAP}%.</p>
                 <div className="mt-3 flex items-end justify-between">
                   <div>
                     <p className="text-[12px] text-[#6b7280]">Set price</p>
@@ -180,11 +180,11 @@ export function OpportunityCard({
                     ].map(([k, v]) => (
                       <div key={k} className="rounded-md bg-white py-2">
                         <dd className="text-[18px] font-semibold tabular-nums">{v}</dd>
-                        <dt className="text-[11px] text-[#6b7280]">{k}</dt>
+                        <dt className="text-[12px] text-[#6b7280]">{k}</dt>
                       </div>
                     ))}
                   </dl>
-                  <p className="mt-2 text-[11px] text-[#4b5563]">
+                  <p className="mt-2 text-[12px] text-[#4b5563]">
                     Counted from this demo&apos;s storefront sessions. In production, Muse would rank the set by how it converts and how often it is
                     returned, and flag it to you if it underperforms.
                   </p>
@@ -222,11 +222,11 @@ export function OpportunityCard({
               <p className="mt-2 text-[13px] leading-relaxed text-[#4b5563]">{opp.words.rationale}</p>
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <div className="rounded-lg bg-white p-3 ring-1 ring-[#e3e6ec]">
-                  <p className="text-[11px] text-[#6b7280]">Cheapest complete look</p>
+                  <p className="text-[12px] text-[#6b7280]">Cheapest complete look</p>
                   <p className="text-[18px] font-semibold tabular-nums">{p.cheapest ? inr(p.cheapest) : "None"}</p>
                 </div>
                 <div className="rounded-lg bg-white p-3 ring-1 ring-[#e3e6ec]">
-                  <p className="text-[11px] text-[#6b7280]">Typical budget</p>
+                  <p className="text-[12px] text-[#6b7280]">Typical budget</p>
                   <p className="text-[18px] font-semibold tabular-nums">{inr(p.medianBudget)}</p>
                 </div>
               </div>

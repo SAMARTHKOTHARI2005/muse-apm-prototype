@@ -1,40 +1,37 @@
-import Link from "next/link";
 import { ShopDrawer } from "@/components/shop/shop-drawer";
 import { ShopProvider } from "@/components/shop/shop-provider";
 import { ShopToast, TryOnHost } from "@/components/shop/shop-overlays";
-import { FloatingMuse, HeaderActions, NavLinks, PrototypeBar } from "@/components/storefront/storefront-parts";
+import { SiteHeader } from "@/components/storefront/site-header";
+import Link from "next/link";
+import { FloatingMuse } from "@/components/storefront/storefront-parts";
 
 export default function StoreLayout({ children }: LayoutProps<"/">) {
   return (
     <ShopProvider>
-      <div className="bg-ink px-4 py-2.5 text-center text-[11px] tracking-[0.16em] text-paper uppercase">Free delivery on orders above ₹2,999 · Easy 15-day returns</div>
-
-      <header className="sticky top-0 z-40 border-b border-line bg-paper/92 backdrop-blur-md">
-        <div className="mx-auto grid h-[72px] max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-4 sm:px-8">
-          <nav aria-label="Main" className="hidden gap-7 text-[12px] lg:flex">
-            <NavLinks />
-          </nav>
-          <Link href="/for-you" className="text-[12px] tracking-[0.12em] uppercase lg:hidden">
-            For you
+      <a href="#main" className="skip-link">
+        Skip to content
+      </a>
+      <div className="on-dark bg-ink text-paper">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-center gap-4 px-4 py-2 text-[12px] sm:justify-between sm:px-8">
+          <span className="hidden text-paper/70 sm:inline">Razorpay Muse prototype · demo store</span>
+          <span className="tracking-[0.14em] uppercase">Free delivery over ₹2,999 · 15-day returns</span>
+          <Link href="/studio" className="hidden items-center gap-1.5 underline-offset-4 hover:underline sm:flex">
+            Merchant view: Muse Studio →
           </Link>
-          <Link href="/" className="col-start-2 text-center" aria-label="Urban Theory home">
-            <span className="block text-[19px] font-medium tracking-[0.28em] sm:text-[22px]">URBAN THEORY</span>
-            <span className="block text-[9px] tracking-[0.42em] text-stone">DRESS WITH INTENT</span>
-          </Link>
-          <div className="col-start-3 flex justify-end">
-            <HeaderActions />
-          </div>
         </div>
-      </header>
+      </div>
 
-      {children}
+      <SiteHeader />
+
+      <div id="main" tabIndex={-1} className="outline-none">
+        {children}
+      </div>
 
       <footer className="px-6 py-10 text-center text-[12px] leading-relaxed text-stone">
         Urban Theory is a fictional brand created to demonstrate Razorpay Muse. Products, prices and stock are demo data.
       </footer>
 
       <FloatingMuse />
-      <PrototypeBar />
       <ShopToast />
       <ShopDrawer />
       <TryOnHost />

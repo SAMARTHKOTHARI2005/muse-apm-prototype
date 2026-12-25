@@ -5,6 +5,7 @@ import { MuseChat } from "@/components/muse/muse-chat";
 import { BagView } from "./bag-view";
 import { CheckoutView } from "./checkout-view";
 import { useShop } from "./shop-provider";
+import { CloseIcon } from "@/components/ui/icons";
 
 export function ShopDrawer() {
   const shop = useShop();
@@ -65,8 +66,8 @@ export function ShopDrawer() {
             </p>
             <p className="mt-1 text-[12px] text-stone">Urban Theory&apos;s personal stylist</p>
           </div>
-          <button type="button" onClick={shop.close} aria-label="Close" className="flex h-10 w-10 items-center justify-center border border-line text-xl transition hover:border-ink">
-            ×
+          <button type="button" onClick={shop.close} aria-label="Close" className="flex h-10 w-10 items-center justify-center border border-edge transition hover:border-ink hover:bg-white">
+            <CloseIcon size={18} />
           </button>
         </header>
         <nav role="tablist" className="mt-4 flex gap-6 border-b border-line px-5 sm:px-7">

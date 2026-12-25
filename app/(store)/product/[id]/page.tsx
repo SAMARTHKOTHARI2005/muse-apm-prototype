@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CompleteTheLook, ProductBuyBox } from "@/components/product/product-detail";
+import { CompleteTheLook, ProductBuyBox, RecentlyViewed } from "@/components/product/product-detail";
 import { ProductCard } from "@/components/product/product-card";
 import { ProductImage } from "@/components/product/product-image";
 import { getProduct, products } from "@/lib/catalogue";
@@ -59,6 +59,8 @@ export default async function ProductPage({ params }: PageProps<"/product/[id]">
           </div>
         </section>
       )}
+
+      <RecentlyViewed id={p.id} />
     </main>
   );
 }

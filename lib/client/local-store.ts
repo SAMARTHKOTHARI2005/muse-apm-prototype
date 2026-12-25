@@ -64,6 +64,8 @@ export const KEYS = {
   profile: "ut.profile.v1",
   saved: "ut.saved.v1",
   skipped: "ut.skipped.v1",
+  wishlist: "ut.wishlist.v1",
+  recent: "ut.recent.v1",
 } as const;
 
 export interface MuseEvent {

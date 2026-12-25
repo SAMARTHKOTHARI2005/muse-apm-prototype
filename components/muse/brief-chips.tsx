@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { inr } from "@/lib/explain";
 import type { Brief, Occasion, Slot } from "@/lib/types";
+import { CloseIcon } from "@/components/ui/icons";
 
 const OCCASION_LABEL: Record<Occasion, string> = {
   engagement: "Engagement",
@@ -109,9 +110,9 @@ export function BriefChips({ brief, disabled, onChange }: { brief: Brief; disabl
               disabled={disabled}
               onClick={() => onChange(chip.remove!(), `Removed “${chip.label}”`)}
               aria-label={`Remove ${chip.label}`}
-              className="flex h-5 w-5 items-center justify-center rounded-full text-stone transition hover:bg-sand hover:text-ink disabled:opacity-50"
+              className="-my-2 -mr-2 flex h-8 w-8 items-center justify-center rounded-full text-stone transition hover:bg-sand hover:text-ink disabled:opacity-50"
             >
-              ×
+              <CloseIcon size={14} />
             </button>
           ) : (
             <span className="w-1" />

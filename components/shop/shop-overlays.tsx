@@ -20,7 +20,7 @@ export function ShopToast() {
 
   if (!toast || shown !== toast.id || view !== "closed") return null;
   return (
-    <div role="status" className="animate-rise fixed inset-x-4 bottom-24 z-[90] mx-auto flex max-w-md items-center justify-between gap-4 bg-ink px-5 py-3.5 text-[14px] text-paper shadow-2xl sm:bottom-8">
+    <div role="status" aria-live="polite" className="on-dark animate-rise fixed inset-x-4 bottom-24 z-[90] mx-auto flex max-w-md items-center justify-between gap-4 bg-ink px-5 py-3.5 text-[14px] text-paper shadow-2xl sm:bottom-8">
       <span>{toast.text}</span>
       <button type="button" onClick={openBag} className="shrink-0 text-[12px] tracking-[0.1em] uppercase underline underline-offset-4">
         View bag

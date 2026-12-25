@@ -45,7 +45,7 @@ function Choice({ on, onClick, children, className = "" }: { on: boolean; onClic
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`border px-4 py-3 text-[14px] transition ${className.includes("text-center") ? "" : "text-left"} ${on ? "border-ink bg-ink text-paper" : "border-line bg-white/60 hover:border-ink"} ${className}`}
+      className={`border px-4 py-3 text-[14px] transition ${className.includes("text-center") ? "" : "text-left"} ${on ? "border-ink bg-ink text-paper" : "border-edge bg-white/60 hover:border-ink"} ${className}`}
     >
       {children}
     </button>
@@ -106,7 +106,7 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
               value={p.name}
               onChange={(e) => set({ name: e.target.value.slice(0, 40) })}
               placeholder={them ? "e.g. Rohan" : "e.g. Aditya"}
-              className="w-full border border-line bg-white px-4 py-3 text-[15px] outline-none focus:border-ink"
+              className="w-full border border-edge bg-white px-4 py-3 text-[16px] outline-none focus:border-ink"
             />
             <Label>Gender</Label>
             <div className="grid grid-cols-3 gap-2">
@@ -176,7 +176,7 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
                   type="button"
                   aria-pressed={p.skinTone === t.id}
                   onClick={() => set({ skinTone: p.skinTone === t.id ? null : t.id })}
-                  className={`flex flex-col items-center gap-2 border px-2 py-3 text-[13px] transition ${p.skinTone === t.id ? "border-ink bg-white" : "border-line bg-white/60 hover:border-ink"}`}
+                  className={`flex flex-col items-center gap-2 border px-2 py-3 text-[13px] transition ${p.skinTone === t.id ? "border-ink bg-white" : "border-edge bg-white/60 hover:border-ink"}`}
                 >
                   <span className={`h-9 w-9 rounded-full ring-2 ${p.skinTone === t.id ? "ring-ink" : "ring-transparent"}`} style={{ background: t.swatch }} />
                   {t.label}
@@ -213,7 +213,7 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
                     type="button"
                     aria-pressed={on}
                     onClick={() => set({ styles: on ? p.styles.filter((x) => x !== s.id) : [...p.styles, s.id] })}
-                    className={`overflow-hidden border text-left transition ${on ? "border-ink ring-1 ring-ink" : "border-line hover:border-ink"}`}
+                    className={`overflow-hidden border text-left transition ${on ? "border-ink ring-1 ring-ink" : "border-edge hover:border-ink"}`}
                   >
                     <div className="relative aspect-[4/3] bg-studio">{pic && <ProductImage product={pic} sizes="160px" />}</div>
                     <div className={`px-3 py-2 ${on ? "bg-ink text-paper" : "bg-white"}`}>
@@ -234,7 +234,7 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
                     type="button"
                     aria-pressed={on}
                     onClick={() => set({ avoidColours: on ? p.avoidColours.filter((x) => x !== c) : [...p.avoidColours, c] })}
-                    className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] capitalize transition ${on ? "border-alert text-alert line-through" : "border-line hover:border-ink"}`}
+                    className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] capitalize transition ${on ? "border-alert text-alert line-through" : "border-edge hover:border-ink"}`}
                   >
                     <Swatch colour={c} /> {c}
                   </button>

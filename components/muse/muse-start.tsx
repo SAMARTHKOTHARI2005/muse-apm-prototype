@@ -67,7 +67,7 @@ export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
               type="button"
               aria-pressed={on}
               onClick={() => setOccasion(o.id)}
-              className={`overflow-hidden border text-left transition ${on ? "border-ink ring-1 ring-ink" : "border-line hover:border-ink"}`}
+              className={`overflow-hidden border text-left transition ${on ? "border-ink ring-1 ring-ink" : "border-edge hover:border-ink"}`}
             >
               <div className="relative aspect-[4/3] bg-studio">{pic && <ProductImage product={pic} sizes="170px" />}</div>
               <p className={`px-3 py-2.5 text-[13px] ${on ? "bg-ink text-paper" : "bg-white"}`}>{o.label}</p>
@@ -84,7 +84,7 @@ export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
             type="button"
             aria-pressed={wear === i}
             onClick={() => setWear(i)}
-            className={`rounded-full border px-4 py-2 text-[13px] transition ${wear === i ? "border-ink bg-ink text-paper" : "border-line bg-white/60 hover:border-ink"}`}
+            className={`rounded-full border px-4 py-2 text-[13px] transition ${wear === i ? "border-ink bg-ink text-paper" : "border-edge bg-white/60 hover:border-ink"}`}
           >
             {w.label}
           </button>
@@ -99,7 +99,7 @@ export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
             type="button"
             aria-pressed={budget === b}
             onClick={() => setBudget(b)}
-            className={`rounded-full border px-4 py-2 text-[13px] tabular-nums transition ${budget === b ? "border-ink bg-ink text-paper" : "border-line bg-white/60 hover:border-ink"}`}
+            className={`rounded-full border px-4 py-2 text-[13px] tabular-nums transition ${budget === b ? "border-ink bg-ink text-paper" : "border-edge bg-white/60 hover:border-ink"}`}
           >
             Under {inr(b)}
           </button>
@@ -108,7 +108,7 @@ export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
           type="button"
           aria-pressed={budget === null}
           onClick={() => setBudget(null)}
-          className={`rounded-full border px-4 py-2 text-[13px] transition ${budget === null ? "border-ink bg-ink text-paper" : "border-line bg-white/60 hover:border-ink"}`}
+          className={`rounded-full border px-4 py-2 text-[13px] transition ${budget === null ? "border-ink bg-ink text-paper" : "border-edge bg-white/60 hover:border-ink"}`}
         >
           No limit
         </button>
@@ -121,7 +121,7 @@ export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
         value={extra}
         onChange={(e) => setExtra(e.target.value.slice(0, 160))}
         placeholder="e.g. I like ivory and sage, nothing too shiny"
-        className="w-full border border-line bg-white px-4 py-3 text-[15px] outline-none focus:border-ink"
+        className="w-full border border-edge bg-white px-4 py-3 text-[16px] outline-none focus:border-ink"
       />
 
       <button

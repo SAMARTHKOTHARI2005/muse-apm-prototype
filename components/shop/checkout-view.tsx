@@ -87,7 +87,7 @@ export function CheckoutView() {
         <button type="button" onClick={shop.openBag} className="mt-3 w-full text-[13px] text-stone hover:text-ink">
           Back to bag
         </button>
-        <p className="mt-3 text-center text-[11px] text-stone">Prototype: no real payment is taken.</p>
+        <p className="mt-3 text-center text-[12px] text-stone">Prototype: no real payment is taken.</p>
       </div>
     </div>
   );

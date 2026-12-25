@@ -8,6 +8,7 @@ import { inr } from "@/lib/explain";
 import { buildFeed, FEED_OCCASIONS, feedBrief, type FeedItem } from "@/lib/feed";
 import { profileLine } from "@/lib/profile";
 import type { LookView, Occasion } from "@/lib/types";
+import { CloseIcon, HeartIcon } from "@/components/ui/icons";
 
 interface Saved {
   key: string;
@@ -116,7 +117,7 @@ export function ForYouFeed() {
               </button>
             ))}
             <button type="button" onClick={() => setOnly("saved")} className={chip(only === "saved")}>
-              ♥ Saved ({saved.length})
+              <span className="inline-flex items-center gap-1.5"><HeartIcon size={14} filled /> Saved ({saved.length})</span>
             </button>
           </div>
           {only !== "saved" && (
@@ -140,7 +141,7 @@ export function ForYouFeed() {
           <div className="py-20 text-center">
             <p className="font-display text-[32px]">{only === "saved" ? "Nothing saved yet." : "That's everything for now."}</p>
             <p className="mt-2 text-[14px] text-graphite">
-              {only === "saved" ? "Tap ♡ on any look to keep it here." : "Try a higher budget, or ask Muse for something specific."}
+              {only === "saved" ? "Tap the heart on any look to keep it here." : "Try a higher budget, or ask Muse for something specific."}
             </p>
             {skipped.length > 0 && only !== "saved" && (
               <button type="button" onClick={() => { setSkipped([]); setHidden([]); }} className="mt-5 text-[13px] text-clay underline underline-offset-4">
@@ -160,7 +161,7 @@ export function ForYouFeed() {
                       <p className="eyebrow text-clay">{item.heading}</p>
                       <div className="mt-1.5 flex flex-wrap gap-1">
                         {item.tags.map((t) => (
-                          <span key={t} className="bg-paper px-2 py-0.5 text-[11px] text-graphite">
+                          <span key={t} className="bg-paper px-2 py-0.5 text-[12px] text-graphite">
                             {t}
                           </span>
                         ))}
@@ -168,8 +169,8 @@ export function ForYouFeed() {
                     </div>
                     <div className="flex shrink-0 gap-1.5">
                       {only !== "saved" && (
-                        <button type="button" onClick={() => skip(item)} aria-label="Not for me" title="Not for me" className="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-paper text-[16px] transition hover:border-ink">
-                          ✕
+                        <button type="button" onClick={() => skip(item)} aria-label="Not for me" title="Not for me" className="flex h-11 w-11 items-center justify-center rounded-full border border-edge bg-paper transition hover:border-ink hover:bg-white">
+                          <CloseIcon size={18} />
                         </button>
                       )}
                       <button
@@ -177,9 +178,9 @@ export function ForYouFeed() {
                         onClick={() => toggleSave(item, look)}
                         aria-pressed={on}
                         aria-label={on ? "Remove from saved" : "Save look"}
-                        className={`flex h-10 w-10 items-center justify-center rounded-full border text-[17px] transition ${on ? "border-alert bg-alert text-paper" : "border-line bg-paper hover:border-ink"}`}
+                        className={`flex h-11 w-11 items-center justify-center rounded-full border transition active:scale-95 ${on ? "border-alert bg-alert text-paper" : "border-edge bg-paper hover:border-ink hover:bg-white"}`}
                       >
-                        {on ? "♥" : "♡"}
+                        <HeartIcon size={19} filled={on} />
                       </button>
                     </div>
                   </div>

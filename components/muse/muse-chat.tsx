@@ -9,6 +9,7 @@ import { LookCard } from "./look-card";
 import { MuseStart } from "./muse-start";
 import { ProfileSetup } from "./profile-setup";
 import { profileLine } from "@/lib/profile";
+import { ArrowUpIcon } from "@/components/ui/icons";
 
 type Reply = StyleReply & { ai: AiMeta };
 type Turn = { id: number; role: "user"; text: string; quiet?: boolean } | { id: number; role: "muse"; reply: Reply; looks: LookView[] };
@@ -225,9 +226,9 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
             type="submit"
             disabled={busy || !input.trim()}
             aria-label="Send"
-            className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition hover:bg-graphite disabled:opacity-30"
+            className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition hover:bg-graphite disabled:opacity-30"
           >
-            ↑
+            <ArrowUpIcon size={18} />
           </button>
         </div>
       </form>
@@ -297,7 +298,7 @@ function MuseTurn({
 function AiNote({ ai, looks }: { ai: AiMeta; looks: number }) {
   const live = ai.provider === "gemini" || ai.notes === "gemini";
   return (
-    <p className="flex items-center gap-1.5 text-[11px] text-stone">
+    <p className="flex items-center gap-1.5 text-[12px] text-stone">
       <span className={`h-1.5 w-1.5 rounded-full ${live ? "bg-moss" : "bg-line"}`} aria-hidden />
       {live
         ? `Brief read by Gemini${ai.notes === "gemini" ? " · words by Gemini" : ""}`

@@ -1,16 +1,17 @@
 "use client";
 // The product page's buying column and "complete the look". Prices, stock and sizes all come from the catalogue.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { LookCard } from "@/components/muse/look-card";
 import { useShop } from "@/components/shop/shop-provider";
 import { getProduct, products } from "@/lib/catalogue";
-import { logEvent } from "@/lib/client/local-store";
+import { KEYS, logEvent, readLocal, useLocal, writeLocal } from "@/lib/client/local-store";
 import { explainLook, inr } from "@/lib/explain";
 import { OCCASIONS } from "@/lib/occasions";
 import { buildOutfits } from "@/lib/outfits";
 import { applyProfile, recommendSizes, SIZE_GUIDE, sizeFor } from "@/lib/profile";
 import type { Brief, LookView, Occasion, Product } from "@/lib/types";
-import { stockLeft, Swatch, useAddToBag } from "./product-card";
+import { ProductCard, stockLeft, Swatch, useAddToBag, WishButton } from "./product-card";
+import { CheckIcon, PlusIcon, RulerIcon, SparkleIcon, TruckIcon } from "@/components/ui/icons";
 
 const GOOD_FOR: Record<Occasion, string> = { engagement: "engagements and weddings", festive: "festive days", office: "the office", date: "dinners and dates", casual: "weekends" };
 
@@ -19,9 +20,7 @@ function Fold({ title, children, open = false }: { title: string; children: Reac
     <details open={open} className="group border-b border-line py-4">
       <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] tracking-[0.1em] uppercase">
         {title}
-        <span aria-hidden className="text-[18px] transition group-open:rotate-45">
-          +
-        </span>
+        <PlusIcon size={18} className="transition-transform duration-200 group-open:rotate-45" />
       </summary>
       <div className="mt-3 text-[14px] leading-relaxed text-graphite">{children}</div>
     </details>
@@ -67,6 +66,29 @@ export function ProductBuyBox({ id }: { id: string }) {
   const sku = picked ?? mineInStock;
   const variant = p.variants.find((v) => v.sku === sku);
   const soldOut = stockLeft(p) === 0;
+  const ctaRef = useRef<HTMLDivElement>(null);
+  const sizesRef = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+
+  useEffect(() => {
+    const el = ctaRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting && e.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  // Remember what they looked at, for "Recently viewed".
+  useEffect(() => {
+    const seen = readLocal<string[]>(KEYS.recent, []);
+    writeLocal(KEYS.recent, [p.id, ...seen.filter((x) => x !== p.id)].slice(0, 12));
+  }, [p.id]);
+
+  const addNow = () => {
+    if (sku) return void add(p, sku);
+    setNudge(true);
+    sizesRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
 
   return (
     <div>
@@ -81,7 +103,7 @@ export function ProductBuyBox({ id }: { id: string }) {
         {p.fabric && <span className="text-stone normal-case">· {p.fabric}</span>}
       </p>
 
-      <div className="mt-7">
+      <div ref={sizesRef} className="mt-7 scroll-mt-28">
         <div className="mb-2 flex items-baseline justify-between">
           <p className="text-[13px] tracking-[0.1em] uppercase">{p.slot === "footwear" ? "UK size" : p.slot === "bottom" ? "Waist" : "Size"}</p>
           {mine ? (
@@ -107,8 +129,8 @@ export function ProductBuyBox({ id }: { id: string }) {
                 setPicked(v.sku);
                 setNudge(false);
               }}
-              className={`relative border py-3 text-[14px] transition disabled:cursor-not-allowed disabled:text-line disabled:line-through ${
-                sku === v.sku ? "border-ink bg-ink text-paper" : "border-line hover:border-ink"
+              className={`relative border py-3 text-[14px] transition disabled:cursor-not-allowed disabled:text-stone/50 disabled:line-through ${
+                sku === v.sku ? "border-ink bg-ink text-paper" : "border-edge hover:border-ink"
               }`}
             >
               {v.size}
@@ -116,28 +138,64 @@ export function ProductBuyBox({ id }: { id: string }) {
             </button>
           ))}
         </div>
-        <p className={`mt-2 min-h-[20px] text-[12px] ${nudge ? "text-alert" : "text-stone"}`}>
+        <p role={nudge ? "alert" : undefined} className={`mt-2 min-h-[20px] text-[13px] ${nudge ? "text-alert" : "text-stone"}`}>
           {nudge ? "Pick a size first." : variant && variant.stock <= 5 ? `Only ${variant.stock} left in ${variant.size}.` : variant ? "In stock, ships in 2 days." : ""}
         </p>
       </div>
 
-      <div className="mt-3 grid gap-2">
-        <button
-          type="button"
-          disabled={soldOut}
-          onClick={() => (sku ? add(p, sku) : setNudge(true))}
-          className="bg-ink py-4 text-[13px] tracking-[0.12em] text-paper uppercase transition hover:bg-graphite disabled:opacity-40"
-        >
-          {soldOut ? "Sold out" : variant ? `Add to bag · Size ${variant.size}` : "Add to bag"}
-        </button>
+      <div ref={ctaRef} className="mt-3 grid gap-2">
+        <div className="flex gap-2">
+          <button
+            type="button"
+            disabled={soldOut}
+            onClick={addNow}
+            className="min-h-12 flex-1 bg-ink py-4 text-[13px] tracking-[0.12em] text-paper uppercase transition hover:bg-graphite active:scale-[0.99] disabled:opacity-40"
+          >
+            {soldOut ? "Sold out" : variant ? `Add to bag · Size ${variant.size}` : "Add to bag"}
+          </button>
+          <WishButton product={p} large className="h-auto min-h-12 w-14 rounded-none" />
+        </div>
         <button
           type="button"
           onClick={() => shop.openMuse(`Build a complete look around the ${p.name}.`)}
-          className="border border-ink py-4 text-[13px] tracking-[0.12em] uppercase transition hover:bg-ink hover:text-paper"
+          className="flex min-h-12 items-center justify-center gap-2 border border-ink py-4 text-[13px] tracking-[0.12em] uppercase transition hover:bg-ink hover:text-paper"
         >
-          Style it with Muse
+          <SparkleIcon size={16} /> Style it with Muse
         </button>
       </div>
+
+      <ul className="mt-5 grid gap-2.5 text-[14px] text-graphite sm:grid-cols-3 sm:gap-3">
+        <li className="flex items-center gap-2">
+          <TruckIcon size={18} className="shrink-0 text-stone" /> Free delivery over ₹2,999
+        </li>
+        <li className="flex items-center gap-2">
+          <RulerIcon size={18} className="shrink-0 text-stone" /> Free size exchange
+        </li>
+        <li className="flex items-center gap-2">
+          <CheckIcon size={18} className="shrink-0 text-stone" /> Pay with Razorpay
+        </li>
+      </ul>
+
+      {/* Phones: once the main button scrolls away, keep buying one tap away. */}
+      {!soldOut && (
+        <div
+          aria-hidden={!stuck}
+          inert={!stuck}
+          className={`fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-line bg-paper/95 px-4 py-3 backdrop-blur transition-transform duration-300 lg:hidden ${stuck ? "translate-y-0" : "translate-y-full"}`}
+          style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}
+        >
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[14px]">{p.name}</p>
+            <p className="text-[13px] tabular-nums text-stone">
+              {inr(p.price)}
+              {variant ? ` · Size ${variant.size}` : ""}
+            </p>
+          </div>
+          <button type="button" onClick={addNow} className="min-h-12 shrink-0 bg-ink px-5 text-[13px] tracking-[0.1em] text-paper uppercase">
+            {variant ? "Add to bag" : "Pick a size"}
+          </button>
+        </div>
+      )}
 
       <div className="mt-8 border-t border-line">
         <Fold title="Details" open>
@@ -235,6 +293,29 @@ export function CompleteTheLook({ id }: { id: string }) {
             shop.openTryOn(l);
           }}
         />
+      </div>
+    </section>
+  );
+}
+
+const NO_RECENT: string[] = [];
+
+/** The last few products they opened, newest first, not counting this one. */
+export function RecentlyViewed({ id }: { id: string }) {
+  const [recent] = useLocal<string[]>(KEYS.recent, NO_RECENT);
+  const items = recent
+    .filter((x) => x !== id)
+    .map((x) => getProduct(x))
+    .filter((p): p is Product => !!p)
+    .slice(0, 4);
+  if (items.length < 2) return null;
+  return (
+    <section className="mx-auto max-w-[1440px] px-4 pb-20 sm:px-8">
+      <h2 className="mb-8 font-display text-[36px] leading-none sm:text-[44px]">Recently viewed</h2>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5 lg:grid-cols-4">
+        {items.map((r) => (
+          <ProductCard key={r.id} product={r} />
+        ))}
       </div>
     </section>
   );

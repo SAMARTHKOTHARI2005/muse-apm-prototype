@@ -51,13 +51,13 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="bg-[#23211d] px-6 py-20 text-paper sm:py-24">
+        <section className="on-dark bg-[#23211d] px-6 py-20 text-paper sm:py-24">
           <div className="mx-auto max-w-[1392px]">
             <FestiveEdit />
           </div>
         </section>
 
-        <section className="bg-ink px-6 py-20 text-paper sm:py-28">
+        <section className="on-dark bg-ink px-6 py-20 text-paper sm:py-28">
           <div className="mx-auto grid max-w-[1200px] gap-12 lg:grid-cols-[1fr_1.2fr] lg:items-center">
             <div>
               <p className="eyebrow text-[#c8b79c]">Introducing Muse</p>

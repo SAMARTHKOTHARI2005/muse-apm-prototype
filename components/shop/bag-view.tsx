@@ -36,16 +36,16 @@ export function BagView() {
               </p>
               <div className="mt-auto flex items-center gap-3">
                 <div className="flex items-center border border-line">
-                  <button type="button" aria-label="One fewer" onClick={() => shop.setQty(r.sku, r.qty - 1)} className="h-8 w-8 hover:bg-sand">
+                  <button type="button" aria-label={`One fewer ${r.product.name}`} onClick={() => shop.setQty(r.sku, r.qty - 1)} className="h-10 w-10 hover:bg-sand">
                     −
                   </button>
                   <span className="w-6 text-center text-[13px] tabular-nums">{r.qty}</span>
                   <button
                     type="button"
-                    aria-label="One more"
+                    aria-label={`One more ${r.product.name}`}
                     disabled={r.qty >= r.variant.stock}
                     onClick={() => shop.setQty(r.sku, r.qty + 1)}
-                    className="h-8 w-8 hover:bg-sand disabled:opacity-30"
+                    className="h-10 w-10 hover:bg-sand disabled:opacity-30"
                   >
                     +
                   </button>
@@ -60,6 +60,7 @@ export function BagView() {
         ))}
       </ul>
       <div className="space-y-2 border-t border-line bg-paper px-5 py-5 sm:px-7">
+        <FreeDelivery total={payable} />
         {errors.map((e) => (
           <p key={e} className="text-[13px] text-alert">
             {e}
@@ -87,6 +88,28 @@ export function BagView() {
         >
           Checkout · {inr(payable)}
         </button>
+      </div>
+    </div>
+  );
+}
+
+const FREE_DELIVERY = 2999;
+
+function FreeDelivery({ total }: { total: number }) {
+  const left = FREE_DELIVERY - total;
+  return (
+    <div className="pb-2">
+      <p className="text-[13px] text-graphite">
+        {left > 0 ? (
+          <>
+            Add <span className="tabular-nums text-ink">{inr(left)}</span> more for free delivery.
+          </>
+        ) : (
+          "Free delivery unlocked."
+        )}
+      </p>
+      <div className="mt-2 h-1 bg-sand" role="progressbar" aria-label="Towards free delivery" aria-valuemin={0} aria-valuemax={FREE_DELIVERY} aria-valuenow={Math.min(total, FREE_DELIVERY)}>
+        <div className="h-full bg-moss transition-[width] duration-500" style={{ width: `${Math.min(100, (total / FREE_DELIVERY) * 100)}%` }} />
       </div>
     </div>
   );
