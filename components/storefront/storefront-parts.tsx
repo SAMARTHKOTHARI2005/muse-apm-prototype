@@ -77,7 +77,7 @@ export function useGoToCollection() {
   return (label: string) => {
     if (pathname === "/") return showCollection(label);
     window.sessionStorage.setItem(FILTER_KEY, label);
-    router.push("/");
+    router.push("/", { scroll: false }); // the collection scrolls itself into view on arrival
   };
 }
 
@@ -116,8 +116,9 @@ export function CollectionGrid() {
     // Arriving from another page's header link.
     const saved = window.sessionStorage.getItem(FILTER_KEY);
     if (saved) {
-      window.sessionStorage.removeItem(FILTER_KEY);
       const t = window.setTimeout(() => {
+        // Cleared only once used: this effect can be torn down and run again before the timer fires.
+        window.sessionStorage.removeItem(FILTER_KEY);
         onFilter(new CustomEvent(FILTER_EVENT, { detail: saved }));
         document.getElementById("collection")?.scrollIntoView({ block: "start" });
       }, 0);

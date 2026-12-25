@@ -75,4 +75,5 @@ Human decisions are marked **Decision (you)**. Fill in the _Your note_ lines in 
 - **Feedback (you):** the new left panel was causing problems (screen recording; macOS blocked opening the file, so the faults were reproduced in the browser).
 - **Found:** choosing a category often closed the panel but never scrolled to the products (2 of 4 tries); opening the bag, Muse or the profile left the panel hanging while both panels crossed over; widening the window with the panel open froze scrolling.
 - **Fixed:** the panel is removed the moment it closes, and only then does the page scroll or the next panel open. One shared helper (`lib/client/use-dialog.ts`) now runs the menu, search and drawer. The drawer's full-page blur is gone because it made the animation stutter.
+- **Also fixed while re-testing:** choosing a category from a product page now keeps the filter and scrolls to it, and product pages open at the top.
 - _Your note:_

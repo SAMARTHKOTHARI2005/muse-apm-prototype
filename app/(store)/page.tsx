@@ -43,7 +43,7 @@ export default function Home() {
 
         <ForYouBand />
 
-        <section id="collection" className="bg-linen px-4 py-16 sm:px-8 sm:py-24">
+        <section id="collection" className="scroll-mt-10 bg-linen px-4 py-16 sm:px-8 sm:py-24">
           <div className="mx-auto max-w-[1392px]">
             <p className="eyebrow text-stone">The collection</p>
             <h2 className="mb-8 mt-3 font-display text-[40px] leading-none sm:text-[52px]">Considered pieces, built to mix.</h2>
