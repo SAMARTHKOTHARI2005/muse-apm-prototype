@@ -73,6 +73,14 @@ export function readGarments(text: string) {
 /** "Slim Formal Trousers" -> "trousers". Taken from the product name, never made up. */
 export function noun(p: Product): string {
   const name = p.name.toLowerCase();
+  if (/monk straps$/.test(name)) return "monk straps";
   if (/ with /.test(name)) return name.split(" with ")[0].split(" ").at(-1)!;
   return name.split(" ").at(-1)!;
+}
+
+/** 2 = Indian dress (kurta, bandhgala, juttis), 1 = leans that way (band collar, ikat, drawstring), 0 = Western. Read from the product itself. */
+export function tradition(p: Product): 0 | 1 | 2 {
+  if (/kurta|bandhgala|sherwani|jutti|mojari|kolhapuri|pyjama|nehru/i.test(p.name)) return 2;
+  if (/band-collar|ikat|drawstring|buti|block[- ]print|woven leather sandals/i.test(p.name)) return 1;
+  return 0;
 }

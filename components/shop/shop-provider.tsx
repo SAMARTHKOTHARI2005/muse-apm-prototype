@@ -17,13 +17,14 @@ type View = "closed" | "muse" | "bag" | "checkout";
 
 interface Shop {
   view: View;
-  openMuse: (prompt?: string) => void;
+  /** `anchor` is a product ID the look must be built around. */
+  openMuse: (prompt?: string, anchor?: string) => void;
   openBag: () => void;
   openCheckout: () => void;
   close: () => void;
   /** A message to send as soon as Muse opens, e.g. from "Style this" on a product card. */
-  pendingPrompt: string | null;
-  takePendingPrompt: () => string | null;
+  pendingPrompt: { text: string; anchor?: string } | null;
+  takePendingPrompt: () => { text: string; anchor?: string } | null;
   lines: CartLine[];
   add: (skus: string[]) => string[];
   setQty: (sku: string, qty: number) => void;
@@ -52,7 +53,7 @@ const ShopContext = createContext<Shop | null>(null);
 
 export function ShopProvider({ children }: { children: ReactNode }) {
   const [view, setView] = useState<View>("closed");
-  const [pendingPrompt, setPending] = useState<string | null>(null);
+  const [pendingPrompt, setPending] = useState<{ text: string; anchor?: string } | null>(null);
   const [lines, setLines] = useLocal<CartLine[]>(KEYS.bag, NO_LINES);
   const [allEdits] = useLocal<Edit[]>(KEYS.edits, NO_EDITS);
   const edits = useMemo(() => allEdits.filter((e) => e.active), [allEdits]);
@@ -74,8 +75,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     [lines, setLines],
   );
 
-  const openMuse = useCallback((prompt?: string) => {
-    if (prompt) setPending(prompt);
+  const openMuse = useCallback((prompt?: string, anchor?: string) => {
+    if (prompt) setPending({ text: prompt, anchor });
     setView("muse");
   }, []);
   const openBag = useCallback(() => setView("bag"), []);

@@ -1,7 +1,9 @@
 "use client";
 // The Muse conversation: a brief in the shopper's words, looks back, refine by talking or tapping.
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useShop } from "@/components/shop/shop-provider";
+import { getProduct } from "@/lib/catalogue";
 import { logEvent } from "@/lib/client/local-store";
 import type { AiMeta, Brief, LookView, StyleReply } from "@/lib/types";
 import { BriefChips } from "./brief-chips";
@@ -28,7 +30,15 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
   const [toast, setToast] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  /** The look they last touched: "change the trousers" means the trousers in this one. */
+  const [focus, setFocus] = useState(0);
+  const pathname = usePathname();
+  const viewing = pathname.startsWith("/product/") ? pathname.split("/")[2].toUpperCase() : null;
+  const box = useRef<HTMLTextAreaElement>(null);
   const lastMuse = [...turns].reverse().find((t) => t.role === "muse") as Extract<Turn, { role: "muse" }> | undefined;
+
+  // An answer or a question doesn't take the looks away, so keep pointing at the last ones shown.
+  const lastLooks = [...turns].reverse().find((t) => t.role === "muse" && t.looks.length > 0) as Extract<Turn, { role: "muse" }> | undefined;
 
   // New looks: bring the top of Muse's answer into view, not the bottom of the last card.
   useEffect(() => {
@@ -46,7 +56,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
     return () => window.clearInterval(t);
   }, [busy]);
 
-  async function send(text: string, opts: { rebuild?: Brief; quiet?: boolean } = {}) {
+  async function send(text: string, opts: { rebuild?: Brief; quiet?: boolean; anchor?: string; complete?: boolean } = {}) {
     const message = text.trim();
     if (!message || busy) return;
     setError(null);
@@ -61,7 +71,11 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
         body: JSON.stringify({
           message,
           previous: brief,
-          shown: lastMuse?.looks.map((l) => l.ids) ?? [],
+          shown: lastLooks?.looks.map((l) => l.ids) ?? [],
+          focus,
+          viewing,
+          ...(opts.anchor ? { anchor: opts.anchor } : {}),
+          ...(opts.complete ? { complete: true } : {}),
           edits: shop.edits,
           profile: shop.profile,
           ...(opts.rebuild ? { rebuild: true, brief: opts.rebuild } : {}),
@@ -71,6 +85,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
       const reply = (await res.json()) as Reply;
       if ("brief" in reply) setBrief(reply.brief);
       const looks = reply.kind === "looks" ? reply.looks : [];
+      if (looks.length) setFocus(0);
       setTurns((t) => [...t, { id: nextId++, role: "muse", reply, looks }]);
       if (!opts.rebuild) logEvent("brief", { text: message, occasion: "brief" in reply ? reply.brief.occasion : null, budget: "brief" in reply ? reply.brief.budget : null, ai: reply.ai.provider });
       if (looks.length) logEvent("looks_shown", { looks: looks.map((l) => l.ids), budget: "brief" in reply ? reply.brief.budget : null });
@@ -90,7 +105,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
     if (!ready) return;
     const prompt = shop.takePendingPrompt();
     if (!prompt) return;
-    const t = window.setTimeout(() => void send(prompt), 0);
+    const t = window.setTimeout(() => void send(prompt.text, { anchor: prompt.anchor }), 0);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shop.pendingPrompt, ready]);
@@ -98,6 +113,17 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
   const updateLook = (turnId: number, index: number, look: LookView, swapped: { from: string; to: string }) => {
     setTurns((ts) => ts.map((t) => (t.id === turnId && t.role === "muse" ? { ...t, looks: t.looks.map((l, i) => (i === index ? look : l)) } : t)));
     logEvent("swap", swapped);
+    setFocus(index);
+  };
+
+  /** Pinned pieces stay in every look until they let go of them. */
+  const togglePin = (index: number, id: string) => {
+    if (!brief) return;
+    const slot = getProduct(id)?.slot;
+    const pinned = brief.pinned ?? [];
+    const next = pinned.includes(id) ? pinned.filter((x) => x !== id) : [...pinned.filter((x) => getProduct(x)?.slot !== slot), id];
+    setBrief({ ...brief, pinned: next });
+    setFocus(index);
   };
 
   const addLook = (skus: string[], look: LookView) => {
@@ -132,6 +158,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
               onClick={() => {
                 setTurns([]);
                 setBrief(null);
+                setFocus(0);
                 setError(null);
               }}
               className="underline-offset-4 hover:underline disabled:opacity-40"
@@ -143,7 +170,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
       )}
       <div ref={scroller} className="relative min-h-0 flex-1 overflow-y-auto px-5 pb-6 sm:px-7">
         {turns.length === 0 ? (
-          <MuseStart onSend={(m) => void send(m)} />
+          <MuseStart onSend={(m) => void send(m, { complete: true })} />
         ) : (
           <div className="space-y-6 pt-6">
             {turns.map((turn) =>
@@ -164,6 +191,15 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
                   key={turn.id}
                   turn={turn}
                   latest={turn === lastMuse}
+                  active={turn === lastLooks}
+                  focus={focus}
+                  pinned={brief?.pinned ?? []}
+                  currentBrief={brief}
+                  onPin={togglePin}
+                  onRefine={(i) => {
+                    setFocus(i);
+                    box.current?.focus();
+                  }}
                   busy={busy}
                   onChip={(next, note) => send(note, { rebuild: next, quiet: true })}
                   onOption={(o) => send(o)}
@@ -206,8 +242,14 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
         }}
         className="border-t border-line bg-paper px-5 py-4 sm:px-7"
       >
+        {lastLooks && lastLooks.looks.length > 1 && (
+          <p className="mb-2 text-[12px] text-stone" aria-live="polite">
+            Talking about look {focus + 1}: {lastLooks.looks[focus]?.title}
+          </p>
+        )}
         <div className="flex items-end gap-2 border border-line bg-white px-4 py-2 focus-within:border-ink">
           <textarea
+            ref={box}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -218,7 +260,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
             }}
             rows={1}
             maxLength={500}
-            placeholder={turns.length ? "Refine: “more relaxed”, “cheaper”, “no black”…" : "Or say it your way: “cousin’s sangeet, kurta under ₹4,000”"}
+            placeholder={turns.length ? "“Change the trousers”, “keep the shirt”, “more premium”…" : "Or say it your way: “cousin’s sangeet, kurta under ₹4,000”"}
             aria-label="Message Muse"
             className="max-h-32 min-h-[28px] flex-1 resize-none bg-transparent py-1.5 text-[15px] outline-none placeholder:text-stone/70"
           />
@@ -239,6 +281,12 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
 function MuseTurn({
   turn,
   latest,
+  active,
+  focus,
+  pinned,
+  currentBrief,
+  onPin,
+  onRefine,
   busy,
   onChip,
   onOption,
@@ -248,6 +296,13 @@ function MuseTurn({
 }: {
   turn: Extract<Turn, { role: "muse" }>;
   latest: boolean;
+  /** These are the looks a follow-up will act on. */
+  active: boolean;
+  focus: number;
+  pinned: string[];
+  currentBrief: Brief | null;
+  onPin: (index: number, id: string) => void;
+  onRefine: (index: number) => void;
   busy: boolean;
   onChip: (next: Brief, note: string) => void;
   onOption: (o: string) => void;
@@ -266,12 +321,12 @@ function MuseTurn({
         </p>
       </div>
 
-      {brief && latest && reply.kind === "looks" && <BriefChips brief={brief} disabled={busy} onChange={onChip} />}
+      {brief && latest && reply.kind === "looks" && <BriefChips brief={currentBrief ?? brief} disabled={busy} onChange={onChip} />}
 
       {reply.kind === "looks" &&
         brief &&
         looks.map((look, i) => (
-          <LookCard key={`${turn.id}-${i}`} look={look} index={i} brief={brief} onChange={(l, s) => onLook(i, l, s)} onAdd={onAdd} onTryOn={onTryOn} />
+          <LookCard key={`${turn.id}-${i}`} look={look} index={i} brief={brief} onChange={(l, s) => onLook(i, l, s)} onAdd={onAdd} onTryOn={onTryOn} refine={active ? { selected: focus === i && looks.length > 1, pinned, onPin: (id) => onPin(i, id), onRefine: () => onRefine(i) } : undefined} />
         ))}
 
       {latest && reply.options.length > 0 && (
@@ -301,8 +356,10 @@ function AiNote({ ai, looks }: { ai: AiMeta; looks: number }) {
     <p className="flex items-center gap-1.5 text-[12px] text-stone">
       <span className={`h-1.5 w-1.5 rounded-full ${live ? "bg-moss" : "bg-line"}`} aria-hidden />
       {live
-        ? `Brief read by Gemini${ai.notes === "gemini" ? " · words by Gemini" : ""}`
-        : "Basic mode: AI unavailable, keyword matching used"}
+        ? [ai.provider === "gemini" && "Request read by Gemini", ai.notes === "gemini" && "words by Gemini"].filter(Boolean).join(" · ")
+        : ai.fallbackReason
+          ? "Gemini is busy, so Muse used its built-in rules"
+          : "Worked out by Muse's built-in rules"}
       {looks > 0 && " · pieces, prices and stock checked against the catalogue"}
       <span className="tabular-nums"> · {(ai.ms / 1000).toFixed(1)}s</span>
     </p>

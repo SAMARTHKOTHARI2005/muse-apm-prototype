@@ -16,7 +16,10 @@ const OCCASION_TILES = [
 ] as const;
 
 const WEAR = [
-  { label: "Full look", phrase: "A full look" },
+  { label: "Anything", phrase: "A full look" },
+  { label: "Traditional", phrase: "A traditional look" },
+  { label: "Contemporary", phrase: "A contemporary look" },
+  { label: "Fusion", phrase: "A fusion look" },
   { label: "Kurta", phrase: "A kurta look" },
   { label: "Shirt", phrase: "A shirt look" },
   { label: "Polo", phrase: "A polo look" },

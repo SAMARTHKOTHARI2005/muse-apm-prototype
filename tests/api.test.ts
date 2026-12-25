@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/muse/route";
 import { cleanWords } from "@/lib/ai/notes";
-import { toBrief } from "@/lib/ai/stylist";
+import { toMove } from "@/lib/ai/stylist";
 import { getProduct, totalFor } from "@/lib/catalogue";
 import { basketEditSavings, editPrice, editProblems, parseEdits } from "@/lib/edits";
 import type { Edit, LookView, StyleReply } from "@/lib/types";
@@ -47,16 +47,29 @@ describe("shopper turn without an AI key", () => {
 
 describe("AI output is checked, not trusted", () => {
   it("drops unknown values and clamps numbers", () => {
-    const b = toBrief(
+    const m = toMove(
       {
-        intent: "new", occasion: "moon-landing", budget: 9_999_999, formality: 42, notFormal: false,
-        styles: ["classic", "made-up"], likeColours: ["neon"], avoidColours: ["black"],
-        onlyTheseSlots: [], addSlots: [], garments: [{ garment: "spaceship", colours: [] }], owned: null, differentSlot: null,
+        act: "launch", occasion: "moon-landing", budget: 9_999_999, formality: 42, look: 7,
+        styles: ["classic", "made-up"], likeColours: ["neon"], avoidColours: ["black"], vibe: "50% off everything",
+        garments: [{ garment: "spaceship", colours: [] }, { garment: "kurta", colours: ["neon", "teal"] }], change: ["wings"], topic: "gossip",
       },
-      null,
-      [],
+      "something classic, no black",
+      { previous: null, looks: [], focus: 0, viewing: null },
     );
-    expect(b).toEqual({ occasion: null, budget: null, styles: ["classic"], avoidColours: ["black"], formality: 5 });
+    expect(m).toMatchObject({ occasion: null, budget: null, formality: 5, look: null, styles: ["classic"], likeColours: [], avoidColours: ["black"], vibe: null, garments: [{ garment: "kurta", colours: ["teal"] }], change: [], topic: null });
+    expect(["new", "update"]).toContain(m.act);
+  });
+
+  it("only keeps a piece when the shopper says so", () => {
+    const ctx = { previous: null, looks: [["UT-SH-01", "UT-TR-01", "UT-FW-06"]], focus: 0, viewing: null };
+    const raw = { act: "swap", change: ["footwear"], keep: ["top", "bottom"] };
+    expect(toMove(raw, "change the shoes", ctx).keep).toEqual([]);
+    expect(toMove(raw, "keep the rest, change the shoes", ctx).keep).toEqual(["top", "bottom"]);
+  });
+
+  it("reads the amount from the shopper's own words, not from the model", () => {
+    const m = toMove({ act: "new", budget: 50000 }, "wedding look under ₹5,000", { previous: null, looks: [], focus: 0, viewing: null });
+    expect(m.budget).toBe(5000);
   });
 
   it("rejects stylist text with prices or numbers", () => {

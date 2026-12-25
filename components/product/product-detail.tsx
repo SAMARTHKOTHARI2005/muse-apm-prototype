@@ -157,7 +157,7 @@ export function ProductBuyBox({ id }: { id: string }) {
         </div>
         <button
           type="button"
-          onClick={() => shop.openMuse(`Build a complete look around the ${p.name}.`)}
+          onClick={() => shop.openMuse(`Build a complete look around the ${p.name}.`, p.id)}
           className="flex min-h-12 items-center justify-center gap-2 border border-ink py-4 text-[13px] tracking-[0.12em] uppercase transition hover:bg-ink hover:text-paper"
         >
           <SparkleIcon size={16} /> Style it with Muse

@@ -2,6 +2,7 @@
 // One look: a board of pieces, the stylist's note, swaps, sizes and the budget, all priced from the catalogue.
 import { useMemo, useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
+import { CheckIcon, PlusIcon } from "@/components/ui/icons";
 import { getProduct, totalFor } from "@/lib/catalogue";
 import { inr } from "@/lib/explain";
 import { alternatives } from "@/lib/swaps";
@@ -47,6 +48,7 @@ export function LookCard({
   onChange,
   onAdd,
   onTryOn,
+  refine,
 }: {
   look: LookView;
   index: number;
@@ -54,6 +56,8 @@ export function LookCard({
   onChange: (next: LookView, swapped: { from: string; to: string }) => void;
   onAdd: (skus: string[], look: LookView) => void;
   onTryOn: (look: LookView) => void;
+  /** Present while Muse can still adjust this look by conversation. */
+  refine?: { selected: boolean; pinned: string[]; onPin: (id: string) => void; onRefine: () => void };
 }) {
   const items = useMemo(() => look.ids.map((id) => getProduct(id)).filter((p): p is Product => !!p), [look.ids]);
   const [swapping, setSwapping] = useState<number | null>(null);
@@ -76,7 +80,7 @@ export function LookCard({
   const chosen = items.map((p) => (p.id in sizes ? sizes[p.id] : defaultSku(p, brief.sizes?.[p.slot])));
 
   return (
-    <article className="animate-rise overflow-hidden rounded-[2px] border border-line bg-white" style={{ animationDelay: `${index * 90}ms` }}>
+    <article className={`animate-rise overflow-hidden rounded-[2px] border bg-white transition-colors ${refine?.selected ? "border-ink" : "border-line"}`} style={{ animationDelay: `${index * 90}ms` }}>
       <div className="relative">
         <LookBoard items={items} />
         {look.edit && (
@@ -87,7 +91,14 @@ export function LookCard({
       </div>
 
       <div className="px-5 pb-5 pt-4">
-        <p className="eyebrow text-stone">Look 0{index + 1}</p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="eyebrow text-stone">Look 0{index + 1}</p>
+          {refine && (
+            <button type="button" onClick={refine.onRefine} aria-pressed={refine.selected} className="-mr-2 min-h-9 px-2 text-[13px] text-clay underline-offset-4 hover:underline">
+              {refine.selected ? "Refining this one" : "Refine this one"}
+            </button>
+          )}
+        </div>
         <h4 className="mt-1 font-display text-[28px] leading-tight">{look.title}</h4>
         <p className="mt-1.5 text-[14px] leading-relaxed text-graphite">{look.note}</p>
 
@@ -105,6 +116,17 @@ export function LookCard({
                     <p className="text-[12px] capitalize text-stone">
                       {p.colour} · {p.category}
                     </p>
+                    {refine && !sizing && (
+                      <button
+                        type="button"
+                        aria-pressed={refine.pinned.includes(p.id)}
+                        aria-label={`${refine.pinned.includes(p.id) ? "Stop keeping" : "Keep"} the ${p.name}`}
+                        onClick={() => refine.onPin(p.id)}
+                        className={`mt-1.5 inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 text-[12px] transition ${refine.pinned.includes(p.id) ? "border-moss bg-moss text-paper" : "border-edge hover:border-ink"}`}
+                      >
+                        {refine.pinned.includes(p.id) ? <CheckIcon size={13} /> : <PlusIcon size={13} />} {refine.pinned.includes(p.id) ? "Keeping" : "Keep"}
+                      </button>
+                    )}
                     {sizing && (
                       <div className="mt-2 flex flex-wrap gap-1" role="radiogroup" aria-label={`Size for ${p.name}`}>
                         {p.variants.map((v) => (

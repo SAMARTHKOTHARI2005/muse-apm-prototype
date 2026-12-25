@@ -34,7 +34,9 @@ Voice: warm, confident, concise, specific. Like a good stylist, not a salesperso
 Hard rules:
 - Talk only about the pieces listed for each look. Never mention other products, brands or celebrities.
 - Never write numbers, prices, discounts, sizes, stock or delivery promises. The page shows those.
-- Do not claim fabric, fit or care details unless they are in the data.
+- Do not claim fabric, fit, comfort, support, durability or care details unless they are in the data. No sheen, stretch or softness either.
+- You are mid-conversation. Never greet, welcome or introduce the store. The opener says what you did for them this turn.
+- Never comment on their body, weight or skin. Never name a celebrity or say one endorses a look.
 - Explain why the look suits the occasion and preferences: colour, formality, balance.`;
 
 const BANNED = /\d|₹|\brs\.?\b|\binr\b|%|discount|guarantee/i;
@@ -54,6 +56,9 @@ const describe = (p: Product) =>
 function briefSummary(b: Brief): string {
   return [
     b.occasion && `occasion: ${OCCASIONS[b.occasion].label}`,
+    b.direction && `direction: ${b.direction}`,
+    b.goal === "taller" && "wants to look taller, so favour one long line of similar tones",
+    b.vibe && `feel they want: ${b.vibe}`,
     b.styles.length && `style: ${b.styles.join(", ")}`,
     b.notFormal && "wants to avoid looking too formal",
     b.likeColours?.length && `likes ${b.likeColours.join(", ")}`,
@@ -73,20 +78,22 @@ export async function writeLookWords(
   looks: Product[][],
   brief: Brief,
   message: string,
+  did = "",
 ): Promise<{ opener: string | null; looks: LookWords[]; usedAi: boolean[] }> {
   const user = [
     `Shopper said: """${message.slice(0, 400)}"""`,
     `Brief: ${briefSummary(brief) || "no details"}`,
-    ...(brief.fit || brief.palette ? [`Shopper profile: prefers a ${brief.fit ?? "regular"} fit${brief.palette ? `; colours that suit their skin tone: ${brief.palette.join(", ")}` : ""}. Mention fit or colour only where it is true for the pieces.`] : []),
+    ...(did ? [`What changed this turn: ${did}. Mention it naturally in the opener.`] : []),
     ...looks.map((items, i) => `Look ${i + 1}:\n${items.map((p) => `- ${describe(p)}`).join("\n")}`),
     `Write one title and note per look, in the same order (${looks.length} looks).`,
   ].join("\n\n");
 
-  const out = await generateJson<{ opener?: unknown; looks?: { title?: unknown; note?: unknown }[] }>({
+  const { data: out } = await generateJson<{ opener?: unknown; looks?: { title?: unknown; note?: unknown }[] }>({
     system: SYSTEM,
     user,
     schema: SCHEMA,
     temperature: 0.6,
+    deadlineMs: 4500,
   });
   const fallback = fallbackWords(looks, brief);
   const usedAi: boolean[] = [];
@@ -97,4 +104,16 @@ export async function writeLookWords(
     return title && note ? { title, note } : fallback[i];
   });
   return { opener: cleanWords(out.opener, 140), looks: words, usedAi };
+}
+
+/** A short answer to a styling question about one look, from its catalogue facts only. Null if the answer fails a check. */
+export async function answerQuestion(question: string, look: Product[], brief: Brief): Promise<string | null> {
+  const { data } = await generateJson<{ answer?: unknown }>({
+    system: `${SYSTEM}\n- Answer the shopper's question about this look in one or two sentences. If the facts given don't answer it, say you don't have that detail.`,
+    user: `Brief: ${briefSummary(brief) || "no details"}\nThe look:\n${look.map((p) => `- ${describe(p)}`).join("\n")}\nQuestion: """${question.slice(0, 300)}"""`,
+    schema: { type: "object", properties: { answer: { type: "string", description: "Max 45 words, no numbers" } }, required: ["answer"] },
+    temperature: 0.4,
+    deadlineMs: 5000,
+  });
+  return cleanWords(data.answer, 320);
 }

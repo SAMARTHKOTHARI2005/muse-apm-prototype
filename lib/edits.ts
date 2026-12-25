@@ -2,6 +2,7 @@
 import { getProduct, isAvailable } from "./catalogue";
 import { isKind } from "./garments";
 import { OCCASIONS } from "./occasions";
+import { inSize, suitsDirection } from "./outfits";
 import type { Brief, Edit, Product } from "./types";
 
 /** The merchant's guardrail: Muse may never propose or apply more than this off a set. */
@@ -57,7 +58,7 @@ export function parseEdits(value: unknown): Edit[] {
 
 /** The best live Edit for this brief, if one fits every hard rule the shopper gave. */
 export function editForBrief(brief: Brief, edits: Edit[]): Edit | null {
-  if (!brief.occasion || brief.owned || brief.slots) return null;
+  if (!brief.occasion || brief.owned || brief.slots || brief.pinned) return null;
   return (
     edits
       .filter((e) => e.active && e.occasion === brief.occasion)
@@ -67,6 +68,9 @@ export function editForBrief(brief: Brief, edits: Edit[]): Edit | null {
           (p) =>
             !brief.avoidColours.includes(p.colour) &&
             !brief.exclude?.includes(p.id) &&
+            // Muse says every piece is in their size, so a merchant's set has to be too.
+            inSize(p, brief.sizes?.[p.slot]) &&
+            suitsDirection(p, brief) &&
             (!brief.kindColours?.[p.slot] || brief.kindColours[p.slot]!.includes(p.colour)),
         ),
       )

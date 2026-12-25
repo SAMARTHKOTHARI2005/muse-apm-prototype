@@ -1,16 +1,30 @@
-// One shopper turn: AI reads the words, code picks and checks the looks, AI writes about them.
+// One shopper turn: read the words into a Move, let code carry it out, then write about the result.
 import { hasGeminiKey } from "@/lib/ai/gemini";
-import { fallbackWords, writeLookWords } from "@/lib/ai/notes";
-import { interpret, ruleBasedStylist } from "@/lib/ai/stylist";
+import { answerQuestion, fallbackWords, writeLookWords } from "@/lib/ai/notes";
+import { interpret } from "@/lib/ai/stylist";
 import { isBrief } from "@/lib/brief-guard";
 import { getProduct } from "@/lib/catalogue";
 import { editForBrief, editItems, editPrice, parseEdits } from "@/lib/edits";
-import { replyFor } from "@/lib/explain";
+import { explainLook, inr } from "@/lib/explain";
+import { tradition } from "@/lib/garments";
 import { buildOutfits, validateOutfit } from "@/lib/outfits";
 import { applyProfile, parseProfile, recommendSizes } from "@/lib/profile";
+import { ASK, factAnswer, lookReply, stretchReply, whatChanged } from "@/lib/replies";
+import { readMove } from "@/lib/stylist";
+import { briefAround, planTurn, type Move, type Plan, type TurnContext } from "@/lib/turn";
 import type { AiMeta, Brief, LookView, Product, StyleReply } from "@/lib/types";
 
-const FOLLOW_UPS = ["Make it more relaxed", "Show me something cheaper", "Different looks", "Add a jacket"];
+const NO_NOTE = { kept: [], changed: [], price: null, droppedColour: null };
+
+/** Next steps that make sense for what is on screen. */
+function followUps(brief: Brief, looks: Product[][]): string[] {
+  const out = ["Change the trousers", "Different looks"];
+  if (looks.length && !looks.some((l) => l.some((p) => p.slot === "layer"))) out.push("Add a jacket");
+  out.push("Something more premium", "Something cheaper");
+  if (!brief.direction && looks.every((l) => l.every((p) => tradition(p) < 2)) && (brief.occasion === "engagement" || brief.occasion === "festive")) out.unshift("Make it more traditional");
+  else out.push("Make it more relaxed");
+  return out.slice(0, 5);
+}
 
 export async function POST(request: Request): Promise<Response> {
   const started = Date.now();
@@ -18,89 +32,115 @@ export async function POST(request: Request): Promise<Response> {
   const message = typeof body?.message === "string" ? body.message.trim().slice(0, 500) : "";
   if (!message) return Response.json({ error: "Send a message" }, { status: 400 });
 
-  const previous = isBrief(body.previous) ? body.previous : null;
-  const shown: string[][] = Array.isArray(body.shown)
+  const looks: string[][] = Array.isArray(body.shown)
     ? body.shown
         .slice(0, 3)
-        .filter((ids: unknown) => Array.isArray(ids) && ids.length > 0 && ids.every((id) => typeof id === "string" && getProduct(id)))
+        .filter((ids: unknown) => Array.isArray(ids) && ids.length > 0 && ids.length <= 5 && ids.every((id) => typeof id === "string" && getProduct(id)))
     : [];
+  const ctx: TurnContext = {
+    previous: isBrief(body.previous) ? body.previous : null,
+    looks,
+    focus: Number.isInteger(body.focus) && body.focus >= 0 && body.focus < looks.length ? body.focus : 0,
+    viewing: typeof body.viewing === "string" ? (getProduct(body.viewing) ?? null) : null,
+  };
   const edits = parseEdits(body.edits);
   const profile = parseProfile(body.profile);
   const meta: AiMeta = { provider: "rules", notes: "rules", ms: 0 };
-
-  // 1. Read the brief. A chip edit sends the brief itself; otherwise Gemini when available, keyword rules if not.
-  const rebuilt = body.rebuild === true && isBrief(body.brief);
-  let brief: Brief | null = rebuilt ? body.brief : null;
-  if (!brief && hasGeminiKey()) {
-    try {
-      brief = await interpret(message, previous, shown);
-      meta.provider = "gemini";
-    } catch (e) {
-      meta.fallbackReason = e instanceof Error ? e.message : "AI error";
-    }
-  } else if (!brief) meta.fallbackReason = "AI key not configured";
-  if (!brief) brief = previous ? await ruleBasedStylist.refineBrief(previous, message, shown) : await ruleBasedStylist.readBrief(message);
-
   const send = (reply: StyleReply) => Response.json({ ...reply, ai: { ...meta, ms: Date.now() - started } });
+  const failed = (e: unknown) => { meta.fallbackReason = e instanceof Error ? e.message : "AI error"; };
 
-  if (!brief) {
-    return send({
-      kind: "unclear",
-      reply: "I didn't catch what to change. Try a colour, a budget, an occasion or a piece to include.",
-      options: ["Make it cheaper", "More relaxed", "Different looks"],
-    });
+  // 1. What do they want? A tapped chip or "Style it" button is already exact; words are read by Gemini, or by rules if it's busy.
+  const anchor = typeof body.anchor === "string" ? getProduct(body.anchor) : undefined;
+  const exact = body.rebuild === true && isBrief(body.brief) ? (body.brief as Brief) : anchor ? { ...briefAround(anchor), budget: ctx.previous?.budget ?? null, avoidColours: ctx.previous?.avoidColours.filter((c) => c !== anchor.colour) ?? [] } : null;
+  let plan: Plan;
+  if (exact) plan = { do: "looks", brief: exact, options: {}, note: NO_NOTE };
+  else {
+    let move: Move | null = null;
+    if (hasGeminiKey()) {
+      try {
+        const read = await interpret(message, ctx);
+        move = read.move;
+        meta.provider = "gemini";
+        meta.model = read.model;
+      } catch (e) {
+        failed(e);
+      }
+    } else meta.fallbackReason = "AI key not configured";
+    move ??= readMove(message, ctx);
+    // The start screen already asked everything, so don't ask again.
+    plan = planTurn(move, body.complete === true && !ctx.previous ? { ...ctx, previous: { occasion: null, budget: null, styles: [], avoidColours: [], formality: 2 } } : ctx);
   }
 
-  // One question, and only when there is nothing to go on.
-  if (!brief.occasion && !brief.slots && !brief.kinds && !brief.styles.length && !brief.likeColours && !brief.owned) {
-    return send({
-      kind: "ask",
-      reply: "What are we dressing for?",
-      brief,
-      options: ["A friend's engagement", "A festive day", "The office", "A dinner date", "A relaxed weekend"],
-    });
+  // 2. Turns that don't need new looks.
+  if (plan.do === "unclear")
+    return send({ kind: "unclear", reply: "I'm not sure what to change there. You can name a piece, a colour, a budget or the feel you want.", options: ["Change the trousers", "Make it more relaxed", "Different looks"] });
+  const already = (brief: Brief) =>
+    send({ kind: "answer", brief, reply: "These looks already fit that, so I've left them as they are. I can change a piece, or show you different ones.", options: ["Different looks", "Change the trousers", "Something more premium"] });
+  if (plan.do === "same") return already(plan.brief);
+  if (plan.do === "ask") return send({ kind: "ask", brief: plan.brief, reply: ASK[plan.about].reply, options: [...ASK[plan.about].options] });
+  if (plan.do === "stretch") return send({ kind: "ask", brief: plan.brief, ...stretchReply(plan.brief, plan.top) });
+  if (plan.do === "answer") {
+    let reply = factAnswer(plan.topic, plan.look, plan.brief, profile);
+    const items = plan.look.map((id) => getProduct(id)!);
+    if (!reply && hasGeminiKey()) {
+      try {
+        reply = await answerQuestion(message, items, plan.brief);
+        if (reply) meta.notes = "gemini";
+      } catch (e) {
+        failed(e);
+      }
+    }
+    return send({ kind: "answer", brief: plan.brief, reply: reply ?? `I don't have that detail. What I can tell you: ${explainLook(items, plan.brief).join(" ")}`, options: ["Different looks", "Change the trousers"] });
   }
 
-  // The profile adds sizes that must be in stock, a colour nudge, fit and taste. Rules, not AI.
-  brief = applyProfile(brief, profile);
+  // 3. Code builds and checks the looks. The profile adds sizes that must be in stock, a colour nudge, fit and taste.
+  const brief = applyProfile(plan.brief, profile);
+  const result = buildOutfits(brief, undefined, plan.options);
+  let built: Product[][] = result.outfits.filter((o) => validateOutfit(o, brief).length === 0).map((o) => o.items);
 
-  // 2. Code builds and checks the looks. Nothing that fails a check reaches the shopper.
-  const result = buildOutfits(brief);
-  let looks: Product[][] = result.outfits.filter((o) => validateOutfit(o, brief).length === 0).map((o) => o.items);
-
-  // 3. A merchant-approved Edit that fits this brief leads the list.
-  const edit = editForBrief(brief, edits);
+  // 4. A merchant-approved set that fits this brief leads, unless they are adjusting a look they already have.
+  const adjusting = !!(plan.options.hold || plan.options.minTotal || plan.options.near);
+  const edit = adjusting ? null : editForBrief(brief, edits);
   if (edit) {
     const items = editItems(edit);
     const key = [...edit.productIds].sort().join();
-    looks = [items, ...looks.filter((l) => l.map((p) => p.id).sort().join() !== key)].slice(0, 3);
+    built = [items, ...built.filter((l) => l.map((p) => p.id).sort().join() !== key)].slice(0, 3);
   }
 
-  // 4. Words. Gemini writes them from the checked looks only; rules if that fails.
-  let words = fallbackWords(looks, brief);
+  // If the change made no difference, say that instead of presenting the same looks as new.
+  const keyOf = (ls: string[][]) => ls.map((ids) => [...ids].sort().join("+")).sort().join("|");
+  if (!exact && looks.length && built.length && keyOf(built.map((l) => l.map((p) => p.id))) === keyOf(looks)) return already(brief);
+
+  // 5. Words. Gemini writes them from the checked looks only; rules if that fails.
+  let words = fallbackWords(built, brief);
   let opener: string | undefined;
-  if ((meta.provider === "gemini" || (rebuilt && hasGeminiKey())) && looks.length) {
+  if (hasGeminiKey() && built.length && (meta.provider === "gemini" || exact)) {
     try {
-      const out = await writeLookWords(looks, brief, message);
+      const out = await writeLookWords(built, brief, message, whatChanged(plan.note));
       words = out.looks;
       opener = out.opener ?? undefined;
       if (out.usedAi.some(Boolean)) meta.notes = "gemini";
     } catch (e) {
-      meta.fallbackReason = e instanceof Error ? e.message : "AI error";
+      failed(e);
     }
   }
 
-  const views: LookView[] = looks.map((items, i) => ({
+  const views: LookView[] = built.map((items, i) => ({
     ids: items.map((p) => p.id),
     ...words[i],
     ...(edit && i === 0 ? { title: edit.name, edit: { id: edit.id, name: edit.name, discountPct: edit.discountPct, price: editPrice(edit) } } : {}),
   }));
-  if (edit && !opener) opener = `Urban Theory has a set made for exactly this: ${edit.name}.`;
+  if (edit) opener = `Urban Theory has a set made for exactly this: ${edit.name}.`;
 
-  let reply = replyFor(brief, result, views.length);
+  let reply = lookReply(brief, result, views.length, plan.note);
+  if (brief.vibe && views.length && !plan.note.changed.length) reply += ` I read that as ${brief.vibe.replace(/[.\s]+$/, "").toLowerCase()}: the general feel, not a copy of anyone's look.`;
   if (profile && views.length) {
     const s = recommendSizes(profile);
-    reply += ` Every piece is in stock in your sizes (${s.top}, waist ${s.bottom}, UK ${s.footwear}).`;
+    const all = built.flat().every((p) => p.slot === "accessory" || p.variants.some((v) => v.size === s[p.slot as keyof typeof s] && v.stock > 0));
+    reply += all ? ` Every piece is in stock in your sizes (${s.top}, waist ${s.bottom}, UK ${s.footwear}).` : " One piece you're keeping is sold out in your size, so check it before you add it.";
   }
-  return send({ kind: "looks", reply, brief, looks: views, options: FOLLOW_UPS, opener });
+  // Nothing fits: offer the smallest budget that would, or let go of a rule.
+  const floor = result.status === "limited" && result.limit === "budget" ? result.cheapestTotal : null;
+  const wayOut = floor ? [`Stretch to ${inr(Math.ceil(floor / 500) * 500)}`, "Different looks"] : ["Different looks", "Make it more relaxed"];
+  return send({ kind: "looks", reply, brief, looks: views, options: views.length ? followUps(brief, built) : wayOut, opener });
 }

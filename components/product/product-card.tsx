@@ -117,7 +117,7 @@ export function ProductCard({ product: p, priority, dark }: { product: Product; 
                   <PlusIcon size={14} /> <span className="sm:hidden">Add</span>
                   <span className="hidden sm:inline">Quick add</span>
                 </button>
-                <button type="button" onClick={() => shop.openMuse(`Build a complete look around the ${p.name}.`)} className="min-h-11 px-2 hover:bg-white">
+                <button type="button" onClick={() => shop.openMuse(`Build a complete look around the ${p.name}.`, p.id)} className="min-h-11 px-2 hover:bg-white">
                   Style it
                 </button>
               </div>

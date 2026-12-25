@@ -1,4 +1,5 @@
 // The shopper's style profile: who Muse is dressing. Sizes and colours come from plain rules here, never from AI.
+import { getProduct } from "./catalogue";
 import type { Brief, Product, Slot, Style } from "./types";
 
 export type SkinTone = "fair" | "wheatish" | "dusky" | "deep";
@@ -84,7 +85,8 @@ export function applyProfile(brief: Brief, profile: StyleProfile | null): Brief 
     palette: profile.skinTone ? PALETTES[profile.skinTone] : undefined,
     fit: profile.fit,
     styles: brief.styles.length ? brief.styles : profile.styles.filter((s) => s !== "festive" || brief.occasion === "festive"),
-    avoidColours: [...new Set([...brief.avoidColours, ...profile.avoidColours])],
+    // A piece they chose to build around wins over a colour they usually avoid.
+    avoidColours: [...new Set([...brief.avoidColours, ...profile.avoidColours])].filter((c) => !brief.pinned?.some((id) => getProduct(id)?.colour === c)),
   };
 }
 

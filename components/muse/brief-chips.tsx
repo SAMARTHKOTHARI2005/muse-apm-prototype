@@ -1,6 +1,7 @@
 "use client";
 // The brief as Muse understood it. Visible, so the shopper can see what the AI read, and editable in one tap.
 import { useState } from "react";
+import { getProduct } from "@/lib/catalogue";
 import { inr } from "@/lib/explain";
 import type { Brief, Occasion, Slot } from "@/lib/types";
 import { CloseIcon } from "@/components/ui/icons";
@@ -25,7 +26,13 @@ function chipsFor(b: Brief): Chip[] {
   const chips: Chip[] = [];
   if (b.occasion) chips.push({ key: "occasion", label: OCCASION_LABEL[b.occasion], remove: () => ({ ...b, occasion: null }) });
   chips.push({ key: "formality", label: b.notFormal ? `${FORMALITY[b.formality]}, not too formal` : FORMALITY[b.formality] });
-  for (const s of b.styles.filter((x) => !(b.occasion && OCCASION_LABEL[b.occasion].toLowerCase() === x))) chips.push({ key: `style-${s}`, label: cap(s), remove: () => ({ ...b, styles: b.styles.filter((x) => x !== s) }) });
+  if (b.direction)
+    chips.push({ key: "direction", label: cap(b.direction), remove: () => { const next = { ...b }; delete next.direction; return next; } });
+  for (const id of b.pinned ?? [])
+    chips.push({ key: `pin-${id}`, label: `Keeping: ${getProduct(id)?.name ?? id}`, remove: () => ({ ...b, pinned: b.pinned!.filter((x) => x !== id) }) });
+  if (b.goal === "taller") chips.push({ key: "goal", label: "Looks taller", remove: () => { const next = { ...b }; delete next.goal; return next; } });
+  if (b.vibe) chips.push({ key: "vibe", label: cap(b.vibe), remove: () => { const next = { ...b }; delete next.vibe; return next; } });
+  for (const s of b.styles.filter((x) => !(x === "festive" && b.direction)).filter((x) => !(b.occasion && OCCASION_LABEL[b.occasion].toLowerCase() === x))) chips.push({ key: `style-${s}`, label: cap(s), remove: () => ({ ...b, styles: b.styles.filter((x) => x !== s) }) });
   for (const [slot, kind] of Object.entries(b.kinds ?? {})) {
     const colours = b.kindColours?.[slot as Slot];
     chips.push({

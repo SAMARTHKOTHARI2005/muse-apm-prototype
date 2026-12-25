@@ -1,22 +1,64 @@
 // Deterministic outfit builder. No AI here: candidates, budget and totals are all plain code.
-import { isAvailable, products, totalFor } from "./catalogue";
+import { getProduct, isAvailable, products, totalFor } from "./catalogue";
 import { explainLook } from "./explain";
-import { CORE_SLOTS, isKind } from "./garments";
+import { CORE_SLOTS, isKind, tradition } from "./garments";
 import { wantsRelaxed } from "./occasions";
 import { fitMatches } from "./profile";
+import { toneOf } from "./tones";
 import type { Brief, Outfit, OutfitResult, Product, Slot } from "./types";
 
 const WANTED = 3;
 const REPEAT_PENALTY = 4;
 
+/** What one turn asks of the engine, on top of the brief. */
+export interface BuildOptions {
+  /** Pieces that stay exactly as they are this turn. */
+  hold?: string[];
+  /** The look being adjusted: staying close to it is worth something. */
+  near?: string[];
+  /** "More premium": every look must cost at least this, and richer pieces rank higher. */
+  minTotal?: number;
+  rich?: boolean;
+  /** "Cheaper shoes": limits on the pieces being changed. */
+  priceAim?: Partial<Record<Slot, { below?: number; above?: number }>>;
+}
+
 export const priceOf = (items: Product[]) => items.reduce((n, p) => n + p.price, 0);
 
+/** An engagement in traditional dress may borrow festive pieces: a jutti isn't out of place because the occasion is dressier. */
+function suitsOccasion(p: Product, brief: Brief): boolean {
+  if (!brief.occasion || p.occasions.includes(brief.occasion)) return true;
+  return brief.occasion === "engagement" && !!brief.direction && brief.direction !== "contemporary" && tradition(p) > 0 && p.occasions.includes("festive");
+}
+
+/** A stated direction is a rule, not a preference. */
+export function suitsDirection(p: Product, brief: Brief): boolean {
+  const t = tradition(p);
+  switch (brief.direction) {
+    case "traditional":
+      // A named garment ("a traditional shirt") only has to lean Indian.
+      if (p.slot === "top") return brief.kinds?.top ? t > 0 : t === 2;
+      if (p.slot === "layer") return t === 2;
+      return p.slot !== "footwear" || !/sneakers|plimsolls/i.test(p.name);
+    case "contemporary":
+      return t < 2;
+    case "fusion":
+      return p.slot === "top" ? t > 0 : p.slot === "bottom" ? t === 0 : true;
+    default:
+      return true;
+  }
+}
+
 function scoreItem(p: Product, brief: Brief): number {
-  const occasion = brief.occasion && p.occasions.includes(brief.occasion) ? 4 : 0;
+  const occasion = brief.occasion && suitsOccasion(p, brief) ? 4 : 0;
   const style = p.styles.filter((s) => brief.styles.includes(s)).length * 2;
   const liked = brief.likeColours?.includes(p.colour) ? 4 : brief.palette?.includes(p.colour) ? 1.5 : 0;
   const fit = fitMatches(p, brief.fit) ? 1 : 0;
-  return occasion + style + liked + fit - Math.abs(p.formality - brief.formality) * 1.5;
+  // Asked for traditional: a drawstring trouser or a jutti is right even though it isn't "dressy" by Western rules.
+  // Open sandals only lean that way, so for a dressy occasion they are judged like any other shoe.
+  const t = tradition(p);
+  const indian = brief.direction === "traditional" && !(p.slot === "footwear" && t < 2) ? t : 0;
+  return occasion + style + liked + fit + indian * 3 - Math.abs(p.formality - brief.formality) * (indian ? 0.5 : 1.5);
 }
 
 export function scoreLook(items: Product[], brief: Brief): number {
@@ -26,9 +68,14 @@ export function scoreLook(items: Product[], brief: Brief): number {
   if (loud === 1) s += 1.5; // one accent colour reads as deliberate
   if (loud > 1) s -= 3 * (loud - 1);
   const [top, bottom, layer] = [colourOf("top"), colourOf("bottom"), colourOf("layer")];
-  if (top && top === bottom) s -= 4;
+  if (brief.goal === "taller") {
+    // One long line: similar tones top to bottom and vertical detail. Horizontal stripes cut across it.
+    if (top && bottom && toneOf(top) === toneOf(bottom)) s += 5;
+    if (items.some((p) => /pinstripe|pleated|ribbed|striped band|woven stripe/i.test(p.name))) s += 2;
+    if (items.some((p) => /rugby|check|cabana/i.test(p.name))) s -= 5;
+  } else if (top && top === bottom) s -= 4;
   if (layer && (layer === top || layer === bottom)) s -= 3; // a near-miss suit looks like a mistake
-  const f = items.map((p) => p.formality);
+  const f = items.filter((p, i) => i === 0 || brief.direction !== "traditional" || !tradition(p)).map((p) => p.formality);
   s -= (Math.max(...f) - Math.min(...f)) * 1.5; // no gym shoes with a dress shirt
   return s;
 }
@@ -51,7 +98,8 @@ export function candidates(slot: Slot, brief: Brief, pool: Product[] = products)
       !brief.avoidColours.includes(p.colour) &&
       !brief.exclude?.includes(p.id) &&
       !(relaxed && /\bformal\b/i.test(p.name)) &&
-      (!brief.occasion || p.occasions.includes(brief.occasion)) &&
+      suitsOccasion(p, brief) &&
+      suitsDirection(p, brief) &&
       !(everyday && p.occasions.every((o) => o === "engagement" || o === "festive")),
   );
 }
@@ -94,19 +142,32 @@ function addLayer(picked: Look[], brief: Brief, pool: Product[]): void {
   look.total += best.price;
 }
 
-export function buildOutfits(brief: Brief, pool: Product[] = products): OutfitResult {
+export function buildOutfits(brief: Brief, pool: Product[] = products, opts: BuildOptions = {}): OutfitResult {
+  const kept = [...(opts.hold ?? []), ...(brief.pinned ?? [])].map((id) => getProduct(id)).filter((p): p is Product => !!p && isAvailable(p));
+  const keptIn = (slot: Slot) => kept.find((p) => p.slot === slot);
   const slots = brief.slots?.length ? brief.slots : CORE_SLOTS;
-  const options = slots.map((slot) => candidates(slot, brief, pool));
+  const options = slots.map((slot) => {
+    const keep = keptIn(slot);
+    if (keep) return [keep];
+    const aim = opts.priceAim?.[slot];
+    return candidates(slot, brief, pool).filter((p) => (aim?.below === undefined || p.price < aim.below) && (aim?.above === undefined || p.price > aim.above));
+  });
+  const score = (items: Product[]) =>
+    scoreLook(items, brief) +
+    items.filter((p) => opts.near?.includes(p.id)).length * 2.5 +
+    (opts.rich ? priceOf(items) / 350 : 0);
 
   const looks: Look[] = options
     .reduce<Product[][]>((combos, opts) => combos.flatMap((c) => opts.map((p) => [...c, p])), [[]])
-    .map((items) => ({ items, total: priceOf(items), score: scoreLook(items, brief) }))
+    .map((items) => ({ items, total: priceOf(items), score: score(items) }))
+    .filter((l) => !opts.minTotal || l.total >= opts.minTotal)
     .sort((a, b) => b.score - a.score || a.total - b.total);
 
   // Tops and bottoms must differ between looks. If they named a garment we stock one or two of
   // (say, a kurta), that piece may repeat and the rest changes around it.
-  const lead = slots.filter((s) => s === "top" || s === "bottom");
-  const fixed = (lead.length ? lead : slots.slice(0, 1)).filter(
+  const open = slots.filter((s) => !keptIn(s));
+  const lead = open.filter((s) => s === "top" || s === "bottom");
+  const fixed = (lead.length ? lead : open.slice(0, 1)).filter(
     (s) => !((brief.kinds?.[s] || brief.kindColours?.[s]) && options[slots.indexOf(s)].length < WANTED && slots.length > 1),
   );
 
@@ -115,7 +176,7 @@ export function buildOutfits(brief: Brief, pool: Product[] = products): OutfitRe
   const enough = picked.length === WANTED;
   const limit = !enough && budget !== null && pickLooks(looks, fixed).length > picked.length ? "budget" : "catalogue";
 
-  addLayer(picked, brief, pool);
+  if (!kept.length) addLayer(picked, brief, pool);
   const outfits: Outfit[] = picked.map(({ items, total }) => ({ items, total, reasons: explainLook(items, brief) }));
   if (enough) return { status: "ok", outfits };
   return { status: "limited", outfits, limit, cheapestTotal: looks.length ? Math.min(...looks.map((l) => l.total)) : null };

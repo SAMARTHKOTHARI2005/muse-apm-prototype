@@ -77,3 +77,11 @@ Human decisions are marked **Decision (you)**. Fill in the _Your note_ lines in 
 - **Fixed:** the panel is removed the moment it closes, and only then does the page scroll or the next panel open. One shared helper (`lib/client/use-dialog.ts`) now runs the menu, search and drawer. The drawer's full-page blur is gone because it made the animation stutter.
 - **Also fixed while re-testing:** choosing a category from a product page now keeps the filter and scrolls to it, and product pages open at the top.
 - _Your note:_
+
+## 25 Dec — Stylist brain rebuilt (step 1 of the new plan)
+- **Feedback (you):** Muse is superficial. "Give me traditional wedding look" returned a black shirt and trousers.
+- **Cause:** an earlier "shirt" leaked into the new request, "traditional" was only a preference, and no AI was connected. The default Gemini model was also overloaded.
+- **Built:** every message becomes one checked instruction that code carries out, read by Gemini or by keyword rules with the same result. Lighter models with automatic backup. Traditional, contemporary and fusion are hard rules. Keep, change, add, premium, cheaper and "this colour" act on the look being discussed. One question when a request is vague. Size, price and stock questions are answered by code.
+- **Privacy fix:** sizes and skin-tone colours were being sent to Gemini inside the brief. They no longer are, and a test guards it.
+- **Checked:** the brief's example requests are permanent tests, plus live conversations. Reading the live output caught problems the tests didn't: sandals for an engagement, mid-chat greetings, unsupported comfort claims, and pieces marked "kept" that nobody asked to keep.
+- _Your note:_

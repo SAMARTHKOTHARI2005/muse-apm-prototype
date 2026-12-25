@@ -1,3 +1,4 @@
+import { getProduct } from "./catalogue";
 import { SLOT_ORDER } from "./garments";
 import { OCCASIONS } from "./occasions";
 import type { Brief } from "./types";
@@ -20,6 +21,10 @@ export function isBrief(b: unknown): b is Brief {
     (x.kindColours === undefined ||
       (!!x.kindColours && typeof x.kindColours === "object" && Object.values(x.kindColours).every(strings))) &&
     (x.owned === undefined || (!!x.owned && typeof x.owned === "object")) &&
+    (x.direction === undefined || ["traditional", "contemporary", "fusion"].includes(x.direction as string)) &&
+    (x.pinned === undefined || (strings(x.pinned) && (x.pinned as string[]).length <= 5 && (x.pinned as string[]).every((id) => !!getProduct(id)))) &&
+    (x.goal === undefined || x.goal === "taller") &&
+    (x.vibe === undefined || (typeof x.vibe === "string" && x.vibe.length <= 80)) &&
     (x.palette === undefined || strings(x.palette)) &&
     (x.sizes === undefined || (!!x.sizes && typeof x.sizes === "object" && Object.values(x.sizes).every((v) => typeof v === "string"))) &&
     (x.fit === undefined || x.fit === "slim" || x.fit === "regular" || x.fit === "relaxed")

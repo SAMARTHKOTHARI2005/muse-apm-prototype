@@ -36,6 +36,16 @@ and try-on shows a friendly fallback. The UI says which mode answered.
 - **Muse:** after the profile, the shopper picks the occasion, what to wear and a budget, or types it. Every look must be in stock in their sizes; the look card preselects those sizes.
 - **For you** (`/for-you`): a Glance-style feed of complete looks across occasions, built by the same rules. Save (♥) or skip (✕); skipped pieces stay out of the feed.
 
+## How Muse thinks
+
+1. **Read.** Gemini (`lib/ai/stylist.ts`) turns the message into one small instruction, a `Move`: new request, adjust, swap a piece, keep a piece, richer, cheaper, or a question. If Gemini is busy or there is no key, keyword rules (`lib/stylist.ts`) produce the same `Move`.
+2. **Act.** `lib/turn.ts` carries the `Move` out in plain code, so "change the trousers" changes only the trousers whoever read it. `lib/outfits.ts` builds the looks. Occasion, budget, sizes, stock, a named garment and traditional/contemporary/fusion are hard rules.
+3. **Write.** Gemini names and describes the finished looks. Its words may not contain numbers, and prices, sizes and stock always come from code.
+
+Models: `gemini-3.5-flash-lite` first, `gemini-3.1-flash-lite` as backup. The backup is asked as soon as the first fails, or after 2 seconds without an answer. Body measurements, sizes and skin-tone colours are never sent to Gemini.
+
+`npm run test:live` runs real conversations against Gemini and uses the free quota.
+
 ## Catalogue and photos
 
 83 products in `data/products.json`, generated with their images by:

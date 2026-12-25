@@ -1,6 +1,7 @@
 // Words about a look, built only from catalogue fields. An LLM can replace these in Milestone 3.
-import { noun } from "./garments";
+import { noun, tradition } from "./garments";
 import { OCCASIONS, wantsRelaxed } from "./occasions";
+import { toneOf } from "./tones";
 import type { Brief, OutfitResult, Product } from "./types";
 
 export const inr = (n: number) => `₹${n.toLocaleString("en-IN")}`;
@@ -29,6 +30,13 @@ export function explainLook(items: Product[], brief: Brief): string[] {
     reasons.push(`An easy, neutral mix: ${list(items.map(piece))}.`);
   } else if (items.length > 1) {
     reasons.push(`A bolder mix, with ${list(accents.map((p) => p.colour))} together.`);
+  }
+
+  const indian = brief.direction && brief.direction !== "contemporary" ? items.filter((p) => tradition(p) > (p.slot === "footwear" ? 1 : 0)) : [];
+  if (indian.length) reasons.push(brief.direction === "fusion" && indian.length < items.length ? `The ${list(indian.map(noun))} ${indian.length > 1 || isPlural(indian[0]) ? "bring" : "brings"} the tradition; the rest is modern.` : `The ${list(indian.map(noun))} ${indian.length > 1 || isPlural(indian[0]) ? "keep" : "keeps"} it traditional.`);
+  if (brief.goal === "taller") {
+    const [top, bottom] = [items.find((p) => p.slot === "top"), items.find((p) => p.slot === "bottom")];
+    if (top && bottom && toneOf(top.colour) === toneOf(bottom.colour)) reasons.push("Similar tones from top to bottom make one long line, which tends to look taller.");
   }
 
   const flattering = brief.palette ? items.filter((p) => brief.palette!.includes(p.colour) && !p.neutral) : [];

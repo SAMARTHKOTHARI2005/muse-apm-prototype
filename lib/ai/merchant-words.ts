@@ -65,7 +65,7 @@ export async function writeOpportunityWords(opps: Opportunity[]): Promise<Opport
       ].join("\n"),
     )
     .join("\n\n");
-  const out = await generateJson<{ items?: Partial<Record<keyof OpportunityWords, unknown>>[] }>({ system: SYSTEM, user, schema: SCHEMA, temperature: 0.5 });
+  const { data: out } = await generateJson<{ items?: Partial<Record<keyof OpportunityWords, unknown>>[] }>({ system: SYSTEM, user, schema: SCHEMA, temperature: 0.5 });
   return opps.map((o, i) => {
     const f = fallbackOpportunityWords(o);
     const w = out.items?.[i] ?? {};

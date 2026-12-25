@@ -4,6 +4,9 @@ export type Slot = "top" | "bottom" | "footwear" | "layer" | "accessory";
 export type Occasion = "engagement" | "festive" | "office" | "date" | "casual";
 export type Style = "classic" | "minimal" | "streetwear" | "smart-casual" | "festive";
 
+/** How a look should sit between Indian and Western dress. A hard rule once the shopper says it. */
+export type Direction = "traditional" | "contemporary" | "fusion";
+
 export interface Variant {
   sku: string;
   size: string;
@@ -73,6 +76,13 @@ export interface Brief {
   /** From the profile's skin tone: colours that get a small ranking nudge. */
   palette?: string[];
   fit?: "slim" | "regular" | "relaxed";
+  direction?: Direction;
+  /** Product IDs the shopper asked to keep. Every look must contain them. */
+  pinned?: string[];
+  /** A visual effect they asked for. "taller" favours tonal looks and vertical lines. */
+  goal?: "taller";
+  /** The general feel they described or an inspiration, in a few words. Shown back, never used to pick products. */
+  vibe?: string;
 }
 
 export interface Outfit {
@@ -91,12 +101,15 @@ export type OutfitResult =
 export type StyleReply =
   | { kind: "ask"; reply: string; brief: Brief; options: string[] }
   | { kind: "unclear"; reply: string; options: string[] }
+  | { kind: "answer"; reply: string; brief: Brief; options: string[] }
   | { kind: "looks"; reply: string; brief: Brief; looks: LookView[]; options: string[]; opener?: string };
 
 /** Which engine read the brief and wrote the words, so the UI can say so honestly. */
 export interface AiMeta {
   provider: "gemini" | "rules";
   notes: "gemini" | "rules";
+  /** Which Gemini model answered, e.g. the backup. */
+  model?: string;
   ms: number;
   fallbackReason?: string;
 }
