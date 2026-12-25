@@ -46,7 +46,7 @@ realesrgan-ncnn-vulkan -i assets/source-images -o assets/source-images-4x -n rea
 ```
 
 `scripts/cutout.cjs` finds each garment on the original, takes its pixels from the 4× image, centres it on one
-studio backdrop, fades hems the original photo cut off and adds a floor shadow under shoes. Image files carry
+square studio backdrop (garments the original photo cut off at the hem sit flush on the bottom edge; whole pieces are centred) and adds a floor shadow under shoes. Image files carry
 a content hash so a rebuilt photo is never served stale. Names, prices, sizes, stock and copy are made up for the demo.
 
 ## Checks

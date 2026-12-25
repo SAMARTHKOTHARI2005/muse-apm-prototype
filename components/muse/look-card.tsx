@@ -14,27 +14,25 @@ function defaultSku(p: Product): string | null {
   return (inStock.find((v) => PREFERRED.includes(v.size)) ?? inStock[0])?.sku ?? null;
 }
 
-// Small landscape tiles: show a waistband or collar rather than the middle of a garment.
-const tileCrop = (p: Product) => (p.slot === "bottom" ? "object-top" : "");
 
 export function LookBoard({ items, className = "" }: { items: Product[]; className?: string }) {
   const [lead, ...rest] = items;
   if (!lead) return null;
   if (items.length === 1)
     return (
-      <div className={`relative aspect-[4/5] overflow-hidden bg-studio ${className}`}>
+      <div className={`relative aspect-square overflow-hidden bg-studio ${className}`}>
         <ProductImage product={lead} sizes="(max-width: 640px) 90vw, 520px" />
       </div>
     );
   return (
-    <div className={`grid aspect-[4/3] grid-cols-[1.25fr_1fr] gap-[3px] overflow-hidden bg-paper ${className}`}>
+    <div className={`grid aspect-[3/2] grid-cols-[2fr_1fr] gap-[3px] overflow-hidden bg-paper ${className}`}>
       <div className="relative overflow-hidden bg-studio">
         <ProductImage product={lead} sizes="(max-width: 640px) 55vw, 300px" />
       </div>
       <div className={`grid gap-[3px] ${rest.length > 2 ? "grid-cols-2" : ""}`} style={{ gridTemplateRows: `repeat(${Math.min(rest.length, 2)}, 1fr)` }}>
         {rest.slice(0, rest.length > 2 ? 4 : 2).map((p) => (
           <div key={p.id} className="relative overflow-hidden bg-studio">
-            <ProductImage product={p} sizes="(max-width: 640px) 40vw, 220px" className={tileCrop(p)} />
+            <ProductImage product={p} sizes="(max-width: 640px) 40vw, 220px" />
           </div>
         ))}
       </div>
@@ -99,7 +97,7 @@ export function LookCard({
             return (
               <li key={p.id} className="py-3">
                 <div className="flex items-center gap-3">
-                  <div className="relative h-[70px] w-[56px] shrink-0 overflow-hidden bg-studio">
+                  <div className="relative h-16 w-16 shrink-0 overflow-hidden bg-studio">
                     <ProductImage product={p} sizes="56px" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -155,7 +153,7 @@ export function LookCard({
                               onClick={() => swap(i, alt)}
                               className="group w-[118px] shrink-0 text-left"
                             >
-                              <div className="relative aspect-[4/5] overflow-hidden bg-studio ring-ink transition group-hover:ring-1">
+                              <div className="relative aspect-square overflow-hidden bg-studio ring-ink transition group-hover:ring-1">
                                 <ProductImage product={alt} sizes="118px" />
                               </div>
                               <p className="mt-1.5 line-clamp-2 text-[12px] leading-snug">{alt.name}</p>

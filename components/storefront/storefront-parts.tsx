@@ -139,7 +139,7 @@ export function CollectionGrid() {
           const soldOut = left === 0;
           return (
             <article key={p.id} className="group min-w-0">
-              <div className="relative aspect-[4/5] overflow-hidden bg-studio">
+              <div className="relative aspect-square overflow-hidden bg-studio">
                 <ProductImage product={p} priority={i < 4} sizes="(max-width: 767px) 46vw, (max-width: 1023px) 31vw, 23vw" className={`transition-transform duration-700 group-hover:scale-[1.03] ${soldOut ? "opacity-60" : ""}`} />
                 <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
                   {soldOut && <span className="bg-paper px-2 py-1 text-[10px] tracking-[0.12em] uppercase">Sold out</span>}
@@ -200,7 +200,7 @@ export function CategoryRail() {
         const count = products.filter((x) => x.active && FILTERS.find((f) => f.label === c.label)!.match(x)).length;
         return (
           <button key={c.label} type="button" onClick={() => showCollection(c.label)} className="group w-[42vw] shrink-0 snap-start self-start text-left sm:w-auto">
-            <div className="relative aspect-[4/5] overflow-hidden bg-studio">
+            <div className="relative aspect-square overflow-hidden bg-studio">
               <ProductImage product={p} sizes="(max-width: 639px) 42vw, (max-width: 1023px) 31vw, 15vw" className="transition-transform duration-700 group-hover:scale-[1.05]" />
             </div>
             <p className="mt-3 flex items-baseline justify-between gap-2 text-[12px] tracking-[0.14em] uppercase">
@@ -223,13 +223,13 @@ export function HeroLook() {
   const total = lead.price + bottom.price + shoes.price;
   return (
     <figure className="relative">
-      <div className="grid aspect-[5/4] grid-cols-[1.35fr_1fr] gap-2 sm:gap-3">
+      <div className="grid aspect-[3/2] grid-cols-[2fr_1fr] gap-2 sm:gap-3">
         <div className="relative overflow-hidden bg-studio">
           <ProductImage product={lead} priority sizes="(max-width: 1023px) 55vw, 30vw" />
         </div>
         <div className="grid grid-rows-2 gap-2 sm:gap-3">
           <div className="relative overflow-hidden bg-studio">
-            <ProductImage product={bottom} priority sizes="(max-width: 1023px) 40vw, 20vw" className="object-top" />
+            <ProductImage product={bottom} priority sizes="(max-width: 1023px) 40vw, 20vw" />
           </div>
           <div className="relative overflow-hidden bg-studio">
             <ProductImage product={shoes} priority sizes="(max-width: 1023px) 40vw, 20vw" />
@@ -282,7 +282,7 @@ export function FestiveEdit() {
       <div className="no-scrollbar -mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0">
         {items.map((p) => (
           <button key={p.id} type="button" onClick={() => shop.openMuse(`Build a complete look around the ${p.name}.`)} className="group w-[58vw] shrink-0 snap-start self-start text-left sm:w-auto">
-            <div className="relative aspect-[4/5] overflow-hidden bg-studio">
+            <div className="relative aspect-square overflow-hidden bg-studio">
               <ProductImage product={p} sizes="(max-width: 639px) 58vw, 20vw" className="transition-transform duration-700 group-hover:scale-[1.04]" />
             </div>
             <p className="mt-3 truncate text-[14px]">{p.name}</p>

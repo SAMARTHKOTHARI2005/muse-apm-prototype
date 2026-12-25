@@ -90,11 +90,11 @@ const FOOTWEAR = [
   ["footwear_02", "UT-FW-02", "Black Leather Sneakers", 1799, "black", true, 2, "CD", "mi st", "Leather", "All-black leather sneakers. Sharp enough with tailoring."],
   ["footwear_03", "UT-FW-03", "Retro Runner Sneakers", 2299, "beige", true, 1, "C", "st", "Suede and mesh", "A chunky retro runner in sand suede and mesh."],
   ["footwear_06", "UT-FW-04", "Cap-Toe Oxfords", 2799, "brown", true, 5, "EO", "cl", "Calf leather", "Brown calf leather oxfords with a cap toe. The formal shoe."],
-  ["footwear_07", "UT-FW-05", "Wingtip Brogues", 2299, "brown", true, 4, "EOD", "cl", "Calf leather", "Full brogue detailing in dark brown leather."],
-  ["footwear_08", "UT-FW-06", "Horsebit Loafers", 2199, "black", true, 4, "EDO", "cl", "Polished leather", "Polished black loafers with a metal bit. Effortless with trousers or a kurta."],
-  ["footwear_09", "UT-FW-07", "Suede Penny Loafers", 1799, "tan", true, 3, "DEOF", "cl sc", "Suede", "Tan suede penny loafers. The smart-casual shoe."],
-  ["footwear_10", "UT-FW-08", "Chelsea Boots", 2799, "black", true, 3, "DO", "mi cl", "Leather", "Black leather Chelsea boots with elastic gussets."],
-  ["footwear_11", "UT-FW-09", "Suede Chukka Boots", 2299, "brown", true, 2, "CD", "sc", "Suede", "Chocolate suede chukkas on a stacked sole."],
+  ["footwear_07", "UT-FW-05", "Wingtip Brogues", 2099, "brown", true, 4, "EOD", "cl", "Calf leather", "Full brogue detailing in dark brown leather."],
+  ["footwear_08", "UT-FW-06", "Horsebit Loafers", 1899, "black", true, 4, "EDO", "cl", "Polished leather", "Polished black loafers with a metal bit. Effortless with trousers or a kurta."],
+  ["footwear_22", "UT-FW-07", "Leather Court Sneakers", 1899, "white", true, 2, "CDO", "mi sc cl", "Leather", "White leather court sneakers with a tan heel tab. Smart enough for a dinner or a relaxed office."],
+  ["footwear_24", "UT-FW-08", "Canvas Plimsolls", 1199, "white", true, 1, "C", "mi st", "Cotton canvas", "Classic white canvas plimsolls with a navy foxing stripe."],
+  ["footwear_17", "UT-FW-09", "Strap Sandals", 1299, "black", true, 1, "C", "st", "Webbing and rubber", "Adjustable black strap sandals on a cushioned sole. Built for travel days."],
   ["footwear_16", "UT-FW-10", "Two-Strap Sandals", 1199, "brown", true, 1, "CF", "st", "Leather and cork", "Buckled leather sandals on a cork footbed."],
   ["footwear_19", "UT-FW-11", "Woven Leather Sandals", 1399, "tan", true, 2, "FC", "fe sc", "Hand-woven leather", "Hand-woven tan leather slip-ons. Breezy with kurtas and chinos."],
   ["footwear_20", "UT-FW-12", "Embroidered Juttis", 1299, "ivory", true, 3, "F", "fe", "Embroidered leather", "Ivory juttis with tonal thread embroidery. The finishing touch for festive looks."],
@@ -119,10 +119,19 @@ const LAYERS = [
 
 // Images whose garment runs off the edge of the frame need a looser fit.
 // Every piece is centred in the same 4:5 frame; each category gets one fit box so a row looks even.
-const IMAGE_OPTS = { top: { fillW: 0.8, fillH: 0.8, cutBottom: true }, kurta: { fillW: 0.78, fillH: 0.82, fade: 0.05 }, bottom: { fillW: 0.7, fillH: 0.84, cutBottom: true }, footwear: { shadow: true, fillW: 0.84, fillH: 0.6, fade: 0 }, layer: { fillW: 0.8, fillH: 0.82, cutBottom: true }, polo: { fillW: 0.82, fillH: 0.76, cutBottom: true } };
+const IMAGE_OPTS = {
+  // Cropped at the hem in the source sheets: sit flush on the bottom edge, same headroom for every piece.
+  top: { cutBottom: true, fillW: 0.84, headroom: 0.1 },
+  polo: { cutBottom: true, fillW: 0.86, headroom: 0.12 },
+  bottom: { cutBottom: true, fillW: 0.84, headroom: 0.08 },
+  layer: { cutBottom: true, fillW: 0.86, headroom: 0.1 },
+  // Whole garments: centred.
+  kurta: { fillW: 0.8, fillH: 0.86 },
+  footwear: { shadow: true, fillW: 0.86, fillH: 0.62 },
+};
 
 // Light garments on a light backdrop need a stricter cut.
-const TUNE = { footwear_09: { extend: 0.06 }, footwear_10: { extend: 0.05 }, footwear_11: { extend: 0.05 }, kurta_10: { hiresMask: true, T: 22, step: 3 }, kurta_23: { hiresMask: true, T: 22, step: 3 }, kurta_14: { hiresMask: true, T: 16, step: 2 }, grid1_shirt_16: { T: 24, step: 5 }, footwear_20: { T: 20, step: 4 }, footwear_01: { T: 20, step: 4 }, pants_07: { T: 22, step: 4 }, pants_21: { T: 20, step: 4 }, pants_19: { T: 22, step: 4 }, blazer_05: { T: 22, step: 4 }, blazer_10: { T: 20, step: 4 } };
+const TUNE = { footwear_22: { hiresMask: true, T: 16, step: 2 }, footwear_24: { hiresMask: true, T: 16, step: 2 }, kurta_10: { hiresMask: true, T: 22, step: 3 }, kurta_23: { hiresMask: true, T: 22, step: 3 }, kurta_14: { hiresMask: true, T: 16, step: 2 }, grid1_shirt_16: { T: 24, step: 5 }, footwear_20: { T: 20, step: 4 }, footwear_01: { T: 20, step: 4 }, pants_07: { T: 22, step: 4 }, pants_21: { T: 20, step: 4 }, pants_19: { T: 22, step: 4 }, blazer_05: { T: 22, step: 4 }, blazer_10: { T: 20, step: 4 } };
 
 let seed = 20261225;
 const rand = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);

@@ -84,7 +84,7 @@ async function cutout(file,out,opt={}){
   return compose({file,data,W,H,mask,bg,cut,box:[bx0,by0,bx1,by1]},out,opt);
 }
 
-const CANVAS_W=1000, CANVAS_H=1250;
+const CANVAS_W=1200, CANVAS_H=1200; // square: fits tall trousers and wide polos alike
 
 /** Reads the garment's pixels from the 4x upscaled photo when there is one, else the original. */
 async function hiresRegion(file,hires,box,gain){
@@ -115,25 +115,16 @@ async function alphaFor(mask,W,box,w,h,cut,fade){
 
 async function compose({file,mask,W,bg,cut,box},out,opt){
   const gain=HOUSE.map((h,k)=>h/bg[k]);
-  let {buf,w,h}=await hiresRegion(file,opt.hires,box,gain);
-  if(opt.cutBottom)cut={...cut,b:true}; // these garments are always cropped at the hem in the source sheets
-  let alpha=await alphaFor(mask,W,box,w,h,cut,opt.fade??0.16);
-  if(opt.extend){ // the photo cut the sole off: add a plain sole edge in the shoe's darkest bottom colour
-    const n=Math.round(h*opt.extend),b2=Buffer.alloc(w*(h+n)*3),a2=Buffer.alloc(w*(h+n));
-    buf.copy(b2,0,0,w*h*3);alpha.copy(a2,0,0,w*h);
-    const src=Math.max(0,h-3),px=[];
-    for(let y=h-8;y<h;y++)for(let x=0;x<w;x++)if(alpha[y*w+x]>200){const i=(y*w+x)*3;px.push([buf[i],buf[i+1],buf[i+2]]);}
-    px.sort((u,v)=>(u[0]+u[1]+u[2])-(v[0]+v[1]+v[2]));
-    const dark=px.slice(0,Math.max(1,px.length/5|0));const sole=[0,1,2].map((c)=>dark.reduce((t,p)=>t+p[c],0)/dark.length);
-    for(let y=h;y<h+n;y++){const k=1-0.25*((y-h)/n);for(let x=0;x<w;x++){for(let c=0;c<3;c++)b2[(y*w+x)*3+c]=Math.round(sole[c]*k);a2[y*w+x]=alpha[src*w+x];}}
-    buf=b2;alpha=a2;h+=n;
-  }
+  const {buf,w,h}=await hiresRegion(file,opt.hires,box,gain);
+  // No fades: a garment the source photo cut off at the hem is placed flush on the frame's bottom edge instead.
+  const flush=!!opt.cutBottom;
+  const alpha=await alphaFor(mask,W,box,w,h,{},0);
   const rgba=Buffer.alloc(w*h*4);for(let p=0;p<w*h;p++){rgba[p*4]=buf[p*3];rgba[p*4+1]=buf[p*3+1];rgba[p*4+2]=buf[p*3+2];rgba[p*4+3]=alpha[p];}
   // every piece centred in the same frame, scaled to fit the category's box
   const CW=CANVAS_W,CH=CANVAS_H,fillW=opt.fillW??0.8,fillH=opt.fillH??0.8;
-  const s=Math.min((CW*fillW)/w,(CH*fillH)/h);
+  const s=flush?Math.min((CW*fillW)/w,(CH*(1-(opt.headroom??0.1)))/h):Math.min((CW*fillW)/w,(CH*fillH)/h);
   const tw=Math.round(w*s),th=Math.round(h*s);
-  const left=Math.round((CW-tw)/2),top=Math.round((CH-th)/2+(opt.lift??0)*CH);
+  const left=Math.round((CW-tw)/2),top=flush?CH-th:Math.round((CH-th)/2+(opt.lift??0)*CH);
   const big=await sharp(rgba,{raw:{width:w,height:h,channels:4}}).resize(tw,th,{kernel:"lanczos3"}).sharpen({sigma:0.7,m1:0.4,m2:1.2}).png().toBuffer();
   const layers=[{input:big,left,top}];
   if(opt.shadow){ // drawn over the cut-out with multiply, so the floor reads even where the photo's own floor survived // soft contact shadow under shoes

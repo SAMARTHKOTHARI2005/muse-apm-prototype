@@ -37,3 +37,9 @@ Human decisions are marked **Decision (you)**. Fill in the _Your note_ lines in 
 - **AI produced:** with your OK, a local 4× upscale using the open-source Real-ESRGAN model (free, no account), blended with 20% of the original to keep fabric grain. Every product is now centred in one frame with a fixed size per category; hems cut off by the original photo fade out; three shoes with cut-off heels get a plain sole edge and a floor shadow; pale kurtas are cut out on the 4× image to remove a halo. Image files are content-hashed so changes always show.
 - **Also fixed:** "not stiff" is now read as relaxed, so "Client presentation, not stiff" gives smart-casual looks.
 - _Your note:_
+
+## 25 Dec — No fades, square frames, complete shoes
+- **Feedback (you):** the bottom fades hid part of every product, and some shoes were half cut.
+- **Cause:** the source photos themselves stop at the hem (shirts, polos, trousers, blazers) and three shoes lose their heels. Fading hid the cut but also hid the product.
+- **Change:** removed all fades. Images are now square: cropped garments sit flush on the tile's bottom edge, so the crop reads as the photo frame; kurtas and shoes are whole and centred. Replaced the three shoes with cut heels (penny loafer, Chelsea, chukka) with complete photos (court sneakers, canvas plimsolls, strap sandals). Product tiles across the site are square to match.
+- _Your note:_

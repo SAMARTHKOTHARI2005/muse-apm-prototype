@@ -23,7 +23,7 @@ export function BagView() {
       <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-5 sm:px-7">
         {rows.map((r) => (
           <li key={r.sku} className="flex gap-4 py-4">
-            <div className="relative h-[110px] w-[88px] shrink-0 overflow-hidden bg-studio">
+            <div className="relative h-24 w-24 shrink-0 overflow-hidden bg-studio">
               <ProductImage product={r.product} sizes="88px" />
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
