@@ -248,3 +248,17 @@ describe("Gemini with a backup", () => {
     expect(sent).not.toMatch(/sizes|palette|"fit"|charcoal/);
   });
 });
+
+describe("Muse's working steps", () => {
+  const ask = (accept: string) => POST(new Request("http://test", { method: "POST", headers: { accept }, body: JSON.stringify({ merchant: "urban-theory", message: "a kurta for a sangeet under 6000" }) }));
+
+  it("sends each step as it happens, then the same reply plain JSON gives", async () => {
+    const lines = (await (await ask("application/x-ndjson")).text()).trim().split("\n").map((l) => JSON.parse(l));
+    expect(lines.slice(0, -1).every((l) => l.step?.text)).toBe(true);
+    const reply = lines.at(-1).reply as Reply;
+    const plain = (await (await ask("application/json")).json()) as Reply;
+    expect(looksOf(reply)).toEqual(looksOf(plain));
+    expect(reply.ai.steps!.every((s) => s.done)).toBe(true);
+    expect(reply.ai.steps!.map((s) => s.id)).toEqual(["read", "match", "build"]); // no "write" step: no AI wrote anything
+  });
+});

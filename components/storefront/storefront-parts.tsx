@@ -6,6 +6,7 @@ import { ProductCard, productHref } from "@/components/product/product-card";
 import { ProductImage } from "@/components/product/product-image";
 import { useStore } from "@/components/shop/store-context";
 import { useShop } from "@/components/shop/shop-provider";
+import { MuseMark } from "@/components/muse/muse-mark";
 import { getProduct } from "@/lib/catalogue";
 import { pickForYou } from "@/lib/feed";
 import { onShelf } from "@/lib/merchants";
@@ -26,8 +27,9 @@ export function HeroPrompt({ dark }: { dark?: boolean }) {
           shop.openMuse(text.trim() || undefined);
           setText("");
         }}
-        className="flex items-center gap-2 border border-ink/25 bg-white/90 p-1.5 pl-5 text-ink transition focus-within:border-ink"
+        className="muse flex items-center gap-3 rounded-2xl border border-edge bg-white p-1.5 pl-3 text-ink transition focus-within:border-clay"
       >
+        <MuseMark size={28} />
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -35,7 +37,7 @@ export function HeroPrompt({ dark }: { dark?: boolean }) {
           aria-label="Tell Muse what you're dressing for"
           className="min-w-0 flex-1 bg-transparent py-2.5 text-[15px] outline-none placeholder:text-stone"
         />
-        <button type="submit" className="shrink-0 bg-ink px-5 py-3 text-[12px] tracking-[0.1em] text-paper uppercase transition hover:bg-graphite">
+        <button type="submit" className="min-h-11 shrink-0 bg-night px-5 text-[14px] font-medium text-paper transition hover:bg-graphite">
           Ask Muse
         </button>
       </form>
@@ -249,7 +251,7 @@ export function HeroLook({ dark }: { dark?: boolean }) {
       </div>
       <figcaption className={`mt-4 flex flex-wrap items-end justify-between gap-4 border-t pt-4 ${dark ? "border-paper/25" : "border-line"}`}>
         <div>
-          <p className={`eyebrow ${dark ? "text-gilt" : "text-stone"}`}>Styled by Muse · {hero.caption}</p>
+          <p className={`eyebrow ${dark ? "text-gilt" : "text-stone"}`}><MuseMark size={16} className="mr-1.5 align-[-3px]" /> Styled by Muse · {hero.caption}</p>
           <p className={`mt-1.5 text-[14px] ${dark ? "text-paper/80" : "text-graphite"}`}>
             {lead.name}, {bottom.name.toLowerCase()}, {shoes.name.toLowerCase()} · <span className={`tabular-nums ${dark ? "text-paper" : "text-ink"}`}>{inr(total)}</span>
           </p>
@@ -396,12 +398,12 @@ export function FloatingMuse() {
       type="button"
       onClick={() => shop.openMuse()}
       aria-label="Style with Muse"
-      className={`fixed bottom-5 right-5 z-50 items-center gap-3 ${onProduct ? "hidden lg:flex" : "flex"} rounded-full bg-ink py-2.5 pl-2.5 pr-5 text-paper shadow-[0_12px_40px_-12px_rgba(0,0,0,0.5)] transition hover:-translate-y-0.5`}
+      className={`fixed bottom-5 right-5 z-50 items-center gap-3 ${onProduct ? "hidden lg:flex" : "flex"} muse rounded-full bg-night py-2.5 pl-2.5 pr-5 text-paper shadow-[0_12px_40px_-12px_rgba(0,0,0,0.5)] transition hover:-translate-y-0.5`}
     >
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-paper font-display text-[20px] text-ink">M</span>
+      <MuseMark size={36} />
       <span className="text-left">
         <span className="block text-[13px]">Style with Muse</span>
-        <span className="block text-[12px] text-paper/60">Your personal stylist</span>
+        <span className="block text-[12px] text-paper/75">Your AI stylist</span>
       </span>
     </button>
   );

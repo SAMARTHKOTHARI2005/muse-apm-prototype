@@ -14,7 +14,7 @@ import { applyProfile, parseProfile, recommendSizes, sizeLine } from "@/lib/prof
 import { askReply, factAnswer, lookReply, stretchReply, whatChanged } from "@/lib/replies";
 import { readMove } from "@/lib/stylist";
 import { briefAround, planTurn, type Move, type Plan, type TurnContext } from "@/lib/turn";
-import type { AiMeta, Brief, LookView, Product, StyleReply } from "@/lib/types";
+import type { AiMeta, Brief, LookView, MuseStep, Product, StyleReply } from "@/lib/types";
 
 const NO_NOTE = { kept: [], changed: [], price: null, droppedColour: null };
 
@@ -28,14 +28,47 @@ function followUps(brief: Brief, looks: Product[][]): string[] {
   return out.slice(0, 5);
 }
 
+/** The brief in a few words, for "Understood: …". Only what was actually read. */
+function understood(b: Brief): string {
+  const said = [b.occasion && OCCASION_NAME[b.occasion], b.direction, ...Object.values(b.kinds ?? {}), b.budget !== null && `under ${inr(b.budget)}`, b.avoidColours.length > 0 && `no ${b.avoidColours.join(" or ")}`];
+  return said.filter(Boolean).join(", ");
+}
+const OCCASION_NAME = { engagement: "engagement or wedding", festive: "festive", office: "office", date: "evening out", casual: "off-duty" };
+
+type Body = Record<string, unknown> & { message?: unknown };
+type Tell = (id: MuseStep["id"], text: string, done?: boolean) => void;
+
+/** Answers in one piece, or, when the page asks for it, line by line: each step as it happens, then the reply. */
 export async function POST(request: Request): Promise<Response> {
+  const body: Body | null = await request.json().catch(() => null);
+  if (!request.headers.get("accept")?.includes("application/x-ndjson")) {
+    const { status, data } = await turn(body, () => {});
+    return Response.json(data, { status });
+  }
+  const text = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(out) {
+      const line = (data: unknown) => out.enqueue(text.encode(`${JSON.stringify(data)}\n`));
+      try {
+        const { data } = await turn(body, (id, words, done = false) => line({ step: { id, text: words, done } }));
+        line({ reply: data });
+      } catch {
+        line({ reply: { error: "Something went wrong" } });
+      }
+      out.close();
+    },
+  });
+  return new Response(stream, { headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" } });
+}
+
+async function turn(body: Body | null, announce: Tell): Promise<{ status: number; data: unknown }> {
   const started = Date.now();
-  const body = await request.json().catch(() => null);
+  const bad = (error: string) => ({ status: 400, data: { error } });
   const message = typeof body?.message === "string" ? body.message.trim().slice(0, 500) : "";
-  if (!message) return Response.json({ error: "Send a message" }, { status: 400 });
+  if (!body || !message) return bad("Send a message");
   // Every turn belongs to one merchant. Products from anyone else's catalogue are dropped before anything reads them.
   const found = merchantById(body.merchant);
-  if (!found) return Response.json({ error: "Unknown merchant" }, { status: 400 });
+  if (!found) return bad("Unknown merchant");
   const merchant = withSettings(found, parseSettings(body.settings, found));
   const ours = (id: unknown): id is string => sells(merchant, id);
 
@@ -47,19 +80,27 @@ export async function POST(request: Request): Promise<Response> {
   const ctx: TurnContext = {
     previous: isBrief(body.previous) && (body.previous.pinned ?? []).every(ours) ? body.previous : null,
     looks,
-    focus: Number.isInteger(body.focus) && body.focus >= 0 && body.focus < looks.length ? body.focus : 0,
+    focus: Number.isInteger(body.focus) && (body.focus as number) >= 0 && (body.focus as number) < looks.length ? (body.focus as number) : 0,
     viewing: ours(body.viewing) ? getProduct(body.viewing)! : null,
   };
   const edits = runningEdits(parseEdits(body.edits, merchant.discountCap), merchant).filter((e) => e.productIds.every(ours));
   const profile = parseProfile(body.profile);
   const meta: AiMeta = { provider: "rules", notes: "rules", ms: 0 };
-  const send = (reply: StyleReply) => Response.json({ ...reply, ai: { ...meta, ms: Date.now() - started } });
+  const steps: MuseStep[] = [];
+  const tell: Tell = (id, words, done = false) => {
+    const at = steps.findIndex((s) => s.id === id);
+    if (at < 0) steps.push({ id, text: words, done });
+    else steps[at] = { id, text: words, done };
+    announce(id, words, done);
+  };
+  const send = (reply: StyleReply) => ({ status: 200, data: { ...reply, ai: { ...meta, steps, ms: Date.now() - started } } });
   const failed = (e: unknown) => { meta.fallbackReason = e instanceof Error ? e.message : "AI error"; };
 
   // 1. What do they want? A tapped chip or "Style it" button is already exact; words are read by Gemini, or by rules if it's busy.
   const anchor = ours(body.anchor) ? getProduct(body.anchor) : undefined;
   const exact = body.rebuild === true && isBrief(body.brief) && (body.brief.pinned ?? []).every(ours) ? (body.brief as Brief) : anchor ? { ...briefAround(anchor), budget: ctx.previous?.budget ?? null, avoidColours: ctx.previous?.avoidColours.filter((c) => c !== anchor.colour) ?? [] } : null;
   let plan: Plan;
+  tell("read", "Reading your message");
   if (exact) plan = { do: "looks", brief: exact, options: {}, note: NO_NOTE };
   else {
     let move: Move | null = null;
@@ -78,6 +119,9 @@ export async function POST(request: Request): Promise<Response> {
     plan = planTurn(move, body.complete === true && !ctx.previous ? { ...ctx, previous: { occasion: null, budget: null, styles: [], avoidColours: [], formality: 2 } } : ctx);
   }
 
+  const got = "brief" in plan ? understood(plan.brief) : "";
+  tell("read", got ? `Understood: ${got}` : "Read your message", true);
+
   // 2. Turns that don't need new looks.
   if (plan.do === "unclear")
     return send({ kind: "unclear", reply: "I'm not sure what to change there. You can name a piece, a colour, a budget or the feel you want.", options: ["Change the trousers", "Make it more relaxed", "Different looks"] });
@@ -90,9 +134,11 @@ export async function POST(request: Request): Promise<Response> {
     let reply = factAnswer(plan.topic, plan.look, plan.brief, profile);
     const items = plan.look.map((id) => getProduct(id)!);
     if (!reply && hasGeminiKey()) {
+      tell("write", "Looking at the pieces to answer you");
       try {
         reply = await answerQuestion(message, items, plan.brief, merchant);
         if (reply) meta.notes = "gemini";
+        tell("write", "Looked at the pieces to answer you", true);
       } catch (e) {
         failed(e);
       }
@@ -102,7 +148,10 @@ export async function POST(request: Request): Promise<Response> {
 
   // 3. Code builds and checks the looks. The profile adds sizes that must be in stock, a colour nudge, fit and taste.
   const brief = applyProfile(plan.brief, profile, merchant.sizing);
-  const result = buildOutfits(brief, recommendable(merchant), plan.options);
+  const pool = recommendable(merchant);
+  tell("match", `Going through ${pool.length} pieces`);
+  const result = buildOutfits(brief, pool, plan.options);
+  tell("match", `Went through ${pool.length} pieces: ${result.pieces} suit this${brief.sizes ? " and are in stock in your sizes" : " and are in stock"}`, true);
   let built: Product[][] = result.outfits.filter((o) => validateOutfit(o, brief).length === 0).map((o) => o.items);
 
   // 4. A merchant-approved set that fits this brief leads, unless they are adjusting a look they already have.
@@ -114,6 +163,8 @@ export async function POST(request: Request): Promise<Response> {
     built = [items, ...built.filter((l) => l.map((p) => p.id).sort().join() !== key)].slice(0, 3);
   }
 
+  tell("build", `Compared ${result.compared.toLocaleString("en-IN")} ${result.compared === 1 ? "outfit" : "outfits"} and ${built.length ? `kept ${built.length}. Prices and stock checked` : "none fit"}`, true);
+
   // If the change made no difference, say that instead of presenting the same looks as new.
   const keyOf = (ls: string[][]) => ls.map((ids) => [...ids].sort().join("+")).sort().join("|");
   if (!exact && looks.length && built.length && keyOf(built.map((l) => l.map((p) => p.id))) === keyOf(looks)) return already(brief);
@@ -122,6 +173,7 @@ export async function POST(request: Request): Promise<Response> {
   let words = fallbackWords(built, brief);
   let opener: string | undefined;
   if (hasGeminiKey() && built.length && (meta.provider === "gemini" || exact)) {
+    tell("write", "Writing your stylist's notes");
     try {
       const out = await writeLookWords(built, brief, merchant, message, whatChanged(plan.note));
       words = out.looks;
@@ -131,6 +183,8 @@ export async function POST(request: Request): Promise<Response> {
       failed(e);
     }
   }
+
+  if (steps.some((s) => s.id === "write")) tell("write", meta.notes === "gemini" ? "Wrote your stylist's notes" : "Used Muse's own notes, because the AI was busy", true);
 
   const views: LookView[] = built.map((items, i) => ({
     ids: items.map((p) => p.id),

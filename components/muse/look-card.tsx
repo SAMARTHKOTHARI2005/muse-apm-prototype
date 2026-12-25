@@ -80,11 +80,11 @@ export function LookCard({
   const chosen = items.map((p) => (p.id in sizes ? sizes[p.id] : defaultSku(p, brief.sizes?.[p.slot])));
 
   return (
-    <article className={`animate-rise overflow-hidden rounded-[2px] border bg-white transition-colors ${refine?.selected ? "border-ink" : "border-line"}`} style={{ animationDelay: `${index * 90}ms` }}>
+    <article className={`muse animate-rise overflow-hidden rounded-2xl border bg-white text-ink transition-colors ${refine?.selected ? "border-clay" : "border-line"}`} style={{ animationDelay: `${index * 90}ms` }}>
       <div className="relative">
         <LookBoard items={items} />
         {look.edit && (
-          <span className="absolute left-3 top-3 bg-ink px-2.5 py-1.5 text-[12px] tracking-[0.12em] text-paper uppercase">
+          <span className="absolute left-3 top-3 bg-ink px-2.5 py-1.5 text-[12px] text-paper">
             {merchantOf(look.ids[0])?.name} Edit · {look.edit.discountPct}% off as a set
           </span>
         )}
@@ -236,7 +236,7 @@ export function LookCard({
                   onAdd(chosen.filter((s): s is string => !!s), look);
                   setSizing(false);
                 }}
-                className="flex-1 bg-ink px-4 py-3.5 text-[13px] tracking-[0.06em] text-paper transition hover:bg-graphite disabled:opacity-40"
+                className="flex-1 bg-ink px-4 py-3.5 text-[13px] text-paper transition hover:bg-graphite disabled:opacity-40"
               >
                 Add {items.length} pieces · {inr(total)}
               </button>
@@ -252,14 +252,14 @@ export function LookCard({
                   setSwapping(null);
                   setSizing(true);
                 }}
-                className="flex-1 bg-ink px-4 py-3.5 text-[13px] tracking-[0.06em] text-paper transition hover:bg-graphite"
+                className="flex-1 bg-ink px-4 py-3.5 text-[13px] text-paper transition hover:bg-graphite"
               >
                 Choose sizes & add the look
               </button>
               <button
                 type="button"
                 onClick={() => onTryOn(look)}
-                className="border border-ink px-4 text-[13px] tracking-[0.04em] transition hover:bg-ink hover:text-paper"
+                className="border border-ink px-4 text-[13px] transition hover:bg-ink hover:text-paper"
               >
                 On my figure
               </button>

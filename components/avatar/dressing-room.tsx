@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
+import { PhotoNote } from "@/components/muse/photo-note";
+import { MuseMark } from "@/components/muse/muse-mark";
 import { productHref } from "@/components/product/product-card";
 import { useShop } from "@/components/shop/shop-provider";
-import { CheckIcon, CloseIcon, HeartIcon, SparkleIcon } from "@/components/ui/icons";
+import { CheckIcon, CloseIcon, HeartIcon } from "@/components/ui/icons";
 import { getProduct, isAvailable, sells, totalFor } from "@/lib/catalogue";
 import { useLocal } from "@/lib/client/local-store";
 import { inr, lookTitle } from "@/lib/explain";
@@ -103,16 +105,19 @@ export function DressingRoom() {
   const stage = other ? "h-[36dvh] min-h-[250px] lg:h-[calc(100dvh-300px)] lg:min-h-[440px]" : "h-[44dvh] min-h-[300px] lg:h-[calc(100dvh-250px)] lg:min-h-[480px]";
 
   const tab = (id: typeof panel, label: string) => (
-    <button type="button" aria-pressed={panel === id} onClick={() => setPanel(id)} className={`min-h-11 flex-1 border-b-2 text-[13px] tracking-[0.08em] uppercase transition ${panel === id ? "border-ink text-ink" : "border-line text-stone hover:text-ink"}`}>
+    <button type="button" aria-pressed={panel === id} onClick={() => setPanel(id)} className={`min-h-11 flex-1 rounded-none border-b-2 text-[13px] transition ${panel === id ? "border-ink text-ink" : "border-line text-stone hover:text-ink"}`}>
       {label}
     </button>
   );
 
   return (
+    <div className="muse bg-paper text-ink">
     <div className="mx-auto max-w-[1440px] px-4 pb-28 pt-5 sm:px-8 lg:pb-16">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <h1 className="font-display text-[36px] leading-none sm:text-[48px]">Dressing room</h1>
-        <p className="max-w-md text-[13px] leading-relaxed text-stone">A style preview on a figure drawn from your measurements. It shows how pieces look together, not exactly how they will fit.</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <h1 className="flex items-center gap-3 font-display text-[32px] leading-none sm:text-[40px]">
+          <MuseMark size={36} /> Dressing room
+        </h1>
+        <p className="max-w-lg text-[13px] leading-relaxed text-stone">Drag the figure to turn it. This is a style preview built from your measurements, not a fit prediction. Sides and back are rebuilt from each product&apos;s front photo.</p>
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-8">
@@ -139,7 +144,7 @@ export function DressingRoom() {
           </div>
           <div className="mt-2 flex flex-wrap gap-2">
             <button type="button" onClick={finish} className="flex min-h-11 flex-1 items-center justify-center gap-2 border border-ink px-3 text-[13px] transition hover:bg-ink hover:text-paper">
-              <SparkleIcon size={16} /> Muse, finish this look
+              <MuseMark size={20} /> Muse, finish this look
             </button>
             <button type="button" onClick={() => setOther(other ? null : wearing)} disabled={!items.length} className="min-h-11 border border-edge px-4 text-[13px] transition hover:border-ink disabled:opacity-40">
               {other ? "Stop comparing" : "Compare"}
@@ -164,7 +169,7 @@ export function DressingRoom() {
               </div>
               {draft && (
                 <div className="mt-3 flex gap-2">
-                  <button type="button" onClick={() => { shop.saveProfile(draft); setDraft(null); shop.notify("Your figure is saved."); }} className="min-h-12 flex-1 bg-ink text-[13px] tracking-[0.08em] text-paper uppercase hover:bg-graphite">
+                  <button type="button" onClick={() => { shop.saveProfile(draft); setDraft(null); shop.notify("Your figure is saved."); }} className="min-h-12 flex-1 bg-ink text-[13px] text-paper hover:bg-graphite">
                     Save my figure
                   </button>
                   <button type="button" onClick={() => setDraft(null)} className="min-h-12 border border-edge px-5 text-[13px] hover:border-ink">
@@ -241,13 +246,15 @@ export function DressingRoom() {
             {items.length > 0 && !ready && <p className="mt-2 text-[13px] text-alert">One piece is sold out in your size. Pick another size or another piece.</p>}
             <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-line bg-paper px-4 py-3 lg:static lg:mt-3 lg:border-0 lg:p-0" style={{ paddingBottom: "max(12px, env(safe-area-inset-bottom))" }}>
               <p className="text-[20px] tabular-nums">{inr(total)}</p>
-              <button type="button" disabled={!ready} onClick={add} className="min-h-12 flex-1 bg-ink text-[13px] tracking-[0.08em] text-paper uppercase transition hover:bg-graphite disabled:opacity-40">
+              <button type="button" disabled={!ready} onClick={add} className="min-h-12 flex-1 bg-ink text-[13px] text-paper transition hover:bg-graphite disabled:opacity-40">
                 Add {items.length || ""} to bag
               </button>
             </div>
+            <PhotoNote className="mt-5" />
           </section>
         </div>
       </div>
+    </div>
     </div>
   );
 }

@@ -73,7 +73,7 @@ export function ForYouFeed() {
   const addLook = (skus: string[], look: LookView) => {
     const refused = shop.add(skus);
     log("add_look", { ids: look.ids, skus, from: "feed" });
-    shop.notify(refused.length ? "Some sizes just sold out and weren't added." : `Added ${skus.length} pieces to your bag.`);
+    shop.notify(refused.length ? "Some sizes just sold out and weren't added." : `Added ${skus.length} pieces to your bag.`, look.ids);
   };
   const tryOn = (look: LookView) => {
     log("try_on", { ids: look.ids });

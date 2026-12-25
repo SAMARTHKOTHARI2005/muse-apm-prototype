@@ -1,4 +1,6 @@
 // A merchant's home page, laid out from their settings.
+import { PhotoNote } from "@/components/muse/photo-note";
+import { MuseMark } from "@/components/muse/muse-mark";
 import { CategoryRail, CollectionGrid, FeatureBand, ForYouBand, HeroLook, HeroPrompt, MuseCta } from "@/components/storefront/storefront-parts";
 import { inr } from "@/lib/explain";
 import type { Merchant } from "@/lib/merchants";
@@ -57,30 +59,35 @@ export function StoreHome({ merchant }: { merchant: Merchant }) {
         </div>
       </section>
 
-      <section className="on-dark bg-ink px-6 py-20 text-paper sm:py-28">
+      <section className="muse on-dark bg-night px-6 py-20 text-paper sm:py-28">
         <div className="mx-auto grid max-w-[1200px] gap-12 lg:grid-cols-[1fr_1.2fr] lg:items-center">
           <div>
-            <p className="eyebrow text-gilt">Introducing Muse</p>
-            <h2 className="mt-5 font-display text-[52px] leading-[0.98] sm:text-[68px]">
-              A stylist who knows
+            <p className="flex items-center gap-3 text-[15px] text-gilt">
+              <MuseMark size={44} /> Muse, by Razorpay
+            </p>
+            <h2 className="mt-5 font-display text-[38px] leading-[1.05] sm:text-[48px]">
+              An AI stylist who knows
               <br />
               <em>everything in stock.</em>
             </h2>
-            <MuseCta label="Start with Muse" className="mt-9 bg-paper px-7 py-4 text-[12px] tracking-[0.12em] text-ink uppercase transition hover:bg-sand" />
+            <MuseCta label="Start with Muse" className="mt-9 min-h-12 bg-paper px-7 text-[15px] font-medium text-ink transition hover:bg-sand" />
           </div>
-          <ol className="grid gap-px overflow-hidden bg-paper/15 sm:grid-cols-3">
+          <div className="grid gap-4">
+          <ol className="grid gap-px overflow-hidden rounded-3xl bg-paper/15 sm:grid-cols-3">
             {[
               ["Tell Muse about you", "Height, weight, fit, skin tone and the styles you like. Once, in under a minute."],
               ["Pick the moment", "The occasion, what you want to wear and your budget. Or just say it in your words."],
               ["Looks in your size", "Complete looks in stock in your size, on a figure like yours. Swap anything and add it all in one go."],
             ].map(([t, d], i) => (
-              <li key={t} className="bg-ink p-6">
-                <p className="font-display text-[32px] text-gilt">0{i + 1}</p>
+              <li key={t} className="bg-night p-6">
+                <p className="font-display text-[28px] text-gilt">{i + 1}</p>
                 <p className="mt-3 text-[16px]">{t}</p>
                 <p className="mt-2 text-[14px] leading-relaxed text-paper/70">{d}</p>
               </li>
             ))}
           </ol>
+          <PhotoNote dark />
+          </div>
         </div>
       </section>
     </main>

@@ -15,7 +15,8 @@ import { buildOutfits } from "@/lib/outfits";
 import { applyProfile, recommendSizes, sizeFor, sizeGuide } from "@/lib/profile";
 import type { Brief, LookView, Occasion, Product } from "@/lib/types";
 import { ProductCard, stockLeft, Swatch, useAddToBag, WishButton } from "./product-card";
-import { CheckIcon, PlusIcon, RulerIcon, SparkleIcon, TruckIcon } from "@/components/ui/icons";
+import { MuseMark } from "@/components/muse/muse-mark";
+import { CheckIcon, PlusIcon, RulerIcon, TruckIcon } from "@/components/ui/icons";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -169,7 +170,7 @@ export function ProductBuyBox({ id }: { id: string }) {
           onClick={() => shop.openMuse(`Build a complete look around the ${p.name}.`, p.id)}
           className="flex min-h-12 items-center justify-center gap-2 border border-ink py-4 text-[13px] tracking-[0.12em] uppercase transition hover:bg-ink hover:text-paper"
         >
-          <SparkleIcon size={16} /> Style it with Muse
+          <MuseMark size={20} /> Style it with Muse
         </button>
         <Link href={roomHref([p.id])} className="flex min-h-12 items-center justify-center border border-edge text-[14px] transition hover:border-ink">
           See it on my figure
@@ -279,7 +280,7 @@ export function CompleteTheLook({ id }: { id: string }) {
     <section className="bg-linen px-4 py-16 sm:px-8 sm:py-20">
       <div className="mx-auto grid max-w-[1200px] gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
         <div>
-          <p className="eyebrow text-clay">Styled by Muse</p>
+          <p className="flex items-center gap-2 text-[14px] text-graphite"><MuseMark size={20} /> Styled by Muse</p>
           <h2 className="mt-3 font-display text-[40px] leading-[1] sm:text-[52px]">Complete the look.</h2>
           <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-graphite">
             Pieces that go with the {p.name.toLowerCase()}
@@ -299,7 +300,7 @@ export function CompleteTheLook({ id }: { id: string }) {
           onAdd={(skus) => {
             const refused = shop.add(skus);
             log("add_look", { ids: look.ids, skus, from: "product" });
-            shop.notify(refused.length ? "Some sizes just sold out and weren't added." : `Added ${skus.length} pieces to your bag.`);
+            shop.notify(refused.length ? "Some sizes just sold out and weren't added." : `Added ${skus.length} pieces to your bag.`, look.ids);
           }}
           onTryOn={(l) => {
             log("try_on", { ids: l.ids });

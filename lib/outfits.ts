@@ -181,8 +181,9 @@ export function buildOutfits(brief: Brief, pool: Product[], opts: BuildOptions =
 
   if (!kept.length) addLayer(picked, brief, pool);
   const outfits: Outfit[] = picked.map(({ items, total }) => ({ items, total, reasons: explainLook(items, brief) }));
-  if (enough) return { status: "ok", outfits };
-  return { status: "limited", outfits, limit, cheapestTotal: looks.length ? Math.min(...looks.map((l) => l.total)) : null };
+  const considered = { pieces: options.reduce((n, o) => n + o.length, 0), compared: looks.length };
+  if (enough) return { status: "ok", outfits, ...considered };
+  return { status: "limited", outfits, ...considered, limit, cheapestTotal: looks.length ? Math.min(...looks.map((l) => l.total)) : null };
 }
 
 /** Last gate before anything reaches the shopper. An LLM's picks will have to pass this too. */

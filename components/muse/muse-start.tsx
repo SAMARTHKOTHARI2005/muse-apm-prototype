@@ -63,7 +63,7 @@ export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
         })}
       </div>
 
-      <p className="mb-2.5 mt-7 text-[13px] tracking-[0.08em] uppercase">What to wear</p>
+      <p className="mb-2.5 mt-7 text-[13px]">What to wear</p>
       <div className="flex flex-wrap gap-1.5">
         {choices.map((w, i) => (
           <button
@@ -78,7 +78,7 @@ export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
         ))}
       </div>
 
-      <p className="mb-2.5 mt-7 text-[13px] tracking-[0.08em] uppercase">Budget for the whole look</p>
+      <p className="mb-2.5 mt-7 text-[13px]">Budget for the whole look</p>
       <div className="flex flex-wrap gap-1.5">
         {budgets.map((b) => (
           <button
@@ -101,7 +101,7 @@ export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
         </button>
       </div>
 
-      <p className="mb-2.5 mt-7 flex justify-between text-[13px] tracking-[0.08em] uppercase">
+      <p className="mb-2.5 mt-7 flex justify-between text-[13px]">
         Anything else? <span className="normal-case tracking-normal text-stone">Optional</span>
       </p>
       <input
@@ -115,7 +115,7 @@ export function MuseStart({ onSend }: { onSend: (message: string) => void }) {
         type="button"
         disabled={!tile}
         onClick={go}
-        className="mt-6 w-full bg-ink py-4 text-[13px] tracking-[0.12em] text-paper uppercase transition hover:bg-graphite disabled:opacity-35"
+        className="mt-6 w-full bg-ink py-4 text-[13px] text-paper transition hover:bg-graphite disabled:opacity-35"
       >
         {tile ? "Show my looks" : "Pick an occasion"}
       </button>

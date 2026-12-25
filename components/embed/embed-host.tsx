@@ -36,9 +36,9 @@ export function EmbedHost({ merchantId }: { merchantId: string }) {
 }
 
 function Bridge() {
-  const { merchant, settings, log } = useStore();
+  const { settings, log } = useStore();
   const { view, openMuse, lines, close } = useShop();
-  const accent = merchant.theme["--color-clay"] ?? "#755838";
+  const accent = settings.accent ?? "#0a1433"; // Muse's own navy unless the merchant chose a colour
   const wasOpen = useRef(false);
 
   const loaded = useEffectEvent(() => {

@@ -1,8 +1,10 @@
 "use client";
 import { ProductImage } from "@/components/product/product-image";
+import { ArrowRightIcon } from "@/components/ui/icons";
 import { inr } from "@/lib/explain";
 import { useShop } from "./shop-provider";
 import { useStore } from "./store-context";
+import { MuseMark } from "@/components/muse/muse-mark";
 
 export function BagView() {
   const shop = useShop();
@@ -21,6 +23,14 @@ export function BagView() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      {/* On a wide screen the figure already stands beside the bag. */}
+      <div className="muse px-5 pt-4 text-ink sm:px-7 min-[1100px]:hidden">
+        <button type="button" onClick={() => shop.showBagOnFigure()} className="flex min-h-13 w-full items-center gap-3 border border-line bg-linen px-4 py-2.5 text-left hover:border-clay">
+          <MuseMark size={26} />
+          <span className="flex-1 text-[14px] font-medium">See your bag on {shop.profile ? "your" : "a"} figure</span>
+          <ArrowRightIcon size={18} />
+        </button>
+      </div>
       <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-5 sm:px-7">
         {rows.map((r) => (
           <li key={r.sku} className="flex gap-4 py-4">

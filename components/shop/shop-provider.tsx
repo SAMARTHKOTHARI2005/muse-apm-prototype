@@ -13,6 +13,12 @@ const NO_EDITS: Edit[] = [];
 const NO_PROFILE: StyleProfile | null = null;
 const NO_IDS: string[] = [];
 
+export interface Toast {
+  id: number;
+  text: string;
+  wear?: string[];
+}
+
 type View = "closed" | "muse" | "bag" | "checkout";
 
 interface Shop {
@@ -40,13 +46,21 @@ interface Shop {
   editingProfile: boolean;
   editProfile: () => void;
   doneEditingProfile: () => void;
-  toast: { id: number; text: string } | null;
-  notify: (text: string) => void;
+  toast: Toast | null;
+  /** `wear` names pieces just added, so the message can offer to show them on the figure. */
+  notify: (text: string, wear?: string[]) => void;
+  /** The bag on the figure, leading with these pieces. */
+  fitting: string[] | null;
+  showBagOnFigure: (first?: string[]) => void;
+  closeFitting: () => void;
   tryOn: LookView | null;
   openTryOn: (look: LookView | null) => void;
   /** The look being discussed with Muse, for the figure beside the conversation. */
   wearing: string[];
   setWearing: (ids: string[]) => void;
+  /** Muse is working on an answer. */
+  thinking: boolean;
+  setThinking: (on: boolean) => void;
   /** Product IDs the shopper hearted. */
   wishlist: string[];
   toggleWish: (id: string) => void;
@@ -64,10 +78,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const paused = settings.paused;
   const [profile, setProfile] = useLocal<StyleProfile | null>(keys.profile, NO_PROFILE);
   const [editingProfile, setEditingProfile] = useState(false);
-  const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const [fitting, setFitting] = useState<string[] | null>(null);
+  const showBagOnFigure = useCallback((first: string[] = NO_IDS) => setFitting(first), []);
+  const closeFitting = useCallback(() => setFitting(null), []);
   const [tryOn, openTryOn] = useState<LookView | null>(null);
   const [wearing, setWearing] = useState<string[]>(NO_IDS);
-  const notify = useCallback((text: string) => setToast({ id: Date.now(), text }), []);
+  const [thinking, setThinking] = useState(false);
+  const notify = useCallback((text: string, wear?: string[]) => setToast({ id: Date.now(), text, wear }), []);
   const [wishlist, setWishlist] = useLocal<string[]>(keys.wishlist, NO_IDS);
 
   const add = useCallback(
@@ -128,14 +146,19 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       doneEditingProfile: () => setEditingProfile(false),
       toast,
       notify,
+      fitting,
+      showBagOnFigure,
+      closeFitting,
       tryOn,
       openTryOn,
       wearing,
       setWearing,
+      thinking,
+      setThinking,
       wishlist,
       toggleWish: (id) => setWishlist(wishlist.includes(id) ? wishlist.filter((x) => x !== id) : [id, ...wishlist].slice(0, 100)),
     }),
-    [view, pendingPrompt, lines, add, setLines, edits, paused, priced, openMuse, openBag, close, profile, setProfile, editingProfile, toast, notify, tryOn, wearing, wishlist, setWishlist, log],
+    [view, pendingPrompt, lines, add, setLines, edits, paused, priced, openMuse, openBag, close, profile, setProfile, editingProfile, toast, notify, fitting, showBagOnFigure, closeFitting, tryOn, wearing, thinking, wishlist, setWishlist, log],
   );
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;

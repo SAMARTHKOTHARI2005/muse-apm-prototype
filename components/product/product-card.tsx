@@ -32,7 +32,7 @@ export function useAddToBag() {
       return false;
     }
     log("add_item", { id: p.id, sku });
-    shop.notify(`Added ${p.name}, size ${size}.`);
+    shop.notify(`Added ${p.name}, size ${size}.`, [p.id]);
     return true;
   };
 }

@@ -96,11 +96,28 @@ export function Overview() {
           </ul>
         </Card>
       </div>
+      <Card title="Not in this demo" note="Parts of the full product that are left out here, so nothing on screen is mistaken for them.">
+        <dl className="grid gap-x-8 gap-y-4 text-[14px] sm:grid-cols-2">
+          {LEFT_OUT.map(([what, how]) => (
+            <div key={what}>
+              <dt className="font-medium">{what}</dt>
+              <dd className="mt-0.5 leading-relaxed text-[#4b5563]">{how}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
       <p className="flex flex-wrap items-center gap-2 text-[13px] text-[#5b6475]">
         <Simulated /> marks anything a real store would measure and this prototype makes up.
       </p>
     </>
   );
 }
+
+const LEFT_OUT: [string, string][] = [
+  ["Trying clothes on your own photo", "The full product takes the shopper's photo, with their consent, and shows your products on them. Here, Muse dresses a figure built from their measurements and never asks for a photo."],
+  ["Real payments", "Checkout stops before money moves. In the full product it hands over to Razorpay Checkout."],
+  ["Live stock and catalogue sync", "Both demo stores use a fixed catalogue. A real store would connect Shopify, WooCommerce or its own feed."],
+  ["Photos from every side", "Clothes are photographed from the front only, so the sides and back on the figure are rebuilt from that photo."],
+];
 
 export const Waiting = () => <div className="h-[200px] animate-pulse rounded-lg bg-[#f0f2f5]" role="status" aria-label="Loading" />;

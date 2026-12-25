@@ -24,11 +24,10 @@ Optional AI (free tier works). Create `.env.local`:
 GEMINI_API_KEY=your-key
 # optional overrides
 GEMINI_MODEL=gemini-flash-latest
-GEMINI_IMAGE_MODEL=gemini-2.5-flash-image
 ```
 
-Without a key everything still works in **basic mode**: keyword rules read the brief and write the notes,
-and try-on shows a friendly fallback. The UI says which mode answered.
+Without a key everything still works in **basic mode**: keyword rules read the brief and write the notes.
+The UI says which mode answered.
 
 ## One Muse, many merchants
 
@@ -63,13 +62,17 @@ Models: `gemini-3.5-flash-lite` first, `gemini-3.1-flash-lite` as backup. The ba
 
 `npm run test:live` runs real conversations against Gemini and uses the free quota.
 
-## The avatar and dressing room
+## The figure and dressing room
 
-`/dressing-room` puts real product photos on a figure drawn from the shopper's height, weight, shape, fit and skin tone. The same figure stands beside the Muse conversation and wears the look being discussed.
+`/dressing-room` puts real product photos on a 3D figure built from the shopper's height, weight, shape, fit and skin tone. It turns to show the front, back and both sides. The same figure stands beside the Muse conversation, wears the look being discussed, and shows what's in the bag.
 
-- `lib/figure.ts` turns measurements into body proportions and maps each garment onto them (tested). `components/avatar/draw.ts` draws it on a canvas, one photo row at a time, with the neck inside the collar and jackets over tops.
-- It is a **style preview, not a fit prediction or a photo of the shopper**, and says so wherever it appears. Measurements and figure settings stay in the browser.
+- `scripts/build-body.cjs` makes a small man and woman (thin, average and heavy, with different shoulders, middles and legs) from MakeHuman's CC0 body into `public/figure/`. `lib/figure-body.ts` blends them for one shopper. `sh scripts/get-body-source.sh` fetches the originals again if you need to rebuild.
+- `lib/figure-cloth.ts` wraps each garment around that body, layer over layer, so it can't be narrower than the person wearing it. `components/avatar/stage.ts` draws it with three.js.
+- The product photos are front views only, so **sides and backs are a reconstruction**, and the page says so. It is a style preview, not a fit prediction. Measurements and figure settings stay in the browser.
+- **Not in this demo:** in the full product, shoppers can add their own photo and see clothes on themselves. Nothing here asks for a photo. The store, dressing room and Studio overview all say this.
 - `swift scripts/lift-garments.swift assets/source-images-4x assets/avatar-masks` cuts garments out with macOS's built-in subject lifting (on this Mac, nothing is uploaded). `node scripts/build-avatar.cjs` repairs clipped sleeves, measures collars, cuffs and hems, and writes the transparent garments.
+
+Credits: body from [MakeHuman](https://github.com/makehumancommunity/makehuman) (CC0), drawing by [three.js](https://threejs.org) (MIT).
 
 ## Muse Studio
 
@@ -133,7 +136,7 @@ npm run build
 | Lost looks: replay briefs, find unmet demand, draft a set | `lib/studio/opportunities.ts` | Code |
 | Name and explain the opportunity to the merchant | `lib/ai/merchant-words.ts` | AI, no numbers allowed; code supplies the reason shoppers were lost |
 | Studio analytics, experiment, CSV checks | `lib/studio/` | Code |
-| Try-on on a fictional demo model | `lib/try-on.ts` | AI image model, cached to `public/try-on/` |
+| Dress the 3D figure, from any side | `lib/figure*.ts`, `components/avatar/stage.ts` | Code |
 
 The merchant loop: shopper briefs → replay through the engine → groups Muse couldn't serve →
 a set priced within the merchant's discount cap → merchant edits / approves / pauses → the set leads

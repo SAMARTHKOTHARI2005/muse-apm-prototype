@@ -5,6 +5,7 @@ import { ProductImage } from "@/components/product/product-image";
 import { inr } from "@/lib/explain";
 import { merchantById } from "@/lib/merchants";
 import { accentProblem, DEFAULT_SETTINGS, PLATFORM_DISCOUNT_MAX, VOICES, type Settings } from "@/lib/merchants/settings";
+import { MuseMark } from "@/components/muse/muse-mark";
 import { useStudio } from "../context";
 import { Card, FIELD, LINK, plural, PRIMARY, SECONDARY, Tag } from "../ui";
 
@@ -93,21 +94,26 @@ export function BrandView() {
               <input id="accent" value={hex} maxLength={7} onChange={(e) => pickAccent(e.target.value)} aria-invalid={!!accentIssue} aria-describedby="accent-note" className={`${FIELD} max-w-[140px] font-mono`} />
             </div>
             <p id="accent-note" className={`mt-1.5 text-[13px] ${accentIssue ? "text-[#a11c1c]" : "text-[#5b6475]"}`}>
-              {accentIssue ?? "Easy to read on your page background."}
+              {accentIssue ?? (d.accent ? "Used across your store and inside Muse. Easy to read on both." : "Your store's own accent. Muse keeps its blue until you choose a colour here.")}
             </p>
           </div>
         </Card>
 
         <Card title="Preview">
-          <div className="overflow-hidden rounded-lg border border-[#e3e6ec]" style={{ ...base.theme, "--color-clay": accentIssue ? accent : hex } as CSSProperties}>
-            <div className="bg-paper p-6 text-ink">
-              <p className="font-display text-[26px] leading-none">
-                Muse<span className="text-clay">.</span>
-              </p>
-              <p className="mt-1 text-[12px] text-stone">{merchant.name}&apos;s personal stylist</p>
-              {d.greeting && <p className="mt-6 text-[15px] text-graphite">{d.greeting}</p>}
+          <div className="overflow-hidden rounded-lg border border-[#e3e6ec]" style={(d.accent ? { "--muse-accent": accentIssue ? accent : hex } : {}) as CSSProperties}>
+            <div className="muse bg-paper text-ink">
+              <div className="flex items-center gap-3 bg-night px-5 py-4 text-paper">
+                <MuseMark size={36} />
+                <div>
+                  <p className="text-[17px] font-medium leading-tight">Muse</p>
+                  <p className="text-[12px] text-paper/75">Your AI stylist at {merchant.name}, by Razorpay</p>
+                </div>
+              </div>
+              <div className="p-5">
+              {d.greeting && <p className="text-[15px] text-graphite">{d.greeting}</p>}
               <p className="mt-3 font-display text-[32px] leading-[1.05]">What are we dressing you for?</p>
               <p className="mt-4 text-[13px] text-clay underline underline-offset-4">Why this works</p>
+              </div>
             </div>
           </div>
         </Card>

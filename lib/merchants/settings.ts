@@ -55,7 +55,7 @@ export function withSettings(m: Merchant, s: Settings): Merchant {
     ...m,
     voice: s.voice ?? m.voice,
     discountCap: s.discountCap ?? m.discountCap,
-    theme: s.accent ? { ...m.theme, "--color-clay": s.accent } : m.theme,
+    theme: s.accent ? { ...m.theme, "--color-clay": s.accent, "--muse-accent": s.accent } : m.theme,
     muse: { ...m.muse, greeting: s.greeting ?? m.muse.greeting },
     excluded: s.excluded,
   };

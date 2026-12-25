@@ -10,15 +10,12 @@ export const TEXT_MODELS = [...new Set([process.env.GEMINI_MODEL, "gemini-3.5-fl
 const HEDGE_MS = 2000;
 /** A model that said "overloaded" or "rate limited" goes to the back of the queue for this long. */
 const REST_MS = 60_000;
-export const IMAGE_MODEL = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image";
 
 export class AiUnavailable extends Error {}
 
 export function hasGeminiKey(): boolean {
   return !!process.env.GEMINI_API_KEY;
 }
-
-type Part = { text: string } | { inlineData: { mimeType: string; data: string } };
 
 interface GenerateResponse {
   candidates?: { content?: { parts?: ({ text?: string } & { inlineData?: { mimeType: string; data: string } })[] }; finishReason?: string }[];
@@ -118,16 +115,4 @@ export async function generateJson<T = unknown>(opts: {
     }
   });
   return { data: value, model };
-}
-
-/** Image generation or editing. Returns the first image part as base64, or throws AiUnavailable. */
-export async function generateImage(parts: Part[], timeoutMs = 60000): Promise<{ mimeType: string; data: string }> {
-  const json = await generate(
-    IMAGE_MODEL,
-    { contents: [{ role: "user", parts }], generationConfig: { responseModalities: ["IMAGE", "TEXT"] } },
-    timeoutMs,
-  );
-  const image = json.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData;
-  if (!image) throw new AiUnavailable(`no image returned (${json.candidates?.[0]?.finishReason ?? "unknown"})`);
-  return image;
 }

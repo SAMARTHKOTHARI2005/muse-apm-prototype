@@ -111,3 +111,15 @@ Human decisions are marked **Decision (you)**. Fill in the _Your note_ lines in 
 - **AI mistake caught:** Gemini told a merchant their stock was "too heavy or formal". It had made that up. Code now gives it the calculated reason (price, or nothing to sell) and it may not give another.
 - **Also fixed:** follow-up messages were counted as new shoppers, and Muse's first screen opened slightly scrolled down.
 - _Your note:_
+
+## 25 Dec — The figure becomes a person, and Muse gets its own look
+- **Your list:** show the bag on the figure, straighten the feet, see every side, set Muse apart from the store, review and fix fit, say that own-photo try-on is not in the demo, make the figure less like a cartoon.
+- **Figure:** rebuilt in 3D from a free, public-domain human body, with a face, hair, hands and feet that point forward. Clothes wrap around the body instead of being stretched over a drawing.
+- **Fit:** tests dress every build from thin to heavy, both sexes and three fits, and fail if the body shows through. They found a crash on short, light people and trousers that cut into a tall, slim one. Both fixed.
+- **Caught by eye:** one kurta's print smeared across the hips. The automatic cut-out had punched holes where its pale motifs matched the backdrop. Holes are now filled, and a test checks every top.
+- **Bag:** adding anything offers "See it on my figure". The bag stands beside a figure wearing it. Missing pieces are borrowed and named as not in the bag.
+- **Muse's look:** navy, blue and a small lit sphere in every store, while the stores keep their own style.
+- **Real steps, not a timer:** Muse used to show made-up progress messages. The server now sends each step as it happens, with real counts (pieces checked, outfits compared).
+- **Removed:** the "AI photo version". It needed a paid image model, so it could only fail. The site now says own-photo try-on belongs to the full product.
+- **Kept honest:** sides and backs are rebuilt from front photos and labelled so.
+- _Your note:_

@@ -94,10 +94,18 @@ export interface Outfit {
 }
 
 export type OutfitResult =
-  | { status: "ok"; outfits: Outfit[] }
+  | ({ status: "ok"; outfits: Outfit[] } & Considered)
   // Fewer than three (possibly zero) looks fit. We say so instead of padding.
   // limit says why: the budget, or simply what the catalogue has in stock.
-  | { status: "limited"; outfits: Outfit[]; cheapestTotal: number | null; limit: "budget" | "catalogue" };
+  | ({ status: "limited"; outfits: Outfit[]; cheapestTotal: number | null; limit: "budget" | "catalogue" } & Considered);
+
+/** How much work a result took, so Muse can say it truthfully. */
+export interface Considered {
+  /** Pieces that passed every rule. */
+  pieces: number;
+  /** Outfits compared. */
+  compared: number;
+}
 
 /** What POST /api/muse/style returns. Looks are product IDs only; the page reads details from the catalogue. */
 export type StyleReply =
@@ -114,4 +122,12 @@ export interface AiMeta {
   model?: string;
   ms: number;
   fallbackReason?: string;
+  /** What Muse did this turn, in order. Each is sent as it happens. */
+  steps?: MuseStep[];
+}
+
+export interface MuseStep {
+  id: "read" | "match" | "build" | "write";
+  text: string;
+  done: boolean;
 }

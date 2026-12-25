@@ -35,9 +35,9 @@ function Choice({ on, onClick, children, className = "" }: { on: boolean; onClic
 
 function Label({ children, hint }: { children: React.ReactNode; hint?: string }) {
   return (
-    <p className="mb-2.5 mt-7 flex items-baseline justify-between text-[13px] tracking-[0.08em] uppercase first:mt-0">
+    <p className="mb-2.5 mt-7 flex items-baseline justify-between text-[13px] first:mt-0">
       {children}
-      {hint && <span className="text-[12px] normal-case tracking-normal text-stone">{hint}</span>}
+      {hint && <span className="text-[12px] text-stone">{hint}</span>}
     </p>
   );
 }
@@ -160,7 +160,7 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
               ))}
             </div>
             <div className="mt-7 bg-linen px-4 py-4">
-              <p className="text-[12px] tracking-[0.08em] text-stone uppercase">Muse will pick</p>
+              <p className="text-[12px] text-stone">Muse will pick</p>
               <p className="mt-1 text-[18px]">
                 <span className="first-letter:uppercase inline-block">{sizeLine(sizes, merchant.sizing)}</span>
               </p>
@@ -272,7 +272,7 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
         <button
           type="button"
           onClick={() => (step < STEPS.length - 1 ? setStep((s) => s + 1) : finish())}
-          className="flex-1 bg-ink py-3.5 text-[13px] tracking-[0.1em] text-paper uppercase transition hover:bg-graphite"
+          className="flex-1 bg-ink py-3.5 text-[13px] text-paper transition hover:bg-graphite"
         >
           {step < STEPS.length - 1 ? "Continue" : editing ? "Save profile" : "Start styling"}
         </button>

@@ -6,18 +6,37 @@ import { useEffect, useRef, useState } from "react";
 import { useShop } from "@/components/shop/shop-provider";
 import { getProduct } from "@/lib/catalogue";
 
-import type { AiMeta, Brief, LookView, StyleReply } from "@/lib/types";
+import type { AiMeta, Brief, LookView, MuseStep, StyleReply } from "@/lib/types";
 import { BriefChips } from "./brief-chips";
 import { LookCard } from "./look-card";
 import { MuseStart } from "./muse-start";
 import { ProfileSetup } from "./profile-setup";
 import { profileLine } from "@/lib/profile";
-import { ArrowUpIcon } from "@/components/ui/icons";
+import { ArrowUpIcon, CheckIcon } from "@/components/ui/icons";
+import { MuseMark } from "./muse-mark";
 
 type Reply = StyleReply & { ai: AiMeta };
 type Turn = { id: number; role: "user"; text: string; quiet?: boolean } | { id: number; role: "muse"; reply: Reply; looks: LookView[] };
 
-const STAGES = ["Reading your brief", "Pulling pieces from the collection", "Checking sizes, stock and prices", "Styling your looks"];
+/** The server sends each step as it happens, one line each, then the reply. */
+async function readReply(res: Response, onStep: (s: MuseStep) => void): Promise<Reply> {
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+  for (let rest = ""; ; ) {
+    const { value, done } = await reader.read();
+    rest += value ?? "";
+    const lines = rest.split("\n");
+    rest = lines.pop()!;
+    for (const line of lines) {
+      const data = JSON.parse(line) as { step?: MuseStep; reply?: Reply | { error: string } };
+      if (data.step) onStep(data.step);
+      if (data.reply) {
+        if ("error" in data.reply) throw new Error(data.reply.error);
+        return data.reply;
+      }
+    }
+    if (done) throw new Error("The reply was cut short");
+  }
+}
 
 let nextId = 1;
 
@@ -28,8 +47,8 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
   const [brief, setBrief] = useState<Brief | null>(null);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
-  const [stage, setStage] = useState(0);
-  const [toast, setToast] = useState<string | null>(null);
+  const [steps, setSteps] = useState<MuseStep[]>([]);
+  const [toast, setToast] = useState<{ text: string; ids: string[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   /** The look they last touched: "change the trousers" means the trousers in this one. */
@@ -37,6 +56,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
   const pathname = usePathname();
   const viewing = pathname.includes("/product/") ? pathname.split("/product/")[1].toUpperCase() : null;
   const box = useRef<HTMLTextAreaElement>(null);
+  const clearing = useRef(0);
   const lastMuse = [...turns].reverse().find((t) => t.role === "muse") as Extract<Turn, { role: "muse" }> | undefined;
 
   // An answer or a question doesn't take the looks away, so keep pointing at the last ones shown.
@@ -60,11 +80,8 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
     else el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [turns.length, busy]);
 
-  useEffect(() => {
-    if (!busy) return;
-    const t = window.setInterval(() => setStage((s) => Math.min(s + 1, STAGES.length - 1)), 900);
-    return () => window.clearInterval(t);
-  }, [busy]);
+  const { setThinking } = shop;
+  useEffect(() => setThinking(busy), [busy, setThinking]);
 
   async function send(text: string, opts: { rebuild?: Brief; quiet?: boolean; anchor?: string; complete?: boolean } = {}) {
     const message = text.trim();
@@ -72,12 +89,12 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
     setError(null);
     setInput("");
     setTurns((t) => [...t, { id: nextId++, role: "user", text: message, quiet: opts.quiet }]);
-    setStage(0);
+    setSteps([]);
     setBusy(true);
     try {
       const res = await fetch("/api/muse", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", accept: "application/x-ndjson" },
         body: JSON.stringify({
           merchant: merchant.id,
           settings,
@@ -94,7 +111,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
         }),
       });
       if (!res.ok) throw new Error(String(res.status));
-      const reply = (await res.json()) as Reply;
+      const reply = await readReply(res, (step) => setSteps((all) => (all.some((x) => x.id === step.id) ? all.map((x) => (x.id === step.id ? step : x)) : [...all, step])));
       if ("brief" in reply) setBrief(reply.brief);
       const looks = reply.kind === "looks" ? reply.looks : [];
       if (looks.length) setFocus(0);
@@ -141,8 +158,9 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
   const addLook = (skus: string[], look: LookView) => {
     const refused = shop.add(skus);
     log("add_look", { ids: look.ids, editId: look.edit?.id ?? null, skus });
-    setToast(refused.length ? "Some sizes just sold out and weren't added." : `Added ${skus.length} pieces to your bag.`);
-    window.setTimeout(() => setToast(null), 3200);
+    setToast({ text: refused.length ? "Some sizes just sold out and weren't added." : `Added ${skus.length} pieces.`, ids: refused.length ? [] : look.ids });
+    window.clearTimeout(clearing.current);
+    clearing.current = window.setTimeout(() => setToast(null), 8000);
   };
 
   if (shop.paused)
@@ -225,12 +243,8 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
               ),
             )}
             {busy && (
-              <div className="flex items-center gap-3 text-[14px] text-stone" role="status" aria-live="polite">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-clay opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-clay" />
-                </span>
-                {STAGES[stage]}…
+              <div className="animate-fade rounded-2xl bg-linen p-4" role="status" aria-live="polite">
+                <Steps steps={steps.length ? steps : [{ id: "read", text: "Reading your message", done: false }]} />
               </div>
             )}
             {error && <p className="border-l-2 border-alert pl-3 text-[14px] text-alert">{error}</p>}
@@ -239,9 +253,14 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
       </div>
 
       {toast && (
-        <div className="animate-rise mx-5 mb-2 flex items-center justify-between bg-moss px-4 py-3 text-[14px] text-paper sm:mx-7" role="status">
-          {toast}
-          <button type="button" onClick={shop.openBag} className="underline underline-offset-4">
+        <div className="animate-rise mx-5 mb-2 on-dark flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-night px-4 py-3 text-[14px] text-paper sm:mx-7" role="status">
+          <span className="mr-auto">{toast.text}</span>
+          {toast.ids.length > 0 && (
+            <button type="button" onClick={() => shop.showBagOnFigure(toast.ids)} className="flex min-h-10 items-center gap-2 bg-paper px-3.5 text-[13px] font-medium text-ink">
+              <MuseMark size={18} /> See it on my figure
+            </button>
+          )}
+          <button type="button" onClick={shop.openBag} className="min-h-10 text-[13px] underline underline-offset-4">
             View bag
           </button>
         </div>
@@ -259,7 +278,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
             Talking about look {focus + 1}: {lastLooks.looks[focus]?.title}
           </p>
         )}
-        <div className="flex items-end gap-2 border border-line bg-white px-4 py-2 focus-within:border-ink">
+        <div className="flex items-end gap-2 rounded-2xl border border-edge bg-white py-2 pl-4 pr-2 focus-within:border-clay">
           <textarea
             ref={box}
             value={input}
@@ -280,7 +299,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
             type="submit"
             disabled={busy || !input.trim()}
             aria-label="Send"
-            className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ink text-paper transition hover:bg-graphite disabled:opacity-30"
+            className="mb-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-clay text-white transition hover:bg-ink disabled:opacity-30"
           >
             <ArrowUpIcon size={18} />
           </button>
@@ -362,19 +381,34 @@ function MuseTurn({
   );
 }
 
-function AiNote({ ai, looks }: { ai: AiMeta; looks: number }) {
-  const live = ai.provider === "gemini" || ai.notes === "gemini";
+function Steps({ steps }: { steps: MuseStep[] }) {
   return (
-    <p className="flex items-center gap-1.5 text-[12px] text-stone">
-      <span className={`h-1.5 w-1.5 rounded-full ${live ? "bg-moss" : "bg-line"}`} aria-hidden />
-      {live
-        ? [ai.provider === "gemini" && "Request read by Gemini", ai.notes === "gemini" && "words by Gemini"].filter(Boolean).join(" · ")
-        : ai.fallbackReason
-          ? "Gemini is busy, so Muse used its built-in rules"
-          : "Worked out by Muse's built-in rules"}
-      {looks > 0 && " · pieces, prices and stock checked against the catalogue"}
-      <span className="tabular-nums"> · {(ai.ms / 1000).toFixed(1)}s</span>
-    </p>
+    <ol className="space-y-2.5 text-[14px]">
+      {steps.map((s) => (
+        <li key={s.id} className={`animate-fade flex items-start gap-2.5 ${s.done ? "text-graphite" : "text-ink"}`}>
+          {s.done ? <span className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-clay text-white"><CheckIcon size={12} /></span> : <MuseMark size={18} busy className="mt-0.5" />}
+          <span className="first-letter:uppercase">{s.text}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
+/** What Muse actually did for this answer, and which parts were AI. */
+function AiNote({ ai, looks }: { ai: AiMeta; looks: number }) {
+  const who = [ai.provider === "gemini" && "Request read by Gemini", ai.notes === "gemini" && "words by Gemini"].filter(Boolean).join(", ");
+  return (
+    <details className="group text-[13px] text-stone">
+      <summary className="inline-flex min-h-9 items-center gap-2 rounded-full border border-line bg-white px-3 text-graphite hover:border-clay">
+        <MuseMark size={16} /> How Muse worked this out <span className="tabular-nums text-stone">{(ai.ms / 1000).toFixed(1)}s</span>
+      </summary>
+      <div className="mt-2 rounded-2xl bg-linen p-4">
+        {ai.steps && <Steps steps={ai.steps} />}
+        <p className="mt-3 leading-relaxed">
+          {who ? `${who}. ` : ai.fallbackReason ? "Gemini is busy, so Muse used its built-in rules. " : "Worked out by Muse's built-in rules. "}
+          {looks > 0 && "Pieces, prices, sizes and stock always come from the catalogue, never from the AI."}
+        </p>
+      </div>
+    </details>
+  );
+}

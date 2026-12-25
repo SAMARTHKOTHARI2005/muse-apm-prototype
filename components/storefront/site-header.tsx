@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { ProductImage } from "@/components/product/product-image";
 import { productHref } from "@/components/product/product-card";
+import { MuseMark } from "@/components/muse/muse-mark";
 import { useStore } from "@/components/shop/store-context";
 import { useShop } from "@/components/shop/shop-provider";
 import {
@@ -14,7 +15,6 @@ import {
   HeartIcon,
   MenuIcon,
   SearchIcon,
-  SparkleIcon,
   UserIcon,
 } from "@/components/ui/icons";
 import { afterPanelCloses, useDialog } from "@/lib/client/use-dialog";
@@ -70,7 +70,7 @@ export function SiteHeader() {
               onClick={() => setMenu(true)}
               aria-label="Open menu"
               aria-expanded={menu}
-              className={`${iconButton} lg:hidden`}
+              className={`${iconButton} xl:hidden`}
             >
               <MenuIcon size={22} />
             </button>
@@ -78,13 +78,13 @@ export function SiteHeader() {
               type="button"
               onClick={() => setSearch(true)}
               aria-label="Search"
-              className={`${iconButton} lg:hidden`}
+              className={`${iconButton} xl:hidden`}
             >
               <SearchIcon size={20} />
             </button>
             <nav
               aria-label="Main"
-              className="hidden gap-5 pl-2 text-[12px] whitespace-nowrap lg:flex xl:gap-7"
+              className="hidden gap-4 pl-2 text-[12px] whitespace-nowrap xl:flex min-[1400px]:gap-7"
             >
               <NavLinks />
             </nav>
@@ -110,15 +110,15 @@ export function SiteHeader() {
             <button
               type="button"
               onClick={() => shop.openMuse()}
-              className="mr-2 hidden items-center gap-2 rounded-full border border-ink px-4 py-2.5 text-[12px] tracking-[0.08em] uppercase transition hover:bg-ink hover:text-paper xl:flex"
+              className="muse mr-2 hidden min-h-11 items-center gap-2 rounded-full bg-night py-1 pl-3 pr-4 text-[14px] text-paper transition hover:bg-graphite xl:flex"
             >
-              <SparkleIcon size={15} /> Style with Muse
+              <MuseMark size={18} /> Style with Muse
             </button>
             <button
               type="button"
               onClick={() => setSearch(true)}
               aria-label="Search"
-              className={`${iconButton} hidden lg:flex`}
+              className={`${iconButton} hidden xl:flex`}
             >
               <SearchIcon size={20} />
             </button>
@@ -199,7 +199,7 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-[110] lg:hidden"
+      className="fixed inset-0 z-[110] xl:hidden"
     >
       <button
         type="button"
@@ -233,11 +233,11 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           <button
             type="button"
             onClick={() => leaveTo(() => shop.openMuse())}
-            className="flex w-full items-center justify-between bg-ink px-4 py-4 text-left text-paper"
+            className="muse flex w-full items-center justify-between rounded-2xl bg-night px-4 py-4 text-left text-paper"
           >
             <span>
               <span className="flex items-center gap-2 text-[15px]">
-                <SparkleIcon size={16} /> Style with Muse
+                <MuseMark size={20} /> Style with Muse
               </span>
               <span className="mt-0.5 block text-[12px] text-paper/70">
                 Complete looks in your size and budget
@@ -476,7 +476,7 @@ function SearchOverlay({
                 className="mt-6 flex w-full items-center justify-between bg-linen px-4 py-4 text-left text-[15px] transition hover:bg-sand"
               >
                 <span className="flex items-center gap-2">
-                  <SparkleIcon size={17} /> Ask Muse to style “{q.trim()}”
+                  <MuseMark size={20} /> Ask Muse to style “{q.trim()}”
                 </span>
                 <ArrowRightIcon size={18} />
               </button>

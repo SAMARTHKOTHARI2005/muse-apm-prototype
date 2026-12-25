@@ -28,6 +28,28 @@ const FIX = {
   kurta_23: { dy: -0.058, cuff: { x: 0.3, y: 0.66, w: 0.12 }, hands: false }, // one hand is in the pocket, the other under the stole
 };
 
+/**
+ * The subject lifter cuts out pale motifs that match the backdrop, which leaves pinholes in the cloth. Fill those from the photo.
+ * The space between an arm and the trunk is a real gap: it lies further out, and below the armhole.
+ */
+function fillHoles(px, w, h) {
+  const seen = new Uint8Array(w * h), clear = (i) => px[i * 4 + 3] <= 127;
+  for (let s = 0; s < w * h; s++) {
+    if (seen[s] || !clear(s)) continue;
+    const hole = [s]; seen[s] = 1;
+    let edge = false, x0 = w, x1 = 0, y1 = 0;
+    for (let k = 0; k < hole.length; k++) {
+      const x = hole[k] % w, y = (hole[k] / w) | 0;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+      if (!x || !y || x === w - 1 || y === h - 1) { edge = true; continue; }
+      for (const t of [hole[k] - 1, hole[k] + 1, hole[k] - w, hole[k] + w]) if (!seen[t] && clear(t)) { seen[t] = 1; hole.push(t); }
+    }
+    const mid = (x0 + x1) / 2 / w;
+    if (edge || hole.length > w * h * 0.002 || !((mid > 0.28 && mid < 0.72) || y1 < h * 0.36)) continue;
+    for (const i of hole) for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) px[(i + dy * w + dx) * 4 + 3] = 255; // and the soft rim around it
+  }
+}
+
 async function garment({ src, id, group }) {
   const photo = path.join(PHOTOS, `${src}.png`);
   const { width: W, height: H } = await sharp(photo).metadata();
@@ -62,11 +84,13 @@ async function garment({ src, id, group }) {
       px[o + 3] = Math.max(0, Math.min(255, Math.round((a[s] - 70) * 1.5)));
     }
 
+  if (!shoe) fillHoles(px, w, h);
   const solid = (x, y) => px[(y * w + x) * 4 + 3] > 127;
   const runs = (y) => { const out = []; let s = -1; for (let x = 0; x <= w; x++) { const on = x < w && solid(x, y); if (on && s < 0) s = x; if (!on && s >= 0) { if (x - s > 4) out.push([s, x - 1]); s = -1; } } return out; };
   const n = (v) => Math.round((v / h) * 1000) / 1000;
   const info = { id, kind: { SH: "shirt", PO: "polo", KU: "kurta", TR: "trousers", JN: "trousers", PY: "trousers", FW: "shoe", BZ: "blazer", JK: "blazer", LY: "shirt" }[group], aspect: Math.round((w / h) * 1000) / 1000 };
   if (id === "UT-BZ-08") info.kind = "bandhgala";
+  if (["UT-FW-09", "UT-FW-10"].includes(id)) info.open = true; // sandals: the foot shows
 
   if (OPENING[info.kind]) {
     info.opening = OPENING[info.kind].map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round((y * (fix.stretch ?? 1) + (fix.dy ?? 0)) * 1000) / 1000]);
