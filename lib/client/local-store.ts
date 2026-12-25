@@ -66,6 +66,7 @@ export const KEYS = {
   skipped: "ut.skipped.v1",
   wishlist: "ut.wishlist.v1",
   recent: "ut.recent.v1",
+  room: "ut.room.v1",
 } as const;
 
 export interface MuseEvent {

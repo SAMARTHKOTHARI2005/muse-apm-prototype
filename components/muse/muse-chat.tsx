@@ -40,6 +40,13 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
   // An answer or a question doesn't take the looks away, so keep pointing at the last ones shown.
   const lastLooks = [...turns].reverse().find((t) => t.role === "muse" && t.looks.length > 0) as Extract<Turn, { role: "muse" }> | undefined;
 
+  // The figure beside the conversation wears the look being discussed.
+  const discussed = lastLooks?.looks[focus]?.ids;
+  const wear = shop.setWearing;
+  useEffect(() => {
+    wear(discussed ?? []);
+  }, [discussed, wear]);
+
   // New looks: bring the top of Muse's answer into view, not the bottom of the last card.
   useEffect(() => {
     const el = scroller.current;
@@ -77,7 +84,7 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
           ...(opts.anchor ? { anchor: opts.anchor } : {}),
           ...(opts.complete ? { complete: true } : {}),
           edits: shop.edits,
-          profile: shop.profile,
+          profile: shop.profile && { ...shop.profile, avatar: undefined }, // how the figure is drawn is nobody else's business
           ...(opts.rebuild ? { rebuild: true, brief: opts.rebuild } : {}),
         }),
       });

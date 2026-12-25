@@ -17,7 +17,24 @@ export interface StyleProfile {
   skinTone: SkinTone | null;
   styles: Style[];
   avoidColours: string[];
+  /** How their figure is drawn. Read through parseAvatar; stays in the browser. */
+  avatar?: unknown;
 }
+
+/** Average starting values, until they tell us more. */
+export const BLANK_PROFILE: StyleProfile = {
+  v: 1,
+  name: "",
+  forWhom: "me",
+  gender: "man",
+  heightCm: 175,
+  weightKg: 72,
+  shoeUk: 9,
+  fit: "regular",
+  skinTone: null,
+  styles: [],
+  avoidColours: [],
+};
 
 export const SKIN_TONES: { id: SkinTone; label: string; swatch: string }[] = [
   { id: "fair", label: "Fair", swatch: "#f1d3b8" },

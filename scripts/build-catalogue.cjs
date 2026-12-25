@@ -131,7 +131,7 @@ const IMAGE_OPTS = {
 };
 
 // Light garments on a light backdrop need a stricter cut.
-const TUNE = { footwear_22: { hiresMask: true, T: 16, step: 2 }, footwear_24: { hiresMask: true, T: 16, step: 2 }, kurta_10: { hiresMask: true, T: 22, step: 3 }, kurta_23: { hiresMask: true, T: 22, step: 3 }, kurta_14: { hiresMask: true, T: 16, step: 2 }, grid1_shirt_16: { T: 24, step: 5 }, footwear_20: { T: 20, step: 4 }, footwear_01: { T: 20, step: 4 }, pants_07: { T: 22, step: 4 }, pants_21: { T: 20, step: 4 }, pants_19: { T: 22, step: 4 }, blazer_05: { T: 22, step: 4 }, blazer_10: { T: 20, step: 4 } };
+const TUNE = { footwear_22: { hiresMask: true, T: 16, step: 2 }, footwear_24: { hiresMask: true, T: 16, step: 2 }, kurta_10: { hiresMask: true, T: 22, step: 3 }, kurta_23: { hiresMask: true, maskFile: "assets/avatar-masks/kurta_23.png" }, kurta_14: { hiresMask: true, T: 16, step: 2 }, grid1_shirt_16: { T: 24, step: 5 }, footwear_20: { T: 20, step: 4 }, footwear_01: { T: 20, step: 4 }, pants_07: { T: 22, step: 4 }, pants_21: { T: 20, step: 4 }, pants_19: { T: 22, step: 4 }, blazer_05: { T: 22, step: 4 }, blazer_10: { T: 20, step: 4 } };
 
 let seed = 20261225;
 const rand = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);

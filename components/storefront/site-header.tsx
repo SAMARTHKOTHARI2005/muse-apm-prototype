@@ -82,7 +82,7 @@ export function SiteHeader() {
             </button>
             <nav
               aria-label="Main"
-              className="hidden gap-7 pl-2 text-[12px] lg:flex"
+              className="hidden gap-5 pl-2 text-[12px] whitespace-nowrap lg:flex xl:gap-7"
             >
               <NavLinks />
             </nav>
@@ -259,6 +259,15 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
             aria-current={pathname === "/for-you" ? "page" : undefined}
           >
             For you
+            <ArrowRightIcon size={18} />
+          </Link>
+          <Link
+            href="/dressing-room"
+            onClick={onClose}
+            className="mt-2 flex items-center justify-between border border-edge px-4 py-3.5 text-[15px]"
+            aria-current={pathname === "/dressing-room" ? "page" : undefined}
+          >
+            Dressing room
             <ArrowRightIcon size={18} />
           </Link>
 

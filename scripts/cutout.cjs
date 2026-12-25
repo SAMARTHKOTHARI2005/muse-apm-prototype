@@ -40,6 +40,11 @@ async function cutout(file,out,opt={}){
   for(let i=0;i<data.length;i+=3){const k=(data[i]>>2)<<12|(data[i+1]>>2)<<6|(data[i+2]>>2);if(data[i]>200&&!isWhite(i))hist.set(k,(hist.get(k)||0)+1);}
   let best=0,bk=0;for(const [k,v] of hist)if(v>best){best=v;bk=k;}
   const bg=[((bk>>12)&63)*4+2,((bk>>6)&63)*4+2,(bk&63)*4+2];
+  if(opt.maskFile){ // a mask from macOS subject lifting, for photos the flood fill can't read
+    const m=await sharp(opt.maskFile).resize(W,H).extractChannel(0).raw().toBuffer();const mask=new Uint8Array(W*H);let x0=W,y0=H,x1=0,y1=0;
+    for(let p=0;p<W*H;p++)if(m[p]>150){mask[p]=255;const x=p%W,y=(p/W)|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+    return compose({file,data,W,H,mask,bg,cut:{},box:[x0,y0,x1,y1]},out,opt);
+  }
   // flood the backdrop from every border pixel; allow gentle gradients
   const T=opt.T??34, step=opt.step??7;
   const seen=new Uint8Array(W*H);const q=[];

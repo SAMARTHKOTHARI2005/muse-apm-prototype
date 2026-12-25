@@ -2,7 +2,11 @@
 // One side drawer for Muse, the bag and checkout. Muse stays mounted so the conversation survives a trip to the bag.
 import { useRef, useState } from "react";
 import { useDialog } from "@/lib/client/use-dialog";
+import Link from "next/link";
+import { Figure } from "@/components/avatar/figure";
+import { roomHref } from "@/components/avatar/figure-sheet";
 import { MuseChat } from "@/components/muse/muse-chat";
+import { BLANK_PROFILE } from "@/lib/profile";
 import { BagView } from "./bag-view";
 import { CheckoutView } from "./checkout-view";
 import { useShop } from "./shop-provider";
@@ -41,6 +45,17 @@ export function ShopDrawer() {
   return (
     <div className={`fixed inset-0 z-[100] ${open ? "" : "pointer-events-none"}`} aria-hidden={!open} inert={!open}>
       <button type="button" aria-label="Close" tabIndex={-1} onClick={shop.close} className={`absolute inset-0 bg-ink/45 transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`} />
+      {shop.view === "muse" && shop.wearing.length > 0 && !shop.paused && (
+        <aside aria-label="The look on your figure" className="animate-fade absolute inset-y-0 right-[600px] hidden w-[min(420px,calc(100vw-640px))] flex-col bg-studio min-[1100px]:flex">
+          <Figure ids={shop.wearing} profile={shop.profile ?? BLANK_PROFILE} className="min-h-0 flex-1" />
+          <div className="border-t border-line px-5 py-4">
+            <Link href={roomHref(shop.wearing)} onClick={shop.close} className="text-[13px] underline underline-offset-4 hover:text-clay">
+              Open in the dressing room
+            </Link>
+            <p className="mt-1 text-[12px] leading-relaxed text-stone">Style preview on a drawn figure, not a fit prediction.</p>
+          </div>
+        </aside>
+      )}
       <section
         ref={panel}
         tabIndex={-1}

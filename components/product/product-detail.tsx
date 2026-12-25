@@ -1,6 +1,8 @@
 "use client";
 // The product page's buying column and "complete the look". Prices, stock and sizes all come from the catalogue.
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { roomHref } from "@/components/avatar/figure-sheet";
 import { LookCard } from "@/components/muse/look-card";
 import { useShop } from "@/components/shop/shop-provider";
 import { getProduct, products } from "@/lib/catalogue";
@@ -162,6 +164,9 @@ export function ProductBuyBox({ id }: { id: string }) {
         >
           <SparkleIcon size={16} /> Style it with Muse
         </button>
+        <Link href={roomHref([p.id])} className="flex min-h-12 items-center justify-center border border-edge text-[14px] transition hover:border-ink">
+          See it on my figure
+        </Link>
       </div>
 
       <ul className="mt-5 grid gap-2.5 text-[14px] text-graphite sm:grid-cols-3 sm:gap-3">

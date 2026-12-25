@@ -85,3 +85,11 @@ Human decisions are marked **Decision (you)**. Fill in the _Your note_ lines in 
 - **Privacy fix:** sizes and skin-tone colours were being sent to Gemini inside the brief. They no longer are, and a test guards it.
 - **Checked:** the brief's example requests are permanent tests, plus live conversations. Reading the live output caught problems the tests didn't: sandals for an engagement, mid-chat greetings, unsupported comfort claims, and pieces marked "kept" that nobody asked to keep.
 - _Your note:_
+
+## 25 Dec — Personal avatar and dressing room (step 2)
+- **Goal:** a figure shaped like the shopper, wearing real catalogue pieces, without a selfie and without pretending to be photorealistic try-on.
+- **Cut-outs:** the old backdrop removal left shadows and ate pale garments. macOS's built-in subject lifting did all 83 on-device in 12 seconds. It also repaired the broken Ivory Kurta with Stole photo in the store.
+- **Figure:** height, weight, shoulders, middle, legs, fit, skin tone, hair and beard. Garments are reshaped row by row to the body. Every product was checked on a figure.
+- **Dressing room:** mix pieces, compare two looks, let Muse finish a look, save, choose sizes, add to bag. In Muse, "change the kurta" changes it on the figure too.
+- **Kept honest:** labelled a style preview, not a fit prediction. Body-type labels (ectomorph and so on) left out on purpose. Profile can now be deleted.
+- _Your note:_

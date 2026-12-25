@@ -44,6 +44,9 @@ interface Shop {
   notify: (text: string) => void;
   tryOn: LookView | null;
   openTryOn: (look: LookView | null) => void;
+  /** The look being discussed with Muse, for the figure beside the conversation. */
+  wearing: string[];
+  setWearing: (ids: string[]) => void;
   /** Product IDs the shopper hearted. */
   wishlist: string[];
   toggleWish: (id: string) => void;
@@ -63,6 +66,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [editingProfile, setEditingProfile] = useState(false);
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const [tryOn, openTryOn] = useState<LookView | null>(null);
+  const [wearing, setWearing] = useState<string[]>(NO_IDS);
   const notify = useCallback((text: string) => setToast({ id: Date.now(), text }), []);
   const [wishlist, setWishlist] = useLocal<string[]>(KEYS.wishlist, NO_IDS);
 
@@ -126,10 +130,12 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       notify,
       tryOn,
       openTryOn,
+      wearing,
+      setWearing,
       wishlist,
       toggleWish: (id) => setWishlist(wishlist.includes(id) ? wishlist.filter((x) => x !== id) : [id, ...wishlist].slice(0, 100)),
     }),
-    [view, pendingPrompt, lines, add, setLines, edits, paused, priced, openMuse, openBag, close, profile, setProfile, editingProfile, toast, notify, tryOn, wishlist, setWishlist],
+    [view, pendingPrompt, lines, add, setLines, edits, paused, priced, openMuse, openBag, close, profile, setProfile, editingProfile, toast, notify, tryOn, wearing, wishlist, setWishlist],
   );
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;

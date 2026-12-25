@@ -261,7 +261,7 @@ export function LookCard({
                 onClick={() => onTryOn(look)}
                 className="border border-ink px-4 text-[13px] tracking-[0.04em] transition hover:bg-ink hover:text-paper"
               >
-                Try it on
+                On my figure
               </button>
             </>
           )}

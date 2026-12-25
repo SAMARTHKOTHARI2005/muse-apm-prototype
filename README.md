@@ -46,6 +46,14 @@ Models: `gemini-3.5-flash-lite` first, `gemini-3.1-flash-lite` as backup. The ba
 
 `npm run test:live` runs real conversations against Gemini and uses the free quota.
 
+## The avatar and dressing room
+
+`/dressing-room` puts real product photos on a figure drawn from the shopper's height, weight, shape, fit and skin tone. The same figure stands beside the Muse conversation and wears the look being discussed.
+
+- `lib/figure.ts` turns measurements into body proportions and maps each garment onto them (tested). `components/avatar/draw.ts` draws it on a canvas, one photo row at a time, with the neck inside the collar and jackets over tops.
+- It is a **style preview, not a fit prediction or a photo of the shopper**, and says so wherever it appears. Measurements and figure settings stay in the browser.
+- `swift scripts/lift-garments.swift assets/source-images-4x assets/avatar-masks` cuts garments out with macOS's built-in subject lifting (on this Mac, nothing is uploaded). `node scripts/build-avatar.cjs` repairs clipped sleeves, measures collars, cuffs and hems, and writes the transparent garments.
+
 ## Catalogue and photos
 
 83 products in `data/products.json`, generated with their images by:

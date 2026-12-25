@@ -377,6 +377,9 @@ export function NavLinks() {
       <Link href="/for-you" aria-current={pathname === "/for-you" ? "page" : undefined} className={`py-2 tracking-[0.12em] uppercase hover:opacity-60 ${pathname === "/for-you" ? "underline underline-offset-8" : ""}`}>
         For you
       </Link>
+      <Link href="/dressing-room" aria-current={pathname === "/dressing-room" ? "page" : undefined} className={`py-2 tracking-[0.12em] uppercase hover:opacity-60 ${pathname === "/dressing-room" ? "underline underline-offset-8" : ""}`}>
+        Dressing room
+      </Link>
     </>
   );
 }
@@ -393,8 +396,8 @@ export function MuseCta({ label, className }: { label: string; className: string
 export function FloatingMuse() {
   const shop = useShop();
   const pathname = usePathname();
-  if (shop.view !== "closed" || shop.paused) return null;
-  const onProduct = pathname.startsWith("/product/");
+  if (shop.view !== "closed" || shop.paused || pathname === "/dressing-room") return null;
+  const onProduct = pathname.startsWith("/product/"); // has its own bar at the bottom of a phone
   return (
     <button
       type="button"

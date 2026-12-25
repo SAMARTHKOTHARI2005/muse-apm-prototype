@@ -1,11 +1,12 @@
 "use client";
 // "Tell Muse about you": four short steps, saved in this browser. Sizes and colours are worked out by rules in lib/profile.
 import { useState } from "react";
+import { Figure } from "@/components/avatar/figure";
 import { ProductImage } from "@/components/product/product-image";
 import { Swatch } from "@/components/product/product-card";
 import { useShop } from "@/components/shop/shop-provider";
 import { getProduct, products } from "@/lib/catalogue";
-import { FITS, PALETTES, recommendSizes, SKIN_TONES, STYLE_CHOICES, type StyleProfile } from "@/lib/profile";
+import { BLANK_PROFILE, FITS, PALETTES, recommendSizes, SKIN_TONES, STYLE_CHOICES, type StyleProfile } from "@/lib/profile";
 import type { Style } from "@/lib/types";
 
 const STYLE_PICS: Record<Style, string> = {
@@ -23,19 +24,9 @@ const ftIn = (cm: number) => {
   return `${Math.floor(inches / 12)}′${inches % 12}″`;
 };
 
-const BLANK: StyleProfile = {
-  v: 1,
-  name: "",
-  forWhom: "me",
-  gender: "man",
-  heightCm: 175,
-  weightKg: 72,
-  shoeUk: 9,
-  fit: "regular",
-  skinTone: null,
-  styles: [],
-  avoidColours: [],
-};
+
+/** What the preview figure wears while they set it up. */
+const DEMO_LOOK = ["UT-SH-01", "UT-TR-04", "UT-FW-06"];
 
 const STEPS = ["About you", "Your measurements", "Fit and colouring", "Your style"];
 
@@ -64,8 +55,9 @@ function Label({ children, hint }: { children: React.ReactNode; hint?: string })
 export function ProfileSetup({ onDone }: { onDone?: () => void }) {
   const shop = useShop();
   const editing = !!shop.profile;
-  const [p, setP] = useState<StyleProfile>(shop.profile ?? BLANK);
+  const [p, setP] = useState<StyleProfile>(shop.profile ?? BLANK_PROFILE);
   const [step, setStep] = useState(0);
+  const [confirming, setConfirming] = useState(false);
   const set = (patch: Partial<StyleProfile>) => setP((x) => ({ ...x, ...patch }));
   const sizes = recommendSizes(p);
   const them = p.forWhom === "someone";
@@ -78,7 +70,7 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
 
   return (
     <div className="animate-fade flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-6 sm:px-7">
+      <div key={step} className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-6 sm:px-7">{/* keyed, so each step starts at the top */}
         <div className="flex items-center gap-1.5" aria-hidden>
           {STEPS.map((s, i) => (
             <span key={s} className={`h-[3px] flex-1 transition ${i <= step ? "bg-ink" : "bg-line"}`} />
@@ -127,13 +119,39 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
                 Heads up: Urban Theory makes menswear only. Muse will style from that collection and size it from the measurements you give next.
               </p>
             )}
+            {editing && (
+              <div className="mt-8 border-t border-line pt-4">
+                {confirming ? (
+                  <div className="flex flex-wrap items-center gap-3 text-[14px]">
+                    <span>Delete your profile and figure?</span>
+                    <button type="button" onClick={() => { shop.saveProfile(null); shop.doneEditingProfile(); }} className="min-h-10 bg-alert px-4 text-paper">
+                      Delete
+                    </button>
+                    <button type="button" onClick={() => setConfirming(false)} className="min-h-10 px-2 underline underline-offset-4">
+                      Keep it
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setConfirming(true)} className="min-h-10 text-[13px] text-alert underline underline-offset-4">
+                    Delete my profile
+                  </button>
+                )}
+                <p className="mt-1 text-[12px] text-stone">Your profile is stored only in this browser. Deleting it removes it for good.</p>
+              </div>
+            )}
           </div>
         )}
 
         {step === 1 && (
           <div className="mt-3">
-            <h3 className="font-display text-[38px] leading-[1.04]">{them ? "Their measurements." : "Your measurements."}</h3>
-            <p className="mt-2 text-[14px] leading-relaxed text-graphite">Used only to pick sizes. A rough guess is fine.</p>
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <h3 className="font-display text-[30px] leading-[1.06] sm:text-[38px]">{them ? "Their build." : "Your build."}</h3>
+                <p className="mt-2 text-[14px] leading-relaxed text-graphite">Used to pick sizes and draw {them ? "their" : "your"} figure. A rough guess is fine.</p>
+                <p className="mt-3 text-[13px] leading-relaxed text-stone">The figure changes as you do. Refine it any time in the dressing room.</p>
+              </div>
+              <Figure ids={DEMO_LOOK} profile={p} className="h-[230px] w-[128px] shrink-0 sm:h-[290px] sm:w-[170px]" />
+            </div>
             <Label hint={`${p.heightCm} cm · ${ftIn(p.heightCm)}`}>Height</Label>
             <input type="range" min={150} max={200} value={p.heightCm} onChange={(e) => set({ heightCm: Number(e.target.value) })} className="w-full accent-ink" aria-label="Height in centimetres" />
             <Label hint={`${p.weightKg} kg`}>Weight</Label>
@@ -158,6 +176,7 @@ export function ProfileSetup({ onDone }: { onDone?: () => void }) {
 
         {step === 2 && (
           <div className="mt-3">
+            <Figure ids={DEMO_LOOK} profile={p} className="mb-4 h-[250px] w-full" />
             <h3 className="font-display text-[38px] leading-[1.04]">Fit and colouring.</h3>
             <Label>How {them ? "do they" : "do you"} like clothes to fit?</Label>
             <div className="grid grid-cols-3 gap-2">

@@ -1,6 +1,7 @@
 "use client";
 // Things that float over every store page: the "added to bag" toast and the try-on sheet.
 import { useEffect, useState } from "react";
+import { FigureSheet } from "@/components/avatar/figure-sheet";
 import { TryOnSheet } from "@/components/muse/try-on-sheet";
 import { useShop } from "./shop-provider";
 
@@ -31,5 +32,11 @@ export function ShopToast() {
 
 export function TryOnHost() {
   const { tryOn, openTryOn } = useShop();
-  return tryOn ? <TryOnSheet look={tryOn} onClose={() => openTryOn(null)} /> : null;
+  const [photo, setPhoto] = useState(false);
+  if (!tryOn) return null;
+  const close = () => {
+    setPhoto(false);
+    openTryOn(null);
+  };
+  return photo ? <TryOnSheet look={tryOn} onClose={close} /> : <FigureSheet look={tryOn} onClose={close} onPhoto={() => setPhoto(true)} />;
 }
