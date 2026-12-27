@@ -37,7 +37,7 @@ export function LiveProduct({ id }: { id: string }) {
       </div>
 
       <section className="mx-auto grid max-w-[1440px] gap-8 px-4 pb-16 pt-6 sm:px-8 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
-        <div className="lg:sticky lg:top-[96px] lg:self-start">
+        <div className="lg:sticky lg:top-[calc(96px+var(--demo-bar))] lg:self-start">
           <div className="relative aspect-square overflow-hidden bg-studio">
             <ProductImage product={p} priority sizes="(max-width: 1023px) 100vw, 55vw" />
           </div>

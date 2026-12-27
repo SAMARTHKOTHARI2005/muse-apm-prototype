@@ -9,7 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "test:live": "MUSE_LIVE=1 node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/live.test.ts --silent=false"
+    "test:live": "MUSE_LIVE=1 node --env-file=.env.local node_modules/vitest/vitest.mjs run tests/live.test.ts tests/reading.test.ts --silent=false"
   },
   "dependencies": {
     "next": "16.5.3",

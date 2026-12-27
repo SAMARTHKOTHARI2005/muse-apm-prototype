@@ -3,8 +3,10 @@ import { useMemo, useState } from "react";
 import { inr } from "@/lib/explain";
 import { compare, runTest, TARGET_LIFT, verdict, visitorsNeeded, type Estimate, type Verdict } from "@/lib/studio/experiment";
 import { Intervals, Meter } from "../charts";
+import { extras } from "@/lib/studio/plans";
 import { useStudio } from "../context";
 import { Card, FIELD, pct, Simulated, Tag } from "../ui";
+import { usePlan } from "../use-plan";
 
 const SAYS: Record<Verdict, { tag: string; tone: "good" | "warn" | "bad" | "info"; line: string }> = {
   better: { tag: "Muse earns more", tone: "good", line: "Each visitor was worth more with Muse, by more than chance explains." },
@@ -20,7 +22,9 @@ export function ExperimentView() {
   const { merchant } = useStudio();
   const [days, setDays] = useState(56);
   const [margin, setMargin] = useState(40);
-  const [fee, setFee] = useState(15000);
+  const { plan, sessions, averageOrder } = usePlan();
+  const [typed, setFee] = useState<number | null>(null);
+  const fee = typed ?? plan.price + extras(plan, sessions, averageOrder); // starts at what this store pays
   const arms = useMemo(() => runTest(merchant, days), [merchant, days]);
   const c = useMemo(() => compare(arms), [arms]);
   const [without, withMuse] = arms;
@@ -125,7 +129,7 @@ export function ExperimentView() {
               </p>
             </div>
           )}
-          <p className="mt-4 text-[12px] text-[#5b6475]">The price is an assumption for this prototype, not a Razorpay price.</p>
+          <p className="mt-4 text-[12px] text-[#5b6475]">The price starts at what this store pays on the {plan.name} plan, before GST. It is a proposal, not a Razorpay price.</p>
         </Card>
         <Card title="How the test stays fair">
           <ul className="space-y-3 text-[14px] leading-relaxed text-[#374151]">

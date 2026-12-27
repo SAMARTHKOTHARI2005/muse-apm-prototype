@@ -11,7 +11,7 @@ import { checkCsv, exampleCsv, missingFrom, toCsv } from "@/lib/studio/catalogue
 import { changesTo, importProducts, originalOf, withEdit } from "@/lib/studio/catalogue-edit";
 import { demoJourneys, liveJourneys, parseJourneys } from "@/lib/studio/journeys";
 import { before, byMonth, daysIn, funnel, lastDays, overTime, productRows, totals, within } from "@/lib/studio/metrics";
-import { costOf, ended, invoices, moveTo, nextMonth, PLANS, settle, START, upgradeCost } from "@/lib/studio/plans";
+import { costOf, ended, invoices, moveTo, nextMonth, PLANS, sessionPrice, settle, START, upgradeCost } from "@/lib/studio/plans";
 
 const [first] = merchants;
 const post = (body: unknown) => new Request("http://t", { method: "POST", body: JSON.stringify(body) });
@@ -142,7 +142,16 @@ describe("Changing the catalogue in Studio", () => {
 });
 
 describe("Plans", () => {
-  const [starter, growth, scale] = PLANS;
+  const [starter, growth, enterprise] = PLANS;
+  it("match the prices in the pitch deck", () => {
+    expect(PLANS.map((p) => [p.name, p.price, p.sessions])).toEqual([["Starter", 1999, 1000], ["Growth", 4999, 2500], ["Enterprise", 24999, 12500]]);
+    expect([1200, 2499, 2500, 3199, 3200, 3999, 4000, 9000].map(sessionPrice)).toEqual([2, 2, 3, 3, 4, 4, 5, 5]);
+  });
+  it("still open for a browser that saved the old name of the biggest plan", () => {
+    const old = { id: "scale", next: null, log: [{ id: "growth", from: "2026-01-01" }, { id: "scale", from: "2026-11-01" }] };
+    expect(settle(old, "2026-12")).toEqual({ id: "enterprise", next: null, log: [{ id: "growth", from: "2026-01-01" }, { id: "enterprise", from: "2026-11-01" }] });
+    expect(settle({ id: "growth", next: { id: "scale", from: "2027-01" } }, "2026-12").next).toEqual({ id: "enterprise", from: "2027-01" });
+  });
   it("change at the right time", () => {
     expect(settle({ id: "growth", next: { id: "starter", from: "2027-01" } }, "2026-12").id).toBe("growth");
     expect(settle({ id: "growth", next: { id: "starter", from: "2027-01" } }, "2027-01")).toMatchObject({ id: "starter", next: null });
@@ -151,19 +160,19 @@ describe("Plans", () => {
     expect(nextMonth("2026-12")).toBe("2027-01");
   });
   it("charge for part of a month, and for usage past the plan", () => {
-    expect(upgradeCost(growth, scale, "2026-12-01")).toBe(10000);
-    expect(upgradeCost(growth, scale, "2026-12-31")).toBe(Math.round(10000 / 31));
-    const month = (m: string, tryOns: number) => ({ month: m, asked: 100, tryOns }) as Parameters<typeof invoices>[0][number];
-    const bills = invoices([month("2026-09", 1), month("2026-10", 90), month("2026-11", 110), month("2026-12", 5)], "2026-12", { ...START, id: "starter", log: [{ id: "starter", from: "2026-01-01" }] });
-    expect(bills.map((b) => [b.month, b.total])).toEqual([["2026-11", 1499 + 100], ["2026-10", 1499]]);
+    expect(upgradeCost(growth, enterprise, "2026-12-01")).toBe(20000);
+    expect(upgradeCost(growth, enterprise, "2026-12-31")).toBe(Math.round(20000 / 31));
+    const month = (m: string, asked: number) => ({ month: m, asked, tryOns: 900 }) as Parameters<typeof invoices>[0][number];
+    const bills = invoices([month("2026-09", 1), month("2026-10", 990), month("2026-11", 1110), month("2026-12", 5)], "2026-12", 2700, { ...START, id: "starter", log: [{ id: "starter", from: "2026-01-01" }] });
+    expect(bills.map((b) => [b.month, b.total])).toEqual([["2026-11", 1999 + 110 * 3], ["2026-10", 1999]]);
   });
   it("leave old bills alone, and add only part of a month, when a store upgrades", () => {
-    const now = moveTo(START, "scale", "2026-12-16");
-    const quiet = { asked: 10, tryOns: 1 };
-    expect(costOf("2026-11", quiet, now).total).toBe(growth.price);
-    expect(costOf("2026-12", quiet, now).total).toBe(growth.price + upgradeCost(growth, scale, "2026-12-16"));
-    expect(costOf("2027-01", quiet, now).total).toBe(scale.price);
+    const now = moveTo(START, "enterprise", "2026-12-16");
+    const cost = (m: string, s: typeof now) => costOf(m, 10, 2700, s).total;
+    expect(cost("2026-11", now)).toBe(growth.price);
+    expect(cost("2026-12", now)).toBe(growth.price + upgradeCost(growth, enterprise, "2026-12-16"));
+    expect(cost("2027-01", now)).toBe(enterprise.price);
     const later = settle({ ...now, next: { id: "starter", from: "2027-02" } }, "2027-02");
-    expect([costOf("2027-01", quiet, later).total, costOf("2027-02", quiet, later).total]).toEqual([scale.price, starter.price]);
+    expect([cost("2027-01", later), cost("2027-02", later)]).toEqual([enterprise.price, starter.price]);
   });
 });

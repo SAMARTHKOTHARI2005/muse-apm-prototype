@@ -64,7 +64,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-line bg-paper/92 backdrop-blur-md">
+      <header className="sticky top-(--demo-bar) z-40 border-b border-line bg-paper/92 backdrop-blur-md">
         <div className="mx-auto grid h-[68px] max-w-[1440px] grid-cols-[1fr_auto_1fr] items-center px-2 sm:h-[72px] sm:px-6">
           <div className="flex items-center">
             <button
@@ -319,9 +319,9 @@ function MobileMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
           <Link
             href={`/studio/${merchant.id}`}
             onClick={onClose}
-            className="mt-8 block text-[13px] text-stone underline underline-offset-4"
+            className="mt-8 flex min-h-12 items-center justify-center rounded-xl bg-[#1d54dd] px-4 text-[14px] font-medium text-white"
           >
-            Merchant view: Muse Studio (demo)
+            Merchant side: open Muse Studio
           </Link>
         </div>
       </div>

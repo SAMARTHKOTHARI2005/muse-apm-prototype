@@ -42,7 +42,9 @@
   to { opacity: 1; }
 }
 
-html { scroll-behavior: smooth; }
+/* The strip that switches between the shopper and merchant sides stays on screen, so anything else that sticks sits below it. */
+:root { --demo-bar: 56px; }
+html { scroll-behavior: smooth; scroll-padding-top: var(--demo-bar); }
 body {
   background: var(--color-paper);
   color: var(--color-ink);

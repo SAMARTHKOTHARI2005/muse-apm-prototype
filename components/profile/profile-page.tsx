@@ -52,7 +52,7 @@ export function ProfilePage() {
   return (
     <div className="mx-auto max-w-[1240px] px-4 py-10 sm:px-8 sm:py-14">
       <div className="grid gap-10 lg:grid-cols-[320px_1fr] lg:gap-16">
-        <aside className="lg:sticky lg:top-[96px] lg:self-start">
+        <aside className="lg:sticky lg:top-[calc(96px+var(--demo-bar))] lg:self-start">
           <h1 className="font-display text-[44px] leading-none sm:text-[52px]">{p.name ? `${p.name}'s style` : "Your style"}</h1>
           <p className="mt-3 text-[14px] text-graphite">{shop.profile ? profileLine(p, merchant.sizing) : "Nothing here yet. Add as much or as little as you like."}</p>
           <div className="mt-5 grid grid-cols-[120px_1fr] gap-4 lg:grid-cols-1">

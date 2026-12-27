@@ -7,6 +7,8 @@ where the merchant sets Muse up, sees what shoppers did, and acts on it.
 Urban Theory is a fictional menswear brand. All products, prices, stock and sessions are demo data.
 Nothing here is connected to Razorpay systems, a real merchant or real payments.
 
+**Live prototype:** https://muse-apm-prototype.vercel.app (merchant side: the **Merchant Studio** button at the top of every page, or `/studio/urban-theory`)
+
 ## Run it
 
 ```bash
@@ -70,7 +72,7 @@ Models: `gemini-3.5-flash-lite` first, `gemini-3.1-flash-lite` as backup. The ba
 
 - `scripts/build-body.cjs` makes a small man and woman (thin, average and heavy, with different shoulders, middles and legs) from MakeHuman's CC0 body into `public/figure/`. `lib/figure-body.ts` blends them for one shopper. `sh scripts/get-body-source.sh` fetches the originals again if you need to rebuild.
 - `lib/figure-cloth.ts` wraps each garment around that body, layer over layer, so it can't be narrower than the person wearing it. `components/avatar/stage.ts` draws it with three.js.
-- The product photos are front views only, so **sides and backs are a reconstruction**, and the page says so. It is a style preview, not a fit prediction. Measurements and figure settings stay in the browser.
+- The product photos are front views only, so **sides and backs are a reconstruction**, and the page says so. It is a style preview, not a fit prediction. Figure settings stay in the browser. Measurements go to Muse's own server for sizing, are not stored, and never go to Gemini.
 - **Your own photo:** shoppers can lay a look over their own photo. It is done in the browser, so the photo never leaves the device, and it is forgotten unless they choose to keep it. Realistic AI pictures are written behind `TRY_ON_PROVIDER` but have never been run, because they need a paid image model.
 - **Inspiration pictures** are shrunk in the browser, read once for colours and style after the shopper agrees, and not stored. Measurements, sizes and skin tone are never sent to the AI.
 - `swift scripts/lift-garments.swift assets/source-images-4x assets/avatar-masks` cuts garments out with macOS's built-in subject lifting (on this Mac, nothing is uploaded). `node scripts/build-avatar.cjs` repairs clipped sleeves, measures collars, cuffs and hems, and writes the transparent garments.
@@ -124,6 +126,16 @@ realesrgan-ncnn-vulkan -i assets/source-images -o assets/source-images-4x -n rea
 `scripts/cutout.cjs` finds each garment on the original, takes its pixels from the 4× image, centres it on one
 square studio backdrop (garments the original photo cut off at the hem sit flush on the bottom edge; whole pieces are centred) and adds a floor shadow under shoes. Image files carry
 a content hash so a rebuilt photo is never served stale. Names, prices, sizes, stock and copy are made up for the demo.
+
+## Submission
+
+| Item | File |
+|---|---|
+| AI build log | [`docs/build-log.md`](docs/build-log.md) |
+| One-page product note | [`docs/product-note.pdf`](docs/product-note.pdf), built with `sh scripts/build-note.sh` |
+| Pitch deck, 17 slides | [`docs/pitch-deck-merchant.pdf`](docs/pitch-deck-merchant.pdf), built with `sh scripts/build-deck.sh pitch-deck-merchant` |
+
+Both scripts need Google Chrome. The public repository leaves out the raw source photos, the financial workings and earlier drafts. The finished product images are included, so the prototype runs without them.
 
 ## Checks
 

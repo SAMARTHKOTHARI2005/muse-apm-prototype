@@ -134,7 +134,7 @@ export function DressingRoom() {
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-8">
-        <div className="sticky top-[68px] z-10 -mx-4 bg-paper px-4 pb-2 sm:top-[72px] lg:mx-0 lg:self-start lg:px-0">
+        <div className="sticky top-[calc(68px+var(--demo-bar))] z-10 -mx-4 bg-paper px-4 pb-2 sm:top-[calc(72px+var(--demo-bar))] lg:mx-0 lg:self-start lg:px-0">
           <div className={`grid gap-2 ${other ? "grid-cols-2" : ""}`}>
             {other && (
               <div className="relative">

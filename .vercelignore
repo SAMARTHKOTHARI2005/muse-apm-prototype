@@ -1,0 +1,22 @@
+# What stays on this computer when the prototype goes to Vercel.
+# Keys: GEMINI_API_KEY is added in Vercel's own settings instead.
+.env*
+*.pem
+
+# Submission documents and source material the site doesn't use
+/docs
+/assets
+/tests
+/scripts
+/.claude
+README.md
+AGENTS.md
+
+# Made again on Vercel, or only useful here
+/node_modules
+/.next
+/.git
+/.vercel
+/coverage
+*.tsbuildinfo
+.DS_Store

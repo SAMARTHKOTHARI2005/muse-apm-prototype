@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<!-- The one-page product note. To rebuild the PDF: sh scripts/build-note.sh
+     The two screens are cropped from the running prototype. -->
+<head>
+<meta charset="utf-8">
+<title>Muse: one-page product note</title>
+<style>
+@font-face { font-family: Geist; src: url(../node_modules/next/dist/next-devtools/server/font/geist-latin.woff2); font-weight: 100 900; unicode-range: U+0000-00FF, U+2013-2014, U+2018-201D, U+2022, U+2026; }
+@font-face { font-family: Geist; src: url(../node_modules/next/dist/next-devtools/server/font/geist-latin-ext.woff2); font-weight: 100 900; unicode-range: U+20A0-20C0; }
+@page { size: A4; margin: 0; }
+:root { --night: #0a1433; --ink: #0b1736; --text: #2d3b5e; --soft: #505d7b; --blue: #1d54dd; --tint: #ebf0fb; --line: #d3ddef; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 210mm; height: 297mm; overflow: hidden; font: 400 8.1pt/1.34 Geist, "Helvetica Neue", sans-serif; color: var(--text); background: #fff; display: flex; flex-direction: column; -webkit-print-color-adjust: exact; }
+b, dt, h3, td:first-child { font-weight: 600; color: var(--ink); }
+
+header { flex: none; background: var(--night); color: #ccd6ee; padding: 5.2mm 10mm 4.6mm; }
+.meta { display: flex; align-items: center; gap: 2mm; font-size: 8.4pt; }
+.meta b { font-size: 11pt; letter-spacing: -.02em; color: #fff; }
+.meta span:last-child { margin-left: auto; }
+.orb { width: 5.4mm; height: 5.4mm; border-radius: 50%; background: radial-gradient(circle at 34% 24%, #f3f6ff 0 4%, transparent 26%), radial-gradient(circle at 74% 22%, #ffc58f 0, transparent 42%), radial-gradient(circle at 50% 60%, #3f74f5 0 35%, #1a3aa8 78%); }
+h1 { margin-top: 2mm; font-size: 24pt; line-height: 1.08; font-weight: 600; letter-spacing: -.035em; color: #fff; }
+header > p:last-child { margin-top: 1.6mm; font-size: 10pt; line-height: 1.38; }
+
+main { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 3.2mm 10mm 1.8mm; }
+.head { display: flex; align-items: baseline; gap: 3.5mm; margin-bottom: 1.8mm; padding-bottom: 1.1mm; border-bottom: .5mm solid var(--blue); }
+h2 { font-size: 14pt; line-height: 1.1; font-weight: 600; letter-spacing: -.025em; color: var(--blue); white-space: nowrap; }
+.head p { font-size: 9.6pt; font-weight: 500; color: var(--ink); }
+h3 { font-size: 9.2pt; line-height: 1.25; letter-spacing: -.01em; }
+.panel { background: var(--tint); border-radius: 2.4mm; padding: 2.6mm 3.4mm; }
+dl { display: grid; grid-template-columns: 22.5mm 1fr; row-gap: 1.1mm; }
+
+.problem { display: grid; grid-template-columns: 1fr 76mm; gap: 4mm; }
+.gap { display: grid; white-space: nowrap; grid-template-columns: 38.5mm 14.5mm 1fr; column-gap: .5mm; margin-top: 1.5mm; }
+.gap span:nth-child(n+2) { text-align: right; }
+.track { grid-column: 1 / -1; height: 2mm; display: flex; gap: .4mm; margin-top: .6mm; }
+.track i { display: block; border-radius: .5mm; background: #b9c9ec; }
+.track .lost { background: var(--blue); }
+.gap.names { color: var(--soft); margin-top: 1mm; }
+
+.near { margin-top: 2mm; }
+.proof { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; margin-top: 2.2mm; }
+.proof p { border-left: .7mm solid var(--blue); padding-left: 2.2mm; }
+sup { font-size: 6pt; line-height: 0; }
+
+.product { display: grid; grid-template-columns: 45.2mm 49mm 32mm 1fr; gap: 3.2mm; }
+.product img { display: block; height: 38.4mm; border-radius: 2mm; box-shadow: 0 0 0 .25mm var(--line); }
+.product ul { list-style: none; margin-top: .9mm; }
+.product li { padding: .7mm 0; border-top: .2mm solid var(--line); line-height: 1.3; }
+.product li:first-child { border-top: 0; }
+
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1mm; list-style: none; margin: 2mm 0 1.7mm; }
+.steps li { background: var(--tint); padding: 1.9mm 2.4mm 2mm 5.4mm; line-height: 1.32; clip-path: polygon(0 0, calc(100% - 2.6mm) 0, 100% 50%, calc(100% - 2.6mm) 100%, 0 100%, 2.6mm 50%); padding-right: 3.6mm; }
+.steps li:first-child { clip-path: polygon(0 0, calc(100% - 2.6mm) 0, 100% 50%, calc(100% - 2.6mm) 100%, 0 100%); padding-left: 3mm; }
+.steps b { display: block; }
+.why { display: grid; grid-template-columns: 1.12fr 1fr 1fr; gap: 5mm; }
+
+table { width: 100%; border-collapse: collapse; }
+td, th { vertical-align: top; text-align: left; padding: .75mm 3mm .75mm 0; border-bottom: .2mm solid var(--line); line-height: 1.32; }
+td:last-child, th:last-child { padding-right: 0; }
+tr:last-child td { border-bottom: 0; padding-bottom: 0; }
+th { padding-top: 0; font-weight: 400; color: var(--soft); }
+.choices td:nth-child(1) { width: 43mm; } .choices td:nth-child(2) { width: 99mm; }
+.results { display: grid; grid-template-columns: 1fr 82mm; gap: 4.5mm; }
+.results td:first-child { width: 47.5mm; }
+.results td:nth-child(2) { width: 29.5mm; }
+.panel h3 { white-space: nowrap; font-size: 8.2pt; }
+.results dl { align-content: space-between; grid-template-columns: 15.5mm 1fr; row-gap: .6mm; padding: 2mm 3mm; }
+
+footer { margin: 0 10mm 4.4mm; padding-top: 1.4mm; border-top: .25mm solid var(--line); font-size: 6.9pt; line-height: 1.36; color: var(--soft); }
+footer a { color: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <p class="meta"><span class="orb"></span><b>Muse</b><span>Samarth Kothari, 2023A7PS0646P. Track 1: Recover and Grow with AI</span></p>
+  <h1>Muse finds the sales a store never sees</h1>
+  <p>Muse is an AI stylist that lives on a fashion brand’s own store and dresses each shopper within their budget. When it can’t, it drafts an outfit set the merchant can approve, so the next shopper with that request can buy.</p>
+</header>
+
+<main>
+<section>
+  <div class="head"><h2>Problem</h2><p>Shoppers want a full outfit in budget. Stores sell single pieces and never see who gave up.</p></div>
+  <div class="problem">
+    <dl>
+      <dt>Who has it</dt><dd>An Indian online menswear brand with 50 to 500 products and a tiny team: no stylist and no data analyst.*</dd>
+      <dt>The shopper</dt><dd>“Mehendi, ₹3,500” means finding a kurta, trousers and shoes that match, come in their size and add up to the budget. Stores show one product at a time, so the shopper does that work or gives up.</dd>
+      <dt>The merchant</dt><dd>Reports show clicks, carts and payments. An empty cart looks the same whether price, size or style was to blame.</dd>
+      <dt>What it costs</dt><dd>The sale is lost, and so is the lesson. The brand guesses with store-wide sales, which cost margin and may not fix the gap.*</dd>
+      <dt>Why Razorpay</dt><dd>Its Cart Recovery agent acts once a checkout is left. This loss comes earlier. Its ACE already covers 5,000+ D2C brands.</dd>
+    </dl>
+    <div class="panel">
+      <h3>144 of 1,365 demo requests had no outfit in budget</h3>
+      <div class="gap names"><span>The biggest gaps</span><span>No outfit</span><span>Muse’s set</span></div>
+      <div class="gap" style="margin-top: .6mm"><span>Festive kurta, ₹3,000–4,000</span><span><b>53</b> of 116</span><span>₹3,477</span><span class="track"><i class="lost" style="width: 45.7%"></i><i style="width: 54.3%"></i></span></div>
+      <div class="gap"><span>Engagement, ₹3,000–4,000</span><span><b>40</b> of 40</span><span>₹3,992</span><span class="track"><i class="lost" style="width: 34.5%"></i></span></div>
+      <div class="gap"><span>Casual, up to ₹3,000</span><span><b>22</b> of 22</span><span>₹2,972</span><span class="track"><i class="lost" style="width: 19%"></i></span></div>
+      <p class="near"><b>Many were close.</b> The cheapest festive kurta outfit cost ₹3,897, just ₹397 over what all 53 had to spend.</p>
+    </div>
+  </div>
+  <div class="proof">
+    <p><b>About 7 in 100</b> visits to a typical online store ever add something to a cart.<sup>1</sup></p>
+    <p><b>63% of Indian shoppers</b> say one missing item sends them to another store.<sup>2</sup></p>
+    <p><b>₹2,000 to ₹3,500</b> average order at The Bear House after adding an AI stylist.<sup>3</sup></p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Solution</h2><p>A stylist for shoppers, and a studio where the merchant acts on what it learns.</p></div>
+  <div class="product">
+    <img src="note-images/muse.png" alt="Muse shows The Festive Edit at ₹3,477 on a 3D figure">
+    <div>
+      <h3>Muse, on the store</h3>
+      <ul>
+        <li>Ask in plain English or Hinglish</li>
+        <li>Full looks in budget, stock and size</li>
+        <li>Swap one piece, or go cheaper</li>
+        <li>Try on a 3D figure or their own photo</li>
+        <li>Start from an inspiration picture</li>
+        <li>Save it, or bag the whole look</li>
+      </ul>
+    </div>
+    <img src="note-images/studio.png" alt="Muse Studio asks the merchant to approve a set at ₹3,477 with 13% off">
+    <div>
+      <h3>Muse Studio, for the merchant</h3>
+      <ul>
+        <li>Insights, each with one button to act</li>
+        <li>Sets: approve Muse’s, or make one</li>
+        <li>Test the store with and without Muse</li>
+        <li>Set voice, look and discount limit</li>
+        <li>Catalogue, sizes and returns reports</li>
+        <li>Goes on a site with one script</li>
+      </ul>
+    </div>
+  </div>
+  <ol class="steps">
+    <li><b>1. Muse spots a gap</b>It groups unmet requests by occasion and budget.</li>
+    <li><b>2. It drafts a set</b>₹3,477 instead of ₹3,997. All 53 could afford it.</li>
+    <li><b>3. The merchant decides</b>Edit, approve, pause or dismiss, within their limit.</li>
+    <li><b>4. The next shopper sees it</b>The set comes first when it suits their request.</li>
+  </ol>
+  <div class="why">
+    <p><b>Why AI.</b> Shoppers write “mere bhai ki shaadi hai, 5 hazaar tak”, not filters. In a small test, Gemini read <b>12 of 12</b> correctly, keyword rules <b>3 of 12</b>.</p>
+    <p><b>Who does what.</b> AI reads requests and writes the words. Code sets products, prices, stock and discounts.</p>
+    <p><b>How it learns.</b> Merchants see what each set sold, then keep or drop it. Next: rank ideas by past sales.</p>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Key decisions</h2><p>What was chosen, why, and what each choice costs.</p></div>
+  <table class="choices">
+    <tr><th>Choice</th><th>Why</th><th>What it costs</th></tr>
+    <tr><td>An action, not just a chat</td><td>Glance already sells AI styling. Muse’s edge is the merchant’s next move.</td><td>It only works if merchants act.</td></tr>
+    <tr><td>AI reads, code decides</td><td>One wrong price or sold-out piece would lose the shopper’s trust.</td><td>Less freedom in what it suggests.</td></tr>
+    <tr><td>Merchant approves each set</td><td>Discounts come out of their margin, so nothing goes live by itself.</td><td>Slower than automatic offers.</td></tr>
+    <tr><td>Built for any fashion store</td><td>A second demo store, with its own sizes and style, shares the code.</td><td>Each store needs its own set-up.</td></tr>
+    <tr><td>Private by default</td><td>Try-on photos stay in the browser. Body details go to Muse’s own server for sizing, never to Gemini.</td><td>Try-on looks less realistic.</td></tr>
+    <tr><td>Left out on purpose</td><td colspan="2">Live Razorpay, ACE and Shopify links, real payments, automatic discounts and AI-made try-on photos.</td></tr>
+  </table>
+</section>
+
+<section>
+  <div class="head"><h2>Success metrics</h2><p>A six-month pilot with eight brands: half of visitors see Muse and half don’t.</p></div>
+  <div class="results">
+    <table>
+      <tr><th>Measure</th><th>In the demo</th><th>Goal</th></tr>
+      <tr><td>Revenue per visit, with Muse</td><td>Needs a real test</td><td>Up 3.2% or more</td></tr>
+      <tr><td>Visits that use Muse</td><td>Needs a real test</td><td>5% or more</td></tr>
+      <tr><td>Requests with no outfit in budget</td><td>144 of 1,365 (11%)</td><td>Falling. Three sets would fit 115.</td></tr>
+      <tr><td>Suggested sets approved</td><td>Needs a real test</td><td>Rising</td></tr>
+    </table>
+    <dl class="panel">
+      <dt>Stop if</dt><dd>Under 3% of visits use Muse, or revenue per visit rises less than 1.8%. In between: improve, test once more.</dd>
+      <dt>Main risk</dt><dd>Discounts also reach full-price shoppers.</dd>
+      <dt>If it fails</dt><dd>AI down: fixed rules answer, and Muse says so. Piece sold out: the set stops by itself.</dd>
+      <dt>*To check</dt><dd>Interview 10 merchants, then replay a month of real requests from one store.</dd>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer>
+  Demo numbers are simulated for a fictional store. Student concept, not connected to Razorpay. Sources: <a href="https://razorpay.com/agent-studio/">Razorpay Agent Studio</a>, <a href="https://razorpay.com/docs/payments/agentic-commerce-engine/">ACE docs</a>, <a href="https://apps.shopify.com/glance-ai-prod">Glance AI on Shopify</a>. 1: <a href="https://www.shopify.com/blog/ecommerce-benchmarks">Littledata via Shopify</a>. 2: <a href="https://cloud.google.com/blog/topics/retail/new-research-on-search-abandonment-in-retail">Harris Poll for Google Cloud, 2022</a>. 3: Inc42, Aug 2026, self-reported. Built with Claude Code, Gemini, three.js, MakeHuman and Real-ESRGAN.
+</footer>
+</body>
+</html>

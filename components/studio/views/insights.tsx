@@ -1,4 +1,6 @@
 "use client";
+import { useEffect, useEffectEvent } from "react";
+import { lostLookFor } from "@/lib/demo-story";
 import { useStudio } from "../context";
 import { InsightCard } from "../insight-card";
 import { OpportunityCard } from "../opportunity-card";
@@ -11,6 +13,16 @@ export function InsightsView() {
   const open = data?.insights.filter((i) => status[i.id] !== "dismissed") ?? [];
   const lost = data?.opportunities ?? [];
   const dismissed = [...(data?.insights ?? []), ...lost].filter((x) => status[x.id] === "dismissed");
+
+  // A link can point at one suggestion. It isn't on the page until the numbers arrive, so go to it then.
+  const goToLinked = useEffectEvent(() => {
+    const target = lostLookFor(window.location.hash, lost.filter((o) => status[o.id] !== "dismissed"));
+    if (target) document.getElementById(target.id)?.scrollIntoView({ behavior: "instant" });
+  });
+  const ready = !!data;
+  useEffect(() => {
+    if (ready) goToLinked();
+  }, [ready]);
 
   return (
     <>
@@ -36,8 +48,8 @@ export function InsightsView() {
             <p className="text-[13px] text-[#5b6475]">{ai === "gemini" ? "Wording by Gemini" : "Standard wording"}, numbers by code</p>
           </div>
           {lost.map((o, i) => (
+            <div key={o.id} id={o.id} className="scroll-mt-4 empty:hidden">
             <OpportunityCard
-              key={o.id}
               opp={o}
               ai={ai}
               lead={i === 0}
@@ -51,6 +63,7 @@ export function InsightsView() {
               onDismiss={() => setStatus(o.id, "dismissed")}
               onSend={() => setStatus(o.id, "sent")}
             />
+            </div>
           ))}
           {lost.every((o) => status[o.id] === "dismissed") && <Empty>No open suggestions.</Empty>}
           {dismissed.length > 0 && (

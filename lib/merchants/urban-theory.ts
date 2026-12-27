@@ -113,5 +113,9 @@ export const urbanTheory: Merchant = {
     searches: ["Kurta", "White sneakers", "Blazer", "Linen shirt", "Chinos", "Loafers"],
     searchHint: "Search kurtas, white sneakers, linen…",
   },
-  demo: { budgetScale: 1, test: { visitors: 1450, rate: [0.021, 0.0232], order: [2650, 2790], returns: [0.14, 0.135] } },
+  demo: {
+    budgetScale: 1,
+    test: { visitors: 1450, rate: [0.021, 0.0232], order: [2650, 2790], returns: [0.14, 0.135] },
+    story: { ask: "My cousin's mehendi, something light and festive, under ₹3,500", occasion: "festive", budget: 3500, closest: 3897, set: ["UT-KU-01", "UT-TR-10", "UT-FW-12"], discountPct: 13 },
+  },
 };

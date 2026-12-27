@@ -84,7 +84,20 @@ export interface Merchant {
     weights?: Partial<Record<Occasion, number>>;
     /** Inputs for the simulated A/B test: daily visitors per side, and what each side truly does. */
     test: { visitors: number; rate: [number, number]; order: [number, number]; returns: [number, number] };
+    /** One request told from both sides on the welcome screen. tests/demo-story.test.ts holds its figures to the real engine. */
+    story?: DemoStory;
   };
+}
+
+export interface DemoStory {
+  ask: string;
+  occasion: Occasion;
+  budget: number;
+  /** The lowest-priced look the store can build for it. */
+  closest: number;
+  /** What Studio suggests instead, once the merchant approves. */
+  set: string[];
+  discountPct: number;
 }
 
 export interface MerchantRules {

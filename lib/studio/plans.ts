@@ -1,25 +1,43 @@
-// Plans, usage and invoices for the billing page. The prices are made up to show how billing would work. They are not Razorpay's.
+// Plans, usage and invoices for the billing page. The prices are proposals, the same ones as in the pitch deck. They are not Razorpay's.
 import type { Month } from "./metrics";
 
-export type PlanId = "starter" | "growth" | "scale";
+export type PlanId = "starter" | "growth" | "enterprise";
 export interface Plan {
   id: PlanId;
   name: string;
-  /** Rupees a month. */
+  /** Rupees a month, before GST. */
   price: number;
-  requests: number;
-  tryOns: number;
-  /** Rupees for each one past what's included. Zero means Muse simply stops counting. */
-  extraRequest: number;
-  extraTryOn: number;
+  /** True when the price is where the plan starts, not what everyone pays. */
+  from?: boolean;
+  /** The store traffic the plan is meant for. */
+  visits: string;
+  /** Styling sessions included each month. One session is one visit in which a shopper asked for a look. */
+  sessions: number;
   includes: string[];
 }
 
 export const PLANS: Plan[] = [
-  { id: "starter", name: "Starter", price: 1499, requests: 500, tryOns: 100, extraRequest: 2, extraTryOn: 10, includes: ["Stylist, bag and checkout hand-over", "Brand voice and widget design", "Overview and catalogue checks"] },
-  { id: "growth", name: "Growth", price: 4999, requests: 2500, tryOns: 500, extraRequest: 1.5, extraTryOn: 8, includes: ["Everything in Starter", "Analytics, insights and reports", "Sets and the experiment"] },
-  { id: "scale", name: "Scale", price: 14999, requests: 10000, tryOns: 2500, extraRequest: 1, extraTryOn: 5, includes: ["Everything in Growth", "More than one store", "A named person to call"] },
+  { id: "starter", name: "Starter", price: 1999, visits: "15,000 to 50,000 store visits a month", sessions: 1000, includes: ["Stylist and 3D try-on", "Lost looks"] },
+  { id: "growth", name: "Growth", price: 4999, visits: "50,000 to 2.5 lakh store visits a month", sessions: 2500, includes: ["Everything in Starter", "Full Studio: sets, tests and analytics"] },
+  { id: "enterprise", name: "Enterprise", price: 24999, from: true, visits: "Above 2.5 lakh store visits a month", sessions: 12500, includes: ["Everything in Growth", "Insights Pro", "Several stores and staff roles"] },
 ];
+
+/** Rupees for one styling session past what's included. It rises with the store's average order. */
+export const SESSION_STEPS = [
+  { below: 2500, price: 2 },
+  { below: 3200, price: 3 },
+  { below: 4000, price: 4 },
+  { below: Infinity, price: 5 },
+] as const;
+export const sessionPrice = (averageOrder: number) => SESSION_STEPS.find((s) => averageOrder < s.below)!.price;
+
+/** Sold on top of a plan. None of them is switched on in the prototype, so none is ever billed here. */
+export const ADD_ONS = [
+  { name: "AI photo try-on", price: "₹15 a picture", note: "Planned. The 3D figure and the photo overlay are part of every plan." },
+  { name: "Insights Pro", price: "₹1,999 a month", note: "Included in Enterprise" },
+  { name: "Data access (API)", price: "₹15,000 a month", note: "" },
+  { name: "Enterprise set-up", price: "₹75,000 once", note: "Waived when a store moves up from Growth" },
+] as const;
 export const planById = (id: unknown): Plan => PLANS.find((p) => p.id === id) ?? PLANS[1];
 
 export interface PlanState {
@@ -32,14 +50,16 @@ export interface PlanState {
 export const START: PlanState = { id: "growth", next: null, log: [{ id: "growth", from: "2026-01-01" }] };
 
 const isPlan = (v: unknown): v is PlanId => PLANS.some((p) => p.id === v);
+/** The biggest plan used to be called Scale. A browser that saved that name still finds its plan. */
+const renamed = (v: unknown) => (v === "scale" ? "enterprise" : v);
 
 /** The plan as it stands this month. A change that was waiting for this month has happened. */
 export function settle(v: unknown, month: string): PlanState {
   const x = (v && typeof v === "object" ? v : {}) as Partial<PlanState>;
-  const past = (Array.isArray(x.log) ? x.log : []).filter((e) => isPlan(e?.id) && /^\d{4}-\d\d-\d\d$/.test(e.from)).slice(-60);
-  const id = planById(x.id).id;
+  const past = (Array.isArray(x.log) ? x.log : []).map((e) => ({ ...e, id: renamed(e?.id) as PlanId })).filter((e) => isPlan(e?.id) && /^\d{4}-\d\d-\d\d$/.test(e.from)).slice(-60);
+  const id = planById(renamed(x.id)).id;
   const state: PlanState = { id, next: null, log: past.length ? past : [{ id, from: START.log[0].from }] };
-  const n = x.next;
+  const n = x.next && { ...x.next, id: renamed(x.next.id) as PlanId | "none" };
   if (!n || typeof n.from !== "string" || !(n.id === "none" || isPlan(n.id))) return state;
   if (n.from > month || n.id === "none") return { ...state, next: { id: n.id, from: n.from } };
   return moveTo(state, n.id, `${n.from}-01`);
@@ -67,10 +87,11 @@ export interface Invoice {
   extra: number;
   total: number;
 }
-export const extras = (p: Plan, u: { asked: number; tryOns: number }) => Math.round(Math.max(0, u.asked - p.requests) * p.extraRequest + Math.max(0, u.tryOns - p.tryOns) * p.extraTryOn);
+/** What the sessions past the allowance cost. `averageOrder` is the store's own, in rupees. */
+export const extras = (p: Plan, asked: number, averageOrder: number) => Math.max(0, asked - p.sessions) * sessionPrice(averageOrder);
 
 /** What one month costs: the plan it began with, any upgrade part-way through, and usage past the plan it ended with. */
-export function costOf(month: string, usage: { asked: number; tryOns: number }, state: PlanState) {
+export function costOf(month: string, asked: number, averageOrder: number, state: PlanState) {
   const at = state.log.filter((e) => e.from <= `${month}-01`).at(-1) ?? state.log[0];
   let plan = planById(at.id), base = plan.price;
   for (const e of state.log.filter((x) => x.from.startsWith(month) && x.from > `${month}-01`)) {
@@ -78,15 +99,15 @@ export function costOf(month: string, usage: { asked: number; tryOns: number }, 
     base += Math.max(0, upgradeCost(plan, to, e.from));
     plan = to;
   }
-  const extra = extras(plan, usage);
+  const extra = extras(plan, asked, averageOrder);
   return { plan: plan.name, base, extra, total: base + extra };
 }
 
 /** Bills for the months already finished, worked out from that month's usage. */
-export const invoices = (months: Month[], current: string, state: PlanState): Invoice[] =>
+export const invoices = (months: Month[], current: string, averageOrder: number, state: PlanState): Invoice[] =>
   months
     .filter((m) => m.month < current)
     .slice(1) // the first month in the history is only a few days long
     .filter((m) => !(ended(state, m.month)))
-    .map((m) => ({ id: `DEMO-${m.month.replace("-", "")}`, month: m.month, ...costOf(m.month, m, state) }))
+    .map((m) => ({ id: `DEMO-${m.month.replace("-", "")}`, month: m.month, ...costOf(m.month, m.asked, averageOrder, state) }))
     .reverse();

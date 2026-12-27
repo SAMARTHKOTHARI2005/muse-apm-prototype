@@ -1,6 +1,8 @@
 // The frame around every page of a merchant's store: their colours and type, header, bag, Muse and figure.
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { DemoBar } from "@/components/demo/demo-bar";
+import { AboutDemo, Welcome } from "@/components/demo/welcome";
 import { ShopDrawer } from "@/components/shop/shop-drawer";
 import { ShopToast, TryOnHost } from "@/components/shop/shop-overlays";
 import { ShopProvider } from "@/components/shop/shop-provider";
@@ -12,30 +14,24 @@ import { merchants, type Merchant } from "@/lib/merchants";
 
 export function StoreShell({ merchant, children }: { merchant: Merchant; children: ReactNode }) {
   const others = merchants.filter((m) => m !== merchant);
+  const { story } = merchant.demo;
   return (
     <StoreProvider id={merchant.id}>
         <ShopProvider>
           <a href="#main" className="skip-link">
             Skip to content
           </a>
-          <div className="on-dark bg-ink text-paper">
-            <div className="mx-auto flex max-w-[1440px] items-center justify-center gap-4 px-4 py-2 text-[12px] sm:justify-between sm:px-8">
-              <span className="hidden text-paper/75 md:inline">
-                Muse demo store · also on Muse:{" "}
-                {others.map((m) => (
-                  <Link key={m.id} href={m.base || "/"} className="underline underline-offset-4">
-                    {m.name}
-                  </Link>
-                ))}
-              </span>
-              <span className="tracking-[0.14em] uppercase">
-                Free delivery over {inr(merchant.delivery.freeOver)} · {merchant.delivery.returnsDays}-day returns
-              </span>
-              <Link href={`/studio/${merchant.id}`} className="hidden items-center gap-1.5 underline-offset-4 hover:underline sm:flex">
-                Merchant view: Muse Studio →
+          <DemoBar side="store" storeHref={merchant.base || "/"} studioHref={`/studio/${merchant.id}`}>
+            {others.map((m) => (
+              <Link key={m.id} href={m.base || "/"} className="underline-offset-4 hover:text-white hover:underline">
+                Second store: {m.name}
               </Link>
-            </div>
-          </div>
+            ))}
+            {story && <AboutDemo />}
+          </DemoBar>
+          <p className="bg-ink px-4 py-2 text-center text-[12px] tracking-[0.14em] text-paper uppercase">
+            Free delivery over {inr(merchant.delivery.freeOver)} · {merchant.delivery.returnsDays}-day returns
+          </p>
 
           <SiteHeader />
 
@@ -51,6 +47,7 @@ export function StoreShell({ merchant, children }: { merchant: Merchant; childre
           <ShopToast />
           <ShopDrawer />
           <TryOnHost />
+          {story && <Welcome merchantId={merchant.id} story={story} />}
         </ShopProvider>
     </StoreProvider>
   );

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
+import { DemoBar } from "@/components/demo/demo-bar";
 import { merchants } from "@/lib/merchants";
 import { VIEWS } from "@/lib/studio/views";
 import { StudioProvider, useStudio } from "./context";
@@ -56,11 +57,13 @@ function Frame({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-dvh bg-[#f4f5f8] font-sans text-[#0f172a] lg:flex">
+    <div className="min-h-dvh bg-[#f4f5f8] font-sans text-[#0f172a]">
       <a href="#main" className="skip-link">
         Skip to content
       </a>
-      <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-[#e3e6ec] bg-white overflow-y-auto px-4 py-5 lg:flex">
+      <DemoBar side="studio" storeHref={at("/")} studioHref={`/studio/${merchant.id}`} />
+      <div className="lg:flex">
+      <aside className="sticky top-(--demo-bar) hidden h-[calc(100dvh-var(--demo-bar))] w-[232px] shrink-0 flex-col border-r border-[#e3e6ec] bg-white overflow-y-auto px-4 py-5 lg:flex">
         <p className="px-2 text-[16px] font-semibold tracking-tight">Muse Studio</p>
         <p className="px-2 text-[12px] text-[#5b6475]">Razorpay · concept</p>
         <div className="mt-5">{picker}</div>
@@ -122,6 +125,7 @@ function Frame({ children }: { children: ReactNode }) {
           {children}
         </div>
       </main>
+      </div>
     </div>
   );
 }

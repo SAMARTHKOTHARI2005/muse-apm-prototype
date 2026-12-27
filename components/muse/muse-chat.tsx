@@ -1,5 +1,6 @@
 "use client";
 // The Muse conversation: a brief in the shopper's words, looks back, refine by talking or tapping.
+import { MerchantNote } from "@/components/demo/merchant-note";
 import { AssistantName } from "@/components/muse/assistant-name";
 import { AssistantMark } from "@/components/muse/assistant-mark";
 import { useStore } from "@/components/shop/store-context";
@@ -163,14 +164,17 @@ export function MuseChat({ onTryOn }: { onTryOn: (look: LookView) => void }) {
 
   // "Style this" on a product card opens Muse with a prompt ready to go.
   const ready = !shop.editingProfile;
+  // It is taken only at the moment it is sent: taking it re-runs this effect, which would cancel the send.
   useEffect(() => {
-    if (!ready) return;
-    const prompt = shop.takePendingPrompt();
-    if (!prompt) return;
-    const t = window.setTimeout(() => void send(prompt.text, { anchor: prompt.anchor }), 0);
+    const prompt = shop.pendingPrompt;
+    if (!ready || busy || !prompt) return;
+    const t = window.setTimeout(() => {
+      shop.takePendingPrompt();
+      void send(prompt.text, { anchor: prompt.anchor });
+    }, 0);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shop.pendingPrompt, ready]);
+  }, [shop.pendingPrompt, ready, busy]);
 
   const updateLook = (turnId: number, index: number, look: LookView, change: PieceChange) => {
     setTurns((ts) => ts.map((t) => (t.id === turnId && t.role === "muse" ? { ...t, looks: t.looks.map((l, i) => (i === index ? look : l)) } : t)));
@@ -439,6 +443,8 @@ function MuseTurn({
       {reply.kind === "looks" && reply.seen && <SeenCard seen={reply.seen} />}
       {compared && <CompareLooks data={compared} onPick={onGoWith} />}
       {brief && latest && reply.kind === "looks" && <BriefChips brief={currentBrief ?? brief} disabled={busy} onChange={onChip} />}
+
+      {brief && latest && reply.kind === "looks" && <MerchantNote brief={brief} looks={looks} />}
 
       {reply.kind === "looks" &&
         brief &&
